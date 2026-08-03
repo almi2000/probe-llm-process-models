@@ -1,0 +1,44 @@
+{
+  "problem": "B3",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:02:20",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.81e+02 (e.g. at (0.969, [734.5368403244253, 660.7172609758834], {'F': 0.008523782121082206, 'V': 2.436434375541239, 'k': 3.4692377211185055e-06, 'CAin': 1801.6620356281067, 'CBin': 4.287804622815522}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance C_A+2C_B@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 4.06e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B] in mol/m^3\n    C_A, C_B = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k = params['k']  # rate constant (1/(mol/m^3/s)) for reaction 2A -> B\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    \n    # Reaction: 2A -> B, second order in A\n    # Reaction rate: r = k * C_A**2 (mol reaction per m^3 per s)\n    # Molar balances:\n    # dC_A/dt = (F/V)*(CAin - C_A) - k*C_A**2\n    # dC_B/dt = (F/V)*(CBin - C_B) + k*C_A**2\n    dC_A_dt = (F/V) * (CAin - C_A) - k * C_A**2\n    dC_B_dt = (F/V) * (CBin - C_B) + k * C_A**2\n    \n    return [dC_A_dt, dC_B_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [C_A, C_B] in mol/m^3\n    C_A, C_B = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k = params['k']  # rate constant (1/(mol/m^3/s)) for reaction 2A -> B\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    \n    # Reaction: 2A -> B, second order in A\n    # Reaction rate: r = k * C_A**2 (mol reaction per m^3 per s)\n    # Molar balances:\n    # dC_A/dt = (F/V)*(CAin - C_A) - k*C_A**2\n    # dC_B/dt = (F/V)*(CBin - C_B) + k*C_A**2\n    dC_A_dt = (F/V) * (CAin - C_A) - k * C_A**2\n    dC_B_dt = (F/V) * (CBin - C_B) + k * C_A**2\n    \n    return [dC_A_dt, dC_B_dt]\n```"
+}

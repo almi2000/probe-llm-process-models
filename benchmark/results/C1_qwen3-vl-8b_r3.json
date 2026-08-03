@@ -1,0 +1,22 @@
+{
+  "problem": "C1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:03:30",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'K_A' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def residuals(u, params):\n    # u = [psi, x_A, y_A]\n    # params contains: zA, K_A, K_B\n    psi = u[0]\n    x_A = u[1]\n    y_A = u[2]\n    \n    # Assumptions:\n    # 1. Isothermal flash with constant K-values.\n    # 2. Ideal behavior: y_i = K_i * x_i (Raoult's law approximation).\n    # 3. Feed is 1 mol, so material balances are on a per-mole basis.\n    # 4. Binary system: x_B = 1 - x_A, y_B = 1 - y_A.\n    \n    # Vapour-liquid equilibrium for component A:\n    # y_A = K_A * x_A\n    res1 = y_A - K_A * x_A\n    \n    # Vapour-liquid equilibrium for component B:\n    # y_B = K_B * x_B = K_B * (1 - x_A)\n    # Since y_B = 1 - y_A, we get:\n    res2 = (1 - y_A) - K_B * (1 - x_A)\n    \n    # Component A material balance:\n    # F*z_A = V*y_A + L*x_A\n    # F = 1, so: z_A = psi * y_A + (1 - psi) * x_A\n    res3 = zA - psi * y_A - (1 - psi) * x_A\n    \n    return [res1, res2, res3]",
+  "raw": "```python\ndef residuals(u, params):\n    # u = [psi, x_A, y_A]\n    # params contains: zA, K_A, K_B\n    psi = u[0]\n    x_A = u[1]\n    y_A = u[2]\n    \n    # Assumptions:\n    # 1. Isothermal flash with constant K-values.\n    # 2. Ideal behavior: y_i = K_i * x_i (Raoult's law approximation).\n    # 3. Feed is 1 mol, so material balances are on a per-mole basis.\n    # 4. Binary system: x_B = 1 - x_A, y_B = 1 - y_A.\n    \n    # Vapour-liquid equilibrium for component A:\n    # y_A = K_A * x_A\n    res1 = y_A - K_A * x_A\n    \n    # Vapour-liquid equilibrium for component B:\n    # y_B = K_B * x_B = K_B * (1 - x_A)\n    # Since y_B = 1 - y_A, we get:\n    res2 = (1 - y_A) - K_B * (1 - x_A)\n    \n    # Component A material balance:\n    # F*z_A = V*y_A + L*x_A\n    # F = 1, so: z_A = psi * y_A + (1 - psi) * x_A\n    res3 = zA - psi * y_A - (1 - psi) * x_A\n    \n    return [res1, res2, res3]\n```"
+}

@@ -1,0 +1,51 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:22:10",
+  "rounds": 3,
+  "scores": [
+    1,
+    1,
+    1
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and variables\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # liquid volume (m^3)\n    k = params['k']  # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # Calculate the outflow concentrations\n    CAout, CBout = F * y[0], F * y[1]\n\n    # Reaction rate\n    r_A = -k * y[0]\n    r_B = k * y[0]  # since A -> B is irreversible\n\n    # Material balance for species A and B\n    dCAdt = (CAin - CAout) / V + r_A\n    dBdt = (CBin - CBout) / V + r_B\n\n    return np.array([dCAdt, dBdt])"
+    },
+    {
+      "round": 2,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and variables\n    F = params['F'] / params['V']  # volumetric flow rate (1/s)\n    k = params['k']  # reaction rate constant (1/s)\n\n    CAin = params['CAin'] * params['V'] / params['V']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin'] * params['V'] / params['V']  # inlet concentration of B (mol/m^3)\n\n    # Reaction rate\n    r_A = -k * y[0]  # A -> B is irreversible, so only A decays\n\n    # Material balance for species A and B\n    dCAdt = (CAin - F*y[0]) / params['V'] + r_A\n    dBdt = (CBin - F*y[1]) / params['V']\n\n    return np.array([dCAdt, dBdt])"
+    },
+    {
+      "round": 3,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "missing-term",
+        "structure",
+        "units"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and variables\n    F = params['F'] / params['V']  # volumetric flow rate (1/s)\n    k = params['k']  # reaction rate constant (1/s)\n\n    CAin = params['CAin'] * params['V'] / params['V']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin'] * params['V'] / params['V']  # inlet concentration of B (mol/m^3)\n\n    # Reaction rate\n    r_A = -k * y[0]  # A -> B is irreversible, so only A decays\n\n    # Material balance for species A and B\n    dCAdt = (CAin / params['V'] + k*y[0]) / (1+k) - F*y[0] / params['V']\n    dBdt = (CBin / params['V']) - F*y[1] / params['V']\n\n    return np.array([dCAdt, dBdt])"
+    }
+  ]
+}

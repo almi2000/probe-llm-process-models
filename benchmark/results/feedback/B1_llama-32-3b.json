@@ -1,0 +1,51 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T15:42:52",
+  "rounds": 3,
+  "scores": [
+    1,
+    1,
+    1
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "missing-term",
+        "structure",
+        "units"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = -params['dHr']  # Exothermic reaction, so dHr is negative\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Concentrations and temperature\n    C_A, C_B, T = y\n\n    # Volumetric flow rate\n    dVdt = 0  # Constant liquid volume, so no change in volume over time\n\n    # Feed concentrations\n    CAf = CAin * (1 - F / V)\n    CBf = CBin * (1 - F / V)\n\n    # Reaction rates\n    kT = k0 * np.exp(-Ea/(R*T))  # Arrhenius rate constant\n    r_A = -kT * C_A  # First-order reaction, so rate is proportional to concentration\n    r_B = kT * C_A  # Same reaction, but producing B\n\n    # Heat transfer\n    dHdt = (dHr + UA * (T - Tc)) / rho * Cp  # Heat capacity and density are constant\n\n    # Material balance for A and B\n    dC_A_dt = (F * CAf - r_A) / V\n    dC_B_dt = (F * CBf + r_A) / V\n\n    # Energy balance\n    dTdt = (dHdt - UA * (T - Tc)) / Cp  # Heat capacity is constant\n\n    return np.array([dC_A_dt, dC_B_dt, dTdt])  # Return the derivatives of C_A, C_B, and T"
+    },
+    {
+      "round": 2,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "missing-term",
+        "structure",
+        "units"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = -params['dHr']  # Exothermic reaction, so dHr is negative\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Concentrations and temperature\n    C_A, C_B, T = y\n\n    # Volumetric flow rate\n    dVdt = 0  # Constant liquid volume, so no change in volume over time\n\n    # Feed concentrations\n    CAf = CAin * (1 - F / V)\n    CBf = CBin * (1 - F / V)\n\n    # Reaction rates\n    kT = k0 * np.exp(-Ea/(R*T))  # Arrhenius rate constant\n    r_A = -kT * C_A  # First-order reaction, so rate is proportional to concentration\n    r_B = kT * C_A  # Same reaction, but producing B\n\n    # Heat transfer\n    dHdt = (dHr + UA * (T - Tc)) / rho * Cp  # Heat capacity and density are constant\n\n    # Material balance for A and B\n    dC_A_dt = (F * CAf - r_A) / V\n    dC_B_dt = (F * CBf + r_A) / V\n\n    # Energy balance\n    dTdt = (dHdt - UA * (T - Tc)) / Cp  # Heat capacity is constant\n\n    return np.array([dC_A_dt, dC_B_dt, dTdt])  # Return the derivatives of C_A, C_B, and T"
+    },
+    {
+      "round": 3,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "missing-term",
+        "structure",
+        "units"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = -params['dHr']  # Exothermic reaction, so dHr is negative\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Concentrations and temperature\n    C_A, C_B, T = y\n\n    # Volumetric flow rate\n    dVdt = 0  # Constant liquid volume, so no change in volume over time\n\n    # Feed concentrations\n    CAf = CAin * (1 - F / V)\n    CBf = CBin * (1 - F / V)\n\n    # Reaction rates\n    kT = k0 * np.exp(-Ea/(R*T))  # Arrhenius rate constant\n    r_A = -kT * C_A  # First-order reaction, so rate is proportional to concentration\n    r_B = kT * C_A  # Same reaction, but producing B\n\n    # Heat transfer\n    dHdt = (dHr + UA * (T - Tc)) / rho * Cp  # Heat capacity and density are constant\n\n    # Material balance for A and B\n    dC_A_dt = (F * CAf - r_A) / V\n    dC_B_dt = (F * CBf + r_A) / V\n\n    # Energy balance\n    dTdt = (dHdt - UA * (T - Tc)) / Cp  # Heat capacity is constant\n\n    return np.array([dC_A_dt, dC_B_dt, dTdt])  # Return the derivatives of C_A, C_B, and T"
+    }
+  ]
+}

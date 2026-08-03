@@ -1,0 +1,44 @@
+{
+  "problem": "B1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:01:00",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'joule / second / meter ** 3' ([mass] / [length] / [time] ** 3) to 'watt' ([mass] * [length] ** 2 / [time] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.22e+02 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 4.56e+01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B, T]\n    C_A, C_B, T = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k0 = params['k0']  # pre-exponential factor (s^-1)\n    Ea = params['Ea']  # activation energy (J/mol)\n    R = params['R']  # gas constant (J/mol/K)\n    dHr = params['dHr']  # reaction enthalpy (J/mol, negative for exothermic)\n    rho = params['rho']  # liquid density (kg/m^3)\n    Cp = params['Cp']  # heat capacity (J/kg/K)\n    UA = params['UA']  # overall heat transfer coefficient (W/K/m^2)\n    Tin = params['Tin']  # inlet temperature (K)\n    Tc = params['Tc']  # coolant temperature (K)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # Reaction rate: first-order, irreversible A -> B\n    k = k0 * np.exp(-Ea / (R * T))  # Arrhenius rate constant (s^-1)\n    r_A = k * C_A  # reaction rate (mol/m^3/s)\n\n    # Material balance for A\n    dC_A_dt = (F * CAin - F * C_A - V * r_A) / V\n\n    # Material balance for B\n    dC_B_dt = (F * CBin - F * C_B + V * r_A) / V\n\n    # Energy balance (assuming constant density and heat capacity)\n    # Heat generated: -dHr * r_A * V (exothermic => negative dHr => positive heat generated)\n    # Heat removed: UA * (T - Tc) * V (heat transfer rate)\n    # Energy balance: rho * Cp * V * dT/dt = -dHr * r_A * V + UA * (T - Tc)\n    dT_dt = (-dHr * r_A + UA * (T - Tc)) / (rho * Cp * V)\n\n    return [dC_A_dt, dC_B_dt, dT_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [C_A, C_B, T]\n    C_A, C_B, T = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k0 = params['k0']  # pre-exponential factor (s^-1)\n    Ea = params['Ea']  # activation energy (J/mol)\n    R = params['R']  # gas constant (J/mol/K)\n    dHr = params['dHr']  # reaction enthalpy (J/mol, negative for exothermic)\n    rho = params['rho']  # liquid density (kg/m^3)\n    Cp = params['Cp']  # heat capacity (J/kg/K)\n    UA = params['UA']  # overall heat transfer coefficient (W/K/m^2)\n    Tin = params['Tin']  # inlet temperature (K)\n    Tc = params['Tc']  # coolant temperature (K)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # Reaction rate: first-order, irreversible A -> B\n    k = k0 * np.exp(-Ea / (R * T))  # Arrhenius rate constant (s^-1)\n    r_A = k * C_A  # reaction rate (mol/m^3/s)\n\n    # Material balance for A\n    dC_A_dt = (F * CAin - F * C_A - V * r_A) / V\n\n    # Material balance for B\n    dC_B_dt = (F * CBin - F * C_B + V * r_A) / V\n\n    # Energy balance (assuming constant density and heat capacity)\n    # Heat generated: -dHr * r_A * V (exothermic => negative dHr => positive heat generated)\n    # Heat removed: UA * (T - Tc) * V (heat transfer rate)\n    # Energy balance: rho * Cp * V * dT/dt = -dHr * r_A * V + UA * (T - Tc)\n    dT_dt = (-dHr * r_A + UA * (T - Tc)) / (rho * Cp * V)\n\n    return [dC_A_dt, dC_B_dt, dT_dt]\n```"
+}

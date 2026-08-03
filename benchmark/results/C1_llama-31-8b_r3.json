@@ -1,0 +1,44 @@
+{
+  "problem": "C1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:11:12",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 5.00e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=FAIL; component balance zA=psi*yA+(1-psi)*xA=FAIL; equilibrium y=K*x (both)=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 5.00e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure"
+  ],
+  "code": "def residuals(u, params):\n    # Unpack unknowns and parameters\n    psi, x_A, y_A = u\n    zA, K_A, K_B = params['zA'], params['K_A'], params['K_B']\n    \n    # Component material balances (assuming no accumulation)\n    residual_V = 1 + psi * (y_A - zA)  # vapour component balance for A\n    residual_L = x_A - zA  # liquid component balance for A\n    \n    # Vapour-liquid equilibrium\n    residual_eq = y_A - K_A * x_A  # assuming equilibrium between phases\n    \n    return [residual_V, residual_L, residual_eq]",
+  "raw": "```python\ndef residuals(u, params):\n    # Unpack unknowns and parameters\n    psi, x_A, y_A = u\n    zA, K_A, K_B = params['zA'], params['K_A'], params['K_B']\n    \n    # Component material balances (assuming no accumulation)\n    residual_V = 1 + psi * (y_A - zA)  # vapour component balance for A\n    residual_L = x_A - zA  # liquid component balance for A\n    \n    # Vapour-liquid equilibrium\n    residual_eq = y_A - K_A * x_A  # assuming equilibrium between phases\n    \n    return [residual_V, residual_L, residual_eq]\n```"
+}

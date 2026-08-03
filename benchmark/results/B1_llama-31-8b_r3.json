@@ -1,0 +1,46 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:30",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3) to 'mole / meter ** 6' ([substance] / [length] ** 6)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.36e+11 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance A+B=CAin@SS=FAIL; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 7.59e+07 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # unpack parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # calculate reaction rate constant\n    k = k0 * np.exp(-Ea / (R * y[2]))\n\n    # calculate mass balance for species A\n    d_CA_dt = -k * y[0] + CAin / V\n\n    # calculate mass balance for species B\n    d_CB_dt =  k * y[0]\n\n    # calculate energy balance\n    d_T_dt = (1/V) * (-dHr*k*y[0]*y[0] + UA*(Tc - y[2]) / (rho*Cp)) \n\n    return [d_CA_dt, d_CB_dt, d_T_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # unpack parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # calculate reaction rate constant\n    k = k0 * np.exp(-Ea / (R * y[2]))\n\n    # calculate mass balance for species A\n    d_CA_dt = -k * y[0] + CAin / V\n\n    # calculate mass balance for species B\n    d_CB_dt =  k * y[0]\n\n    # calculate energy balance\n    d_T_dt = (1/V) * (-dHr*k*y[0]*y[0] + UA*(Tc - y[2]) / (rho*Cp)) \n\n    return [d_CA_dt, d_CB_dt, d_T_dt]\n```"
+}

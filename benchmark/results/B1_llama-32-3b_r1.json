@@ -1,0 +1,44 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:41",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.30e+01 (e.g. at (0.865, [384.09492737865025, 905.4433623782527, 379.3158793869376], {'F': 0.0031589037079851863, 'V': 1.488458831902016, 'k0': 7156742.463509258, 'Ea': 66434.14571512987, 'R': 8.314, 'dHr': -47557.594381671624, 'rho': 918.2145034451971, 'Cp': 3425.5893906774386, 'UA': 218.51578323836256, 'Tin': 347.0939651389431, 'Tc': 305.22284208821725, 'CAin': 486.0830006917053, 'CBin': 13.041796834318875}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance A+B=CAin@SS=FAIL; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 6.83e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and conversion factors\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = -params['dHr']  # Note: dHr is negative for exothermic reaction\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    \n    CAin = params['CAin']\n    CBin = params['CBin']\n    Tin = params['Tin']\n    Tc = params['Tc']\n\n    # State vector y: [C_A, C_B, T]\n    CA, CB, T = y\n\n    # Volume flow rate F\n    dV_dt = 0  # Constant liquid volume V\n    \n    # Concentration changes due to reaction and feed\n    dCA_dt = -k0 * CA * np.exp(-Ea/(R*T)) + (F/V) * (CAin - CA)\n    \n    # Concentration change of B due to reaction\n    dB_dt = k0 * CA * np.exp(-Ea/(R*T))\n    \n    # Heat transfer through the jacket\n    dT_dt = (-UA * (T - Tc)) / (rho * Cp)\n\n    return [dCA_dt, dB_dt, dT_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Constants and conversion factors\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = -params['dHr']  # Note: dHr is negative for exothermic reaction\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    \n    CAin = params['CAin']\n    CBin = params['CBin']\n    Tin = params['Tin']\n    Tc = params['Tc']\n\n    # State vector y: [C_A, C_B, T]\n    CA, CB, T = y\n\n    # Volume flow rate F\n    dV_dt = 0  # Constant liquid volume V\n    \n    # Concentration changes due to reaction and feed\n    dCA_dt = -k0 * CA * np.exp(-Ea/(R*T)) + (F/V) * (CAin - CA)\n    \n    # Concentration change of B due to reaction\n    dB_dt = k0 * CA * np.exp(-Ea/(R*T))\n    \n    # Heat transfer through the jacket\n    dT_dt = (-UA * (T - Tc)) / (rho * Cp)\n\n    return [dCA_dt, dB_dt, dT_dt]\n```"
+}

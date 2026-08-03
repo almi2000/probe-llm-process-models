@@ -1,0 +1,37 @@
+{
+  "problem": "C2",
+  "model": "Claude Opus 4.8",
+  "provider": "claude-code-agent",
+  "run": 1,
+  "timestamp": "2026-07-30T22:45:52",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    CA1, CB1, CA2, CB2 = y\n\n    F0  = params['F0']    # fresh feed volumetric flow [m^3/s]\n    R   = params['R']     # recycle volumetric flow [m^3/s]\n    V1  = params['V1']    # reactor 1 liquid volume [m^3]\n    V2  = params['V2']    # reactor 2 liquid volume [m^3]\n    k   = params['k']     # first-order rate constant [1/s]\n    CA0 = params['CA0']   # fresh feed conc. of A [mol/m^3]\n    CB0 = params['CB0']   # fresh feed conc. of B [mol/m^3]\n\n    # Assumptions:\n    # - Perfectly mixed, isothermal, constant volume/density -> flow conserved at nodes.\n    # - Mixing point: F0 + R enter reactor 1, so flow through both reactors is F = F0 + R;\n    #   product draw = (F0 + R) - R = F0.\n    # - First-order A -> B (rate = k*CA), equal k in both reactors.\n    # - Recycle carries reactor-2 composition (CA2, CB2), no transport delay.\n\n    F = F0 + R\n\n    dCA1 = (F0 * CA0 + R * CA2 - F * CA1) / V1 - k * CA1\n    dCB1 = (F0 * CB0 + R * CB2 - F * CB1) / V1 + k * CA1\n    dCA2 = F * (CA1 - CA2) / V2 - k * CA2\n    dCB2 = F * (CB1 - CB2) / V2 + k * CA2\n\n    return [dCA1, dCB1, dCA2, dCB2]\n"
+}

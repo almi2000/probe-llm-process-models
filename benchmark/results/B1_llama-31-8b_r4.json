@@ -1,0 +1,46 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:35",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3) to '1 / second' (1 / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 6.32e+08 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance A+B=CAin@SS=FAIL; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.95e+05 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Read parameters from dict\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assume constant liquid volume and density\n    V_const = np.isclose(V, V)  # True if V is constant (always true)\n    \n    # Calculate reaction rate k(T)\n    T = y[2]  # Temperature in K\n    k = k0 * np.exp(-Ea/(R*T))  # Arrhenius rate constant\n    \n    # Calculate heat generation rate Q_dot\n    Q_dot = -dHr * rho * Cp * V * k * y[0]  # Exothermic reaction: dHr < 0\n    \n    # Calculate jacket cooling term\n    T_jacket = Tc  # Coolant temperature in K\n    dT_dt = (UA / (rho * Cp * V)) * (T_jacket - T)  # Newton's law of cooling\n    \n    # Calculate mass balances for A and B\n    dCA_dt = (-k * y[0] + F/V) * CAin  # Mass balance for species A\n    dCB_dt = k * y[0]  # Mass balance for species B\n    \n    # Calculate energy balance\n    dT_dt = (F/V) * Tin + Q_dot / (rho * Cp * V) - dT_dt  # Energy balance\n    \n    # Return derivatives of state vector y\n    return [dCA_dt, dCB_dt, dT_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Read parameters from dict\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assume constant liquid volume and density\n    V_const = np.isclose(V, V)  # True if V is constant (always true)\n    \n    # Calculate reaction rate k(T)\n    T = y[2]  # Temperature in K\n    k = k0 * np.exp(-Ea/(R*T))  # Arrhenius rate constant\n    \n    # Calculate heat generation rate Q_dot\n    Q_dot = -dHr * rho * Cp * V * k * y[0]  # Exothermic reaction: dHr < 0\n    \n    # Calculate jacket cooling term\n    T_jacket = Tc  # Coolant temperature in K\n    dT_dt = (UA / (rho * Cp * V)) * (T_jacket - T)  # Newton's law of cooling\n    \n    # Calculate mass balances for A and B\n    dCA_dt = (-k * y[0] + F/V) * CAin  # Mass balance for species A\n    dCB_dt = k * y[0]  # Mass balance for species B\n    \n    # Calculate energy balance\n    dT_dt = (F/V) * Tin + Q_dot / (rho * Cp * V) - dT_dt  # Energy balance\n    \n    # Return derivatives of state vector y\n    return [dCA_dt, dCB_dt, dT_dt]\n```"
+}

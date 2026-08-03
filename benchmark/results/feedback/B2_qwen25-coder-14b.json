@@ -1,0 +1,49 @@
+{
+  "problem": "B2",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:07:24",
+  "rounds": 3,
+  "scores": [
+    2,
+    1,
+    2
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 2,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "wrong-parameter"
+      ],
+      "code": "def rhs(t, y, params):\n    # Unpack state variables and parameters\n    CA, CB, V = y\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Assumption: The liquid density is constant, so the volume increase is solely due to the feed.\n    dVdt = Fin  # Volume derivative is equal to the inlet flow rate\n    \n    # Mass balance for species A\n    # Rate of change of mass of A = Inlet mass rate - Outlet mass rate + Reaction production rate\n    # Since there's no outlet, the equation simplifies to:\n    dCA_dt = (Fin * CAin) / V - k * CA  # First-order reaction consumption\n    \n    # Mass balance for species B\n    # Rate of change of mass of B = Inlet mass rate + Reaction production rate\n    dCB_dt = (Fin * CBin) / V + k * CA  # A -> B conversion\n    \n    return [dCA_dt, dCB_dt, dVdt]"
+    },
+    {
+      "round": 2,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "def rhs(t, y, params):\n    # Unpack state variables and parameters\n    CA, CB, V = y\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Assumption: The liquid density is constant, so the volume increase is solely due to the feed.\n    dVdt = Fin  # Volume derivative is equal to the inlet flow rate\n    \n    # Mass balance for species A\n    # Rate of change of mass of A = Inlet mass rate - Reaction consumption rate\n    dCA_dt = (Fin * CAin) / V - k * CA * V  # First-order reaction consumption\n    \n    # Mass balance for species B\n    # Rate of change of mass of B = Inlet mass rate + Reaction production rate\n    dCB_dt = (Fin * CBin) / V + k * CA * V  # A -> B conversion\n    \n    return [dCA_dt, dCB_dt, dVdt]"
+    },
+    {
+      "round": 3,
+      "score": 2,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "wrong-parameter"
+      ],
+      "code": "def rhs(t, y, params):\n    # Unpack state variables and parameters\n    CA, CB, V = y\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Assumption: The liquid density is constant, so the volume increase is solely due to the feed.\n    dVdt = Fin  # Volume derivative is equal to the inlet flow rate\n    \n    # Mass balance for species A\n    # Rate of change of mass of A = Inlet mass rate - Reaction consumption rate\n    dCA_dt = (Fin * CAin) / V - k * CA  # First-order reaction consumption\n    \n    # Mass balance for species B\n    # Rate of change of mass of B = Inlet mass rate + Reaction production rate\n    dCB_dt = (Fin * CBin) / V + k * CA  # A -> B conversion\n    \n    return [dCA_dt, dCB_dt, dVdt]"
+    }
+  ]
+}

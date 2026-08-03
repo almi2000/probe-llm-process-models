@@ -1,0 +1,45 @@
+{
+  "problem": "B2",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:54:13",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 6.80e+01 (e.g. at (0.793, [285.0720548514497, 935.3681571941577, 0.47611412003417664], {'Fin': 0.007812972331591969, 'k': 0.052682729145915985, 'CAin': 698.9488552523499, 'CBin': 33.917709976536194}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance n_A+n_B = fed+initial=FAIL; non-negativity=ok; limit feed=reactor: C constant=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.72e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Unpack state vector and parameters\n    CA, CB, V = y\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Assumption: No outflow, so the volume increases with inflow rate\n    dVdt = Fin\n    \n    # Mass balance for species A\n    # Rate of change of moles of A = Inflow rate - Reaction rate\n    dCA_dt = (Fin * CAin) / V - k * CA  # Concentration changes due to reaction and inflow\n    \n    # Mass balance for species B\n    # Rate of change of moles of B = Outflow rate + Reaction rate\n    dCB_dt = (Fin * CBin) / V + k * CA  # Concentration changes due to reaction and inflow\n    \n    return [dCA_dt, dCB_dt, dVdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack state vector and parameters\n    CA, CB, V = y\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Assumption: No outflow, so the volume increases with inflow rate\n    dVdt = Fin\n    \n    # Mass balance for species A\n    # Rate of change of moles of A = Inflow rate - Reaction rate\n    dCA_dt = (Fin * CAin) / V - k * CA  # Concentration changes due to reaction and inflow\n    \n    # Mass balance for species B\n    # Rate of change of moles of B = Outflow rate + Reaction rate\n    dCB_dt = (Fin * CBin) / V + k * CA  # Concentration changes due to reaction and inflow\n    \n    return [dCA_dt, dCB_dt, dVdt]\n```"
+}

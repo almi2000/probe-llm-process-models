@@ -1,0 +1,37 @@
+{
+  "problem": "B1",
+  "model": "Claude Opus 4.8",
+  "provider": "claude-code-agent",
+  "run": 1,
+  "timestamp": "2026-07-30T22:25:37",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    import numpy as np\n    # State vector: y = [C_A, C_B, T]  (mol/m^3, mol/m^3, K)\n    C_A, C_B, T = y\n\n    F    = params['F']     # volumetric flow rate [m^3/s]\n    V    = params['V']     # constant liquid volume [m^3]\n    k0   = params['k0']    # Arrhenius pre-exponential factor [1/s]\n    Ea   = params['Ea']    # activation energy [J/mol]\n    R    = params['R']     # gas constant [J/(mol*K)]\n    dHr  = params['dHr']   # reaction enthalpy [J/mol] (negative for exothermic)\n    rho  = params['rho']   # liquid density [kg/m^3]\n    Cp   = params['Cp']    # specific heat capacity [J/(kg*K)]\n    UA   = params['UA']    # overall heat-transfer coeff x area [W/K]\n    Tin  = params['Tin']   # feed temperature [K]\n    Tc   = params['Tc']    # coolant (jacket) temperature [K]\n    CAin = params['CAin']  # feed concentration of A [mol/m^3]\n    CBin = params['CBin']  # feed concentration of B [mol/m^3]\n\n    # Assumptions:\n    # - Constant liquid volume V => inlet volumetric flow = outlet volumetric flow = F.\n    # - Perfectly mixed: outlet stream concentrations/temperature equal reactor contents.\n    # - Single irreversible first-order reaction A -> B; rate r = k(T)*C_A.\n    # - rho and Cp constant and equal for feed and contents.\n    # - Jacket lumped as UA*(T - Tc): positive when reactor hotter than coolant => cooling.\n\n    import math\n    k = k0 * math.exp(-Ea / (R * T))\n    r = k * C_A  # reaction rate [mol/(m^3*s)]\n\n    dCA_dt = F / V * (CAin - C_A) - r\n    dCB_dt = F / V * (CBin - C_B) + r\n\n    # rho*Cp*V*dT/dt = F*rho*Cp*(Tin - T) + (-dHr)*r*V - UA*(T - Tc)\n    dT_dt = (F / V * (Tin - T)\n             + (-dHr) * r / (rho * Cp)\n             - UA * (T - Tc) / (rho * Cp * V))\n\n    return [dCA_dt, dCB_dt, dT_dt]\n"
+}

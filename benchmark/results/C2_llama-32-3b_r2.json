@@ -1,0 +1,22 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:20",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'CA1' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F0 = params['F0']  # volumetric flow rate of feed (m^3/s)\n    R = params['R']   # volumetric flow rate of recycle stream (m^3/s)\n    V1 = params['V1']  # constant volume of reactor 1 (m^3)\n    V2 = params['V2']  # constant volume of reactor 2 (m^3)\n    k = params['k']   # reaction rate constant (s^-1)\n\n    CA0 = params['CA0']  # inlet concentration of species A (mol/m^3)\n    CB0 = params['CB0']  # inlet concentration of species B (mol/m^3)\n\n    # Calculate the flow rates\n    F = F0 + R  # total volumetric flow rate\n\n    # Reactor 1\n    dCA1dt = -k * CA1 / V1  # mass balance for species A in reactor 1\n    dCB1dt = k * CA1 / V1  # mass balance for species B in reactor 1\n    dCA2dt = (F0 * CB0 + R * CB1) / F - k * CA1 / V1  # mass balance for species A in reactor 2\n    dCB2dt = (F0 * CA0 + R * CA1) / F - k * CB1 / V1  # mass balance for species B in reactor 2\n\n    # State vector y: [CA1, CB1, CA2, CB2]\n    return np.array([dCA1dt, dCB1dt, dCA2dt, dCB2dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F0 = params['F0']  # volumetric flow rate of feed (m^3/s)\n    R = params['R']   # volumetric flow rate of recycle stream (m^3/s)\n    V1 = params['V1']  # constant volume of reactor 1 (m^3)\n    V2 = params['V2']  # constant volume of reactor 2 (m^3)\n    k = params['k']   # reaction rate constant (s^-1)\n\n    CA0 = params['CA0']  # inlet concentration of species A (mol/m^3)\n    CB0 = params['CB0']  # inlet concentration of species B (mol/m^3)\n\n    # Calculate the flow rates\n    F = F0 + R  # total volumetric flow rate\n\n    # Reactor 1\n    dCA1dt = -k * CA1 / V1  # mass balance for species A in reactor 1\n    dCB1dt = k * CA1 / V1  # mass balance for species B in reactor 1\n    dCA2dt = (F0 * CB0 + R * CB1) / F - k * CA1 / V1  # mass balance for species A in reactor 2\n    dCB2dt = (F0 * CA0 + R * CA1) / F - k * CB1 / V1  # mass balance for species B in reactor 2\n\n    # State vector y: [CA1, CB1, CA2, CB2]\n    return np.array([dCA1dt, dCB1dt, dCA2dt, dCB2dt])\n```"
+}

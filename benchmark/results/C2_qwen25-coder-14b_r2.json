@@ -1,0 +1,45 @@
+{
+  "problem": "C2",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:56:34",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.39e+02 (e.g. at (0.262, [94.66299609774897, 342.86637343206706, 186.61772157622846, 744.8722496229889], {'F0': 0.0032289435561252584, 'R': 0.0025257170324166044, 'V1': 0.5409362580180108, 'V2': 2.9152306308930425, 'k': 0.00016599094563926283, 'CA0': 1102.1540862811103, 'CB0': 21.582218726139114}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=FAIL; non-negativity=ok; limit k->0: all -> feed=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 7.07e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters\n    F0 = params['F0']  # Volumetric flow rate of fresh feed (m^3/s)\n    R = params['R']    # Volumetric flow rate of recycle stream (m^3/s)\n    V1 = params['V1']  # Volume of reactor 1 (m^3)\n    V2 = params['V2']  # Volume of reactor 2 (m^3)\n    k = params['k']    # Rate constant for reaction A -> B (1/s)\n    CA0 = params['CA0']  # Inlet concentration of species A in fresh feed (mol/m^3)\n    CB0 = params['CB0']  # Inlet concentration of species B in fresh feed (mol/m^3)\n\n    # Unpack state vector\n    CA1, CB1, CA2, CB2 = y\n\n    # Assumptions:\n    # 1. The liquid density is constant.\n    # 2. Both reactors are perfectly mixed and isothermal.\n    # 3. The reaction A -> B is first-order with rate constant k.\n    # 4. No other reactions or species are present.\n\n    # Calculate the flow rates\n    F1 = F0 + R  # Flow rate into reactor 1 (m^3/s)\n    F2 = F1      # Flow rate into reactor 2 (m^3/s)\n\n    # Material balances for reactor 1\n    dCA1_dt = -(F1 / V1) * CA1 + (F0 / V1) * CA0 - k * CA1\n    dCB1_dt = -(F1 / V1) * CB1 + (F0 / V1) * CB0 + k * CA1\n\n    # Material balances for reactor 2\n    dCA2_dt = -(F2 / V2) * CA2 + (F1 / V2) * CA1 - k * CA2\n    dCB2_dt = -(F2 / V2) * CB2 + (F1 / V2) * CB1 + k * CA2\n\n    # Return the derivatives as a list\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters\n    F0 = params['F0']  # Volumetric flow rate of fresh feed (m^3/s)\n    R = params['R']    # Volumetric flow rate of recycle stream (m^3/s)\n    V1 = params['V1']  # Volume of reactor 1 (m^3)\n    V2 = params['V2']  # Volume of reactor 2 (m^3)\n    k = params['k']    # Rate constant for reaction A -> B (1/s)\n    CA0 = params['CA0']  # Inlet concentration of species A in fresh feed (mol/m^3)\n    CB0 = params['CB0']  # Inlet concentration of species B in fresh feed (mol/m^3)\n\n    # Unpack state vector\n    CA1, CB1, CA2, CB2 = y\n\n    # Assumptions:\n    # 1. The liquid density is constant.\n    # 2. Both reactors are perfectly mixed and isothermal.\n    # 3. The reaction A -> B is first-order with rate constant k.\n    # 4. No other reactions or species are present.\n\n    # Calculate the flow rates\n    F1 = F0 + R  # Flow rate into reactor 1 (m^3/s)\n    F2 = F1      # Flow rate into reactor 2 (m^3/s)\n\n    # Material balances for reactor 1\n    dCA1_dt = -(F1 / V1) * CA1 + (F0 / V1) * CA0 - k * CA1\n    dCB1_dt = -(F1 / V1) * CB1 + (F0 / V1) * CB0 + k * CA1\n\n    # Material balances for reactor 2\n    dCA2_dt = -(F2 / V2) * CA2 + (F1 / V2) * CA1 - k * CA2\n    dCB2_dt = -(F2 / V2) * CB2 + (F1 / V2) * CB1 + k * CA2\n\n    # Return the derivatives as a list\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n```"
+}

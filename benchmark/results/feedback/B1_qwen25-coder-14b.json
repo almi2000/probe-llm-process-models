@@ -1,0 +1,43 @@
+{
+  "problem": "B1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:07:00",
+  "rounds": 3,
+  "scores": [
+    0,
+    1,
+    1
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 0,
+      "error_classes": [
+        "syntax"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Unpack state vector and parameters\n    C_A, C_B, T = y\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Calculate rate constant k(T)\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Material balance for species A\n    dCAdt = F/V * (CAin - C_A) - k * C_A\n    \n    # Material balance for species B\n    dCBdt = F/V * (CBin - C_B) + k * C_A\n    \n    # Energy balance for the reactor\n    Q_reactor = -k * C_A * dHr  # Heat of reaction\n    Q_cooling = UA * rho * Cp * V * (T - Tc)  # Heat transfer to coolant\n    dTdt = F/V * rho * Cp * (Tin - T) + Q_reactor / (rho * Cp * V) - Q_cooling / (rho * Cp * V)\n    \n    return [dCAdt, dCBdt, dTdt]"
+    },
+    {
+      "round": 2,
+      "score": 1,
+      "error_classes": [
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Unpack state vector and parameters\n    C_A, C_B, T = y\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Calculate rate constant k(T)\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Material balance for species A\n    dCAdt = F/V * (CAin - C_A) - k * C_A\n    \n    # Material balance for species B\n    dCBdt = F/V * (CBin - C_B) + k * C_A\n    \n    # Energy balance for the reactor\n    Q_reactor = -k * C_A * dHr  # Heat of reaction\n    Q_cooling = UA * rho * Cp * V * (T - Tc)  # Heat transfer to coolant\n    dTdt = F/V * rho * Cp * (params['Tin'] - T) + Q_reactor / (rho * Cp * V) - Q_cooling / (rho * Cp * V)\n    \n    return [dCAdt, dCBdt, dTdt]"
+    },
+    {
+      "round": 3,
+      "score": 1,
+      "error_classes": [
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Unpack state vector and parameters\n    C_A, C_B, T = y\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Calculate rate constant k(T)\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Material balance for species A\n    dCAdt = F/V * (CAin - C_A) - k * C_A\n    \n    # Material balance for species B\n    dCBdt = F/V * (CBin - C_B) + k * C_A\n    \n    # Energy balance for the reactor\n    Q_reactor = -k * C_A * dHr  # Heat of reaction in J/s\n    Q_cooling = UA * rho * Cp * V * (T - Tc)  # Heat transfer to coolant in J/s\n    dTdt = F/V * rho * Cp * (params['Tin'] - T) + Q_reactor / (rho * Cp * V) - Q_cooling / (rho * Cp * V)\n    \n    return [dCAdt, dCBdt, dTdt]"
+    }
+  ]
+}

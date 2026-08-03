@@ -1,0 +1,51 @@
+{
+  "problem": "B2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T15:42:58",
+  "rounds": 3,
+  "scores": [
+    1,
+    1,
+    1
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    Fin = params['Fin']  # volumetric flow rate (m^3/s)\n    k = params['k']      # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # State vector: [C_A, C_B, V]\n    CA, CB, V = y\n\n    # Inflow rates\n    dCA_dt_in = -Fin * CAin\n    dB_dt_in = Fin * CBin\n\n    # Reaction rate\n    dCB_dt_react = k * CA\n\n    # Time derivative of volume (constant density)\n    dV_dt = Fin\n\n    # Return the time derivatives\n    return np.array([dCA_dt_in + dCB_dt_react, dB_dt_in - dCB_dt_react, dV_dt])"
+    },
+    {
+      "round": 2,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    Fin = params['Fin']  # volumetric flow rate (m^3/s)\n    k = params['k']      # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # State vector: [C_A, C_B, V]\n    CA, CB, V = y\n\n    # Inflow rates\n    dCA_dt_in = -Fin * CAin / V\n    dB_dt_in = Fin * CBin / V\n\n    # Reaction rate\n    dCB_dt_react = k * CA / V\n\n    # Time derivative of volume (constant density)\n    dV_dt = Fin\n\n    # Return the time derivatives\n    return np.array([dCA_dt_in, dB_dt_in - dCB_dt_react, dV_dt])"
+    },
+    {
+      "round": 3,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    Fin = params['Fin']  # volumetric flow rate (m^3/s)\n    k = params['k']      # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # State vector: [C_A, C_B, V]\n    CA, CB, V = y\n\n    # Inflow rates\n    dCA_dt_in = -Fin * CAin / V\n    dB_dt_in = Fin * CBin / V\n\n    # Reaction rate\n    dCB_dt_react = k * CA / V\n\n    # Time derivative of volume (constant density)\n    dV_dt = Fin\n\n    # Return the time derivatives\n    return np.array([dCA_dt_in, dB_dt_in - dCB_dt_react, dV_dt])"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "problem": "C1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:14:11",
+  "rounds": 3,
+  "scores": [
+    2,
+    2,
+    2
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 2,
+      "error_classes": [
+        "structure"
+      ],
+      "code": "def residuals(u, params):\n    # u = [psi, x_A, y_A]\n    psi = u[0]\n    x_A = u[1]\n    y_A = u[2]\n    \n    # Read parameters\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Assumptions:\n    # 1. Isothermal flash with constant K-values.\n    # 2. Feed is 1 mol, so material balances are on mole fractions.\n    # 3. Vapour and liquid streams are in equilibrium.\n    # 4. Use component material balances and equilibrium relations.\n    \n    # Residual 1: Vapour mole fraction balance for component A\n    # y_A = K_A * x_A\n    r1 = y_A - K_A * x_A\n    \n    # Residual 2: Component A material balance\n    # F*zA = V*yA + L*x_A => psi*zA = y_A + (1-psi)*x_A\n    r2 = psi * zA - y_A - (1 - psi) * x_A\n    \n    # Residual 3: Component B material balance (using yB = 1 - y_A, xB = 1 - x_A)\n    # F*(1-zA) = V*yB + L*x_B => psi*(1-zA) = (1-y_A) + (1-psi)*(1-x_A)\n    r3 = psi * (1 - zA) - (1 - y_A) - (1 - psi) * (1 - x_A)\n    \n    return [r1, r2, r3]"
+    },
+    {
+      "round": 2,
+      "score": 2,
+      "error_classes": [
+        "structure"
+      ],
+      "code": "def residuals(u, params):\n    # u = [psi, x_A, y_A]\n    psi = u[0]\n    x_A = u[1]\n    y_A = u[2]\n    \n    # Read parameters\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Assumptions:\n    # 1. Isothermal flash with constant K-values.\n    # 2. Feed is 1 mol, so material balances are on mole fractions.\n    # 3. Vapour and liquid streams are in equilibrium.\n    # 4. Use component material balances and equilibrium relations.\n    \n    # Residual 1: Vapour mole fraction balance for component A\n    # y_A = K_A * x_A\n    r1 = y_A - K_A * x_A\n    \n    # Residual 2: Component A material balance\n    # Feed A = Vapour A + Liquid A\n    # zA = psi * y_A + (1 - psi) * x_A\n    r2 = zA - psi * y_A - (1 - psi) * x_A\n    \n    # Residual 3: Component B material balance\n    # Feed B = Vapour B + Liquid B\n    # 1 - zA = psi * (1 - y_A) + (1 - psi) * (1 - x_A)\n    r3 = (1 - zA) - psi * (1 - y_A) - (1 - psi) * (1 - x_A)\n    \n    return [r1, r2, r3]"
+    },
+    {
+      "round": 3,
+      "score": 2,
+      "error_classes": [
+        "structure"
+      ],
+      "code": "def residuals(u, params):\n    # u = [psi, x_A, y_A]\n    psi = u[0]\n    x_A = u[1]\n    y_A = u[2]\n    \n    # Read parameters\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Assumptions:\n    # 1. Isothermal flash with constant K-values.\n    # 2. Feed is 1 mol, so material balances are on mole fractions.\n    # 3. Vapour and liquid streams are in equilibrium.\n    # 4. Use component material balances and equilibrium relations.\n    \n    # Residual 1: Vapour mole fraction balance for component A\n    # y_A = K_A * x_A\n    r1 = y_A - K_A * x_A\n    \n    # Residual 2: Component A material balance\n    # Feed A = Vapour A + Liquid A\n    # zA = psi * y_A + (1 - psi) * x_A\n    r2 = zA - psi * y_A - (1 - psi) * x_A\n    \n    # Residual 3: Component B material balance\n    # Feed B = Vapour B + Liquid B\n    # 1 - zA = psi * (1 - y_A) + (1 - psi) * (1 - x_A)\n    r3 = (1 - zA) - psi * (1 - y_A) - (1 - psi) * (1 - x_A)\n    \n    return [r1, r2, r3]"
+    }
+  ]
+}

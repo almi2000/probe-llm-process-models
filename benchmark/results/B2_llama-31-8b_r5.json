@@ -1,0 +1,46 @@
+{
+  "problem": "B2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:52",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 6.38e+02 (e.g. at (0.767, [226.3330477942842, 32.57234981461099, 0.4426385644367973], {'Fin': 0.007752489186044952, 'k': 0.0016397762945040836, 'CAin': 1171.8509140339345, 'CBin': 9.56333827940234}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance n_A+n_B = fed+initial=FAIL; non-negativity=FAIL; limit feed=reactor: C constant=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 6.11e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and thus volume is directly proportional to mass (or moles)\n    Fin = params['Fin']  # m^3/s\n    k = params['k']       # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    \n    # Time derivatives of concentrations and volume (mol/m^3/s, m^3/s)\n    dC_A_dt = -k * y[0] * y[2]\n    dC_B_dt = k * y[0] * y[2] - Fin / y[2] * CAin\n    dV_dt = Fin  # Since there's no outflow\n    \n    return [dC_A_dt, dC_B_dt, dV_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and thus volume is directly proportional to mass (or moles)\n    Fin = params['Fin']  # m^3/s\n    k = params['k']       # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    \n    # Time derivatives of concentrations and volume (mol/m^3/s, m^3/s)\n    dC_A_dt = -k * y[0] * y[2]\n    dC_B_dt = k * y[0] * y[2] - Fin / y[2] * CAin\n    dV_dt = Fin  # Since there's no outflow\n    \n    return [dC_A_dt, dC_B_dt, dV_dt]\n```"
+}

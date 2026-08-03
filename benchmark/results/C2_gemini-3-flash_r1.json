@@ -1,0 +1,40 @@
+{
+  "problem": "C2",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T17:40:53",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for two CSTRs in series with recycle.\n    \n    State vector y:\n    y[0] = CA1 (Concentration of A in Reactor 1, mol/m^3)\n    y[1] = CB1 (Concentration of B in Reactor 1, mol/m^3)\n    y[2] = CA2 (Concentration of A in Reactor 2, mol/m^3)\n    y[3] = CB2 (Concentration of B in Reactor 2, mol/m^3)\n    \n    Assumptions:\n    1. Constant liquid density (volumetric flow rates are additive).\n    2. Perfectly mixed reactors (ideal CSTR behavior).\n    3. Isothermal operation (rate constant k is constant).\n    4. Constant liquid volumes V1 and V2 (perfect level control).\n    5. Irreversible first-order reaction A -> B.\n    \"\"\"\n    \n    # Unpack state variables\n    CA1, CB1, CA2, CB2 = y\n    \n    # Unpack parameters\n    F0 = params['F0']   # Fresh feed volumetric flow rate (m^3/s)\n    R = params['R']     # Recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']   # Volume of Reactor 1 (m^3)\n    V2 = params['V2']   # Volume of Reactor 2 (m^3)\n    k = params['k']     # First-order rate constant (1/s)\n    CA0 = params['CA0'] # Inlet concentration of A (mol/m^3)\n    CB0 = params['CB0'] # Inlet concentration of B (mol/m^3)\n    \n    # Total volumetric flow rate through the reactors\n    F_total = F0 + R\n    \n    # Reactor 1 Mass Balances\n    # Accumulation = (Feed + Recycle) - Outlet - Reaction\n    # dCA1/dt = (F0*CA0 + R*CA2 - (F0+R)*CA1) / V1 - k*CA1\n    dCA1dt = (F0 * CA0 + R * CA2 - F_total * CA1) / V1 - k * CA1\n    # dCB1/dt = (F0*CB0 + R*CB2 - (F0+R)*CB1) / V1 + k*CA1\n    dCB1dt = (F0 * CB0 + R * CB2 - F_total * CB1) / V1 + k * CA1\n    \n    # Reactor 2 Mass Balances\n    # Accumulation = Inlet - Outlet - Reaction\n    # dCA2/dt = ((F0+R)*CA1 - (F0+R)*CA2) / V2 - k*CA2\n    dCA2dt = (F_total * (CA1 - CA2)) / V2 - k * CA2\n    # dCB2/dt = ((F0+R)*CB1 - (F0+R)*CB2) / V2 + k*CA2\n    dCB2dt = (F_total * (CB1 - CB2)) / V2 + k * CA2\n    \n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for two CSTRs in series with recycle.\n    \n    State vector y:\n    y[0] = CA1 (Concentration of A in Reactor 1, mol/m^3)\n    y[1] = CB1 (Concentration of B in Reactor 1, mol/m^3)\n    y[2] = CA2 (Concentration of A in Reactor 2, mol/m^3)\n    y[3] = CB2 (Concentration of B in Reactor 2, mol/m^3)\n    \n    Assumptions:\n    1. Constant liquid density (volumetric flow rates are additive).\n    2. Perfectly mixed reactors (ideal CSTR behavior).\n    3. Isothermal operation (rate constant k is constant).\n    4. Constant liquid volumes V1 and V2 (perfect level control).\n    5. Irreversible first-order reaction A -> B.\n    \"\"\"\n    \n    # Unpack state variables\n    CA1, CB1, CA2, CB2 = y\n    \n    # Unpack parameters\n    F0 = params['F0']   # Fresh feed volumetric flow rate (m^3/s)\n    R = params['R']     # Recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']   # Volume of Reactor 1 (m^3)\n    V2 = params['V2']   # Volume of Reactor 2 (m^3)\n    k = params['k']     # First-order rate constant (1/s)\n    CA0 = params['CA0'] # Inlet concentration of A (mol/m^3)\n    CB0 = params['CB0'] # Inlet concentration of B (mol/m^3)\n    \n    # Total volumetric flow rate through the reactors\n    F_total = F0 + R\n    \n    # Reactor 1 Mass Balances\n    # Accumulation = (Feed + Recycle) - Outlet - Reaction\n    # dCA1/dt = (F0*CA0 + R*CA2 - (F0+R)*CA1) / V1 - k*CA1\n    dCA1dt = (F0 * CA0 + R * CA2 - F_total * CA1) / V1 - k * CA1\n    # dCB1/dt = (F0*CB0 + R*CB2 - (F0+R)*CB1) / V1 + k*CA1\n    dCB1dt = (F0 * CB0 + R * CB2 - F_total * CB1) / V1 + k * CA1\n    \n    # Reactor 2 Mass Balances\n    # Accumulation = Inlet - Outlet - Reaction\n    # dCA2/dt = ((F0+R)*CA1 - (F0+R)*CA2) / V2 - k*CA2\n    dCA2dt = (F_total * (CA1 - CA2)) / V2 - k * CA2\n    # dCB2/dt = ((F0+R)*CB1 - (F0+R)*CB2) / V2 + k*CA2\n    dCB2dt = (F_total * (CB1 - CB2)) / V2 + k * CA2\n    \n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]\n```"
+}

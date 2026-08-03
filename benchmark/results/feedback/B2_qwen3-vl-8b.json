@@ -1,0 +1,19 @@
+{
+  "problem": "B2",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:12:34",
+  "rounds": 1,
+  "scores": [
+    5
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 5,
+      "error_classes": [],
+      "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B, V]\n    C_A, C_B, V = y\n    Fin = params['Fin']  # m^3/s\n    k = params['k']     # 1/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    # Assumptions:\n    # - Perfect mixing and isothermal conditions\n    # - Constant liquid density (so volume change is only due to feed)\n    # - Irreversible first-order reaction: A -> B with rate constant k\n    # - No outflow, so volume increases linearly with feed\n    # - Reaction rate is based on current concentration of A\n\n    # Rate of reaction: d(C_A)/dt = -k * C_A (due to reaction A->B)\n    # Also, feed adds A and B at rates: Fin * CAin and Fin * CBin\n    # Volume increases at rate Fin (no outflow)\n\n    dC_A_dt = -k * C_A + Fin * (CAin - C_A) / V  # Note: concentration change due to feed\n    dC_B_dt = k * C_A + Fin * (CBin - C_B) / V   # Note: concentration change due to feed\n    dV_dt = Fin  # Volume increases at rate Fin (no outflow)\n\n    return [dC_A_dt, dC_B_dt, dV_dt]"
+    }
+  ]
+}

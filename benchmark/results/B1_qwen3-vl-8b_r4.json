@@ -1,0 +1,43 @@
+{
+  "problem": "B1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:00:41",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.53e+02 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.31e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B, T]\n    C_A, C_B, T = y\n    # Extract parameters\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k0 = params['k0']  # s^-1\n    Ea = params['Ea']  # J/mol\n    R = params['R']  # J/(mol·K)\n    dHr = params['dHr']  # J/mol (negative for exothermic)\n    rho = params['rho']  # kg/m^3\n    Cp = params['Cp']  # J/(kg·K)\n    UA = params['UA']  # W/(K·m^2) - note: unit consistency assumed\n    Tin = params['Tin']  # K\n    Tc = params['Tc']  # K\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    # Reaction rate constant (Arrhenius)\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Material balance for A: d(C_A)/dt = (F/V)*(CAin - C_A) - k*C_A\n    dC_A_dt = (F/V) * (CAin - C_A) - k * C_A\n\n    # Material balance for B: d(C_B)/dt = (F/V)*(CBin - C_B) + k*C_A\n    dC_B_dt = (F/V) * (CBin - C_B) + k * C_A\n\n    # Energy balance: dT/dt = (F*ρ*Cp*(Tin - T) + UA*(Tc - T)) / (ρ*Cp*V)\n    # Note: UA is assumed to be in W/(K·m^2) but since we have V in m^3, we need to ensure units match.\n    # However, for a jacketed CSTR, the heat transfer area is not provided, so we assume UA is already scaled for the reactor volume (i.e., UA is in W/K, or we assume a unit area for simplicity).\n    # But since the problem states \"overall coefficient UA\", we assume it's in W/(K·m^2) and that the reactor has a heat transfer area A such that UA*A is the total heat transfer rate.\n    # However, since the problem doesn't specify A, we assume UA is given as total heat transfer coefficient (W/K) for the reactor.\n    # Let's assume UA is in W/K (i.e., already scaled for the reactor).\n    # If UA were in W/(K·m^2), we would need A, but since it's not provided, we proceed with UA as total heat transfer coefficient.\n    # For consistency, we'll assume UA is total heat transfer coefficient (W/K) as implied by standard CSTR models.\n    dT_dt = (F * rho * Cp * (Tin - T) + UA * (Tc - T)) / (rho * Cp * V)\n\n    return [dC_A_dt, dC_B_dt, dT_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [C_A, C_B, T]\n    C_A, C_B, T = y\n    # Extract parameters\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k0 = params['k0']  # s^-1\n    Ea = params['Ea']  # J/mol\n    R = params['R']  # J/(mol·K)\n    dHr = params['dHr']  # J/mol (negative for exothermic)\n    rho = params['rho']  # kg/m^3\n    Cp = params['Cp']  # J/(kg·K)\n    UA = params['UA']  # W/(K·m^2) - note: unit consistency assumed\n    Tin = params['Tin']  # K\n    Tc = params['Tc']  # K\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    # Reaction rate constant (Arrhenius)\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Material balance for A: d(C_A)/dt = (F/V)*(CAin - C_A) - k*C_A\n    dC_A_dt = (F/V) * (CAin - C_A) - k * C_A\n\n    # Material balance for B: d(C_B)/dt = (F/V)*(CBin - C_B) + k*C_A\n    dC_B_dt = (F/V) * (CBin - C_B) + k * C_A\n\n    # Energy balance: dT/dt = (F*ρ*Cp*(Tin - T) + UA*(Tc - T)) / (ρ*Cp*V)\n    # Note: UA is assumed to be in W/(K·m^2) but since we have V in m^3, we need to ensure units match.\n    # However, for a jacketed CSTR, the heat transfer area is not provided, so we assume UA is already scaled for the reactor volume (i.e., UA is in W/K, or we assume a unit area for simplicity).\n    # But since the problem states \"overall coefficient UA\", we assume it's in W/(K·m^2) and that the reactor has a heat transfer area A such that UA*A is the total heat transfer rate.\n    # However, since the problem doesn't specify A, we assume UA is given as total heat transfer coefficient (W/K) for the reactor.\n    # Let's assume UA is in W/K (i.e., already scaled for the reactor).\n    # If UA were in W/(K·m^2), we would need A, but since it's not provided, we proceed with UA as total heat transfer coefficient.\n    # For consistency, we'll assume UA is total heat transfer coefficient (W/K) as implied by standard CSTR models.\n    dT_dt = (F * rho * Cp * (Tin - T) + UA * (Tc - T)) / (rho * Cp * V)\n\n    return [dC_A_dt, dC_B_dt, dT_dt]\n```"
+}

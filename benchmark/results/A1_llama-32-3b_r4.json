@@ -1,0 +1,46 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:37",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / meter ** 6' ([substance] / [length] ** 6) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.74e+03 (e.g. at (0.642, [629.0959086512739, 331.19946760681864], {'F': 0.0025728536838836432, 'V': 0.5592022710653355, 'k': 0.008058768077578516, 'CAin': 1643.0415503850927, 'CBin': 11.989976119425243}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "conservation A+B=CAin@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.81e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    F, V, k, CAin, CBin = params['F'], params['V'], params['k'], params['CAin'], params['CBin']\n    \n    # Assuming constant liquid density rho (not provided in the problem)\n    # For simplicity, we assume it's approximately 1000 kg/m^3 for water\n    rho = 1000\n    \n    # Volumetric flow rate F is already given in m^3/s\n    # No conversion needed\n    \n    # Concentrations are already in mol/m^3\n    \n    # Calculate the change in volume over time due to the flow rate\n    dVdt = -F * rho\n    \n    # Time derivatives of concentrations using material balance equations\n    CA, CB = y\n    dCA_dt = (CBin - CA) / V - k * CA\n    dB_dt = k * CA\n    \n    return np.array([dCA_dt, dB_dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    F, V, k, CAin, CBin = params['F'], params['V'], params['k'], params['CAin'], params['CBin']\n    \n    # Assuming constant liquid density rho (not provided in the problem)\n    # For simplicity, we assume it's approximately 1000 kg/m^3 for water\n    rho = 1000\n    \n    # Volumetric flow rate F is already given in m^3/s\n    # No conversion needed\n    \n    # Concentrations are already in mol/m^3\n    \n    # Calculate the change in volume over time due to the flow rate\n    dVdt = -F * rho\n    \n    # Time derivatives of concentrations using material balance equations\n    CA, CB = y\n    dCA_dt = (CBin - CA) / V - k * CA\n    dB_dt = k * CA\n    \n    return np.array([dCA_dt, dB_dt])\n```"
+}

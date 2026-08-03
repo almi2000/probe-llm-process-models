@@ -1,0 +1,19 @@
+{
+  "problem": "B3",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:12:58",
+  "rounds": 1,
+  "scores": [
+    5
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 5,
+      "error_classes": [],
+      "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B] in mol/m^3\n    C_A, C_B = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k = params['k']  # rate constant (m^3/mol/s) for r = k * C_A^2\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # Reaction: 2A -> B, second order in A\n    # Rate of reaction: r = k * C_A^2 (mol reaction per m^3 per s)\n    # This implies: d(C_A)/dt = -2*r (due to stoichiometry: 2 mol A consumed per mol reaction)\n    # and d(C_B)/dt = r (due to 1 mol B produced per mol reaction)\n\n    # Material balance for A:\n    # d(C_A)/dt = (F/V)*(CAin - C_A) - 2*k*C_A**2\n    dC_A_dt = (F/V) * (CAin - C_A) - 2 * k * C_A**2\n\n    # Material balance for B:\n    # d(C_B)/dt = (F/V)*(CBin - C_B) + k*C_A**2\n    dC_B_dt = (F/V) * (CBin - C_B) + k * C_A**2\n\n    return [dC_A_dt, dC_B_dt]"
+    }
+  ]
+}

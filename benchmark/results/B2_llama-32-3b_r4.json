@@ -1,0 +1,44 @@
+{
+  "problem": "B2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:58",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 6.55e+01 (e.g. at (0.793, [285.0720548514497, 935.3681571941577, 0.47611412003417664], {'Fin': 0.007812972331591969, 'k': 0.052682729145915985, 'CAin': 698.9488552523499, 'CBin': 33.917709976536194}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance n_A+n_B = fed+initial=FAIL; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.72e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Inlet volumetric flow rate and concentrations\n    Fin = params['Fin']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # First-order reaction rate constant\n    k = params['k']\n\n    # Time derivatives of the state variables\n    dC_A_dt = -k * y[0]  # Concentration of species A decreases due to reaction\n    dC_B_dt = k * y[0]   # Concentration of species B increases due to reaction\n\n    # Volume increase due to constant flow rate\n    dV_dt = Fin  # Liquid volume increases with time\n\n    return [dC_A_dt, dC_B_dt, dV_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Inlet volumetric flow rate and concentrations\n    Fin = params['Fin']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # First-order reaction rate constant\n    k = params['k']\n\n    # Time derivatives of the state variables\n    dC_A_dt = -k * y[0]  # Concentration of species A decreases due to reaction\n    dC_B_dt = k * y[0]   # Concentration of species B increases due to reaction\n\n    # Volume increase due to constant flow rate\n    dV_dt = Fin  # Liquid volume increases with time\n\n    return [dC_A_dt, dC_B_dt, dV_dt]\n```"
+}

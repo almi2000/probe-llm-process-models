@@ -1,0 +1,40 @@
+{
+  "problem": "C1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:55:25",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.30e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.30e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Assumption: Component B behaves similarly to component A in equilibrium calculations.\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Residual 1: Vapour-liquid equilibrium for component A\n    r1 = y_A - K_A * x_A\n    \n    # Residual 2: Vapour-liquid equilibrium for component B\n    r2 = y_B - K_B * x_B\n    \n    # Residual 3: Material balance on the drum (feed basis)\n    r3 = psi * y_A + (1 - psi) * x_A - zA\n    \n    return [r1, r2, r3]",
+  "raw": "```python\ndef residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Assumption: Component B behaves similarly to component A in equilibrium calculations.\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Residual 1: Vapour-liquid equilibrium for component A\n    r1 = y_A - K_A * x_A\n    \n    # Residual 2: Vapour-liquid equilibrium for component B\n    r2 = y_B - K_B * x_B\n    \n    # Residual 3: Material balance on the drum (feed basis)\n    r3 = psi * y_A + (1 - psi) * x_A - zA\n    \n    return [r1, r2, r3]\n```"
+}

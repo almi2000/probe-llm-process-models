@@ -1,0 +1,40 @@
+{
+  "problem": "B3",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T16:51:28",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the differential equations for a CSTR.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s).\n    y : list or array\n        Current state vector [C_A, C_B] (mol/m^3).\n        C_A = y[0]\n        C_B = y[1]\n    params : dict\n        Dictionary of parameters with keys:\n        F (float): Volumetric flow rate (m^3/s)\n        V (float): Reactor volume (m^3)\n        k (float): Reaction rate constant (m^3/(mol*s))\n        CAin (float): Inlet concentration of A (mol/m^3)\n        CBin (float): Inlet concentration of B (mol/m^3)\n\n    Returns\n    -------\n    list\n        List of derivatives [dC_A/dt, dC_B/dt] (mol/(m^3*s)).\n    \"\"\"\n    # State variables\n    C_A = y[0]\n    C_B = y[1]\n\n    # Parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assumptions:\n    # 1. Constant liquid volume V.\n    # 2. Perfectly mixed CSTR (outlet concentrations equal reactor concentrations).\n    # 3. Isothermal reactor (rate constant k is constant).\n    # 4. Constant liquid density (volumetric flow rates are constant).\n    # 5. Irreversible reaction: 2A -> B.\n    # 6. Volumetric reaction rate is r = k * C_A**2 (mol of reaction / (m^3 * s)).\n\n    # Volumetric reaction rate (mol of reaction / (m^3 * s))\n    # The rate is defined as r = k * C_A**2\n    reaction_rate = k * C_A**2\n\n    # Molar rates of consumption/generation for each species (mol / (m^3 * s))\n    # From stoichiometry 2A -> B:\n    # For every 1 mole of reaction, 2 moles of A are consumed.\n    # For every 1 mole of reaction, 1 mole of B is generated.\n    rate_A_consumption = -2 * reaction_rate\n    rate_B_generation = +1 * reaction_rate\n\n    # Mass balance for species A: V * dC_A/dt = F * C_Ain - F * C_A + V * (rate_A_consumption)\n    dCAdt = (F/V) * (CAin - C_A) + rate_A_consumption\n\n    # Mass balance for species B: V * dC_B/dt = F * C_Bin - F * C_B + V * (rate_B_generation)\n    dCBdt = (F/V) * (CBin - C_B) + rate_B_generation\n\n    return [dCAdt, dCBdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the differential equations for a CSTR.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s).\n    y : list or array\n        Current state vector [C_A, C_B] (mol/m^3).\n        C_A = y[0]\n        C_B = y[1]\n    params : dict\n        Dictionary of parameters with keys:\n        F (float): Volumetric flow rate (m^3/s)\n        V (float): Reactor volume (m^3)\n        k (float): Reaction rate constant (m^3/(mol*s))\n        CAin (float): Inlet concentration of A (mol/m^3)\n        CBin (float): Inlet concentration of B (mol/m^3)\n\n    Returns\n    -------\n    list\n        List of derivatives [dC_A/dt, dC_B/dt] (mol/(m^3*s)).\n    \"\"\"\n    # State variables\n    C_A = y[0]\n    C_B = y[1]\n\n    # Parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assumptions:\n    # 1. Constant liquid volume V.\n    # 2. Perfectly mixed CSTR (outlet concentrations equal reactor concentrations).\n    # 3. Isothermal reactor (rate constant k is constant).\n    # 4. Constant liquid density (volumetric flow rates are constant).\n    # 5. Irreversible reaction: 2A -> B.\n    # 6. Volumetric reaction rate is r = k * C_A**2 (mol of reaction / (m^3 * s)).\n\n    # Volumetric reaction rate (mol of reaction / (m^3 * s))\n    # The rate is defined as r = k * C_A**2\n    reaction_rate = k * C_A**2\n\n    # Molar rates of consumption/generation for each species (mol / (m^3 * s))\n    # From stoichiometry 2A -> B:\n    # For every 1 mole of reaction, 2 moles of A are consumed.\n    # For every 1 mole of reaction, 1 mole of B is generated.\n    rate_A_consumption = -2 * reaction_rate\n    rate_B_generation = +1 * reaction_rate\n\n    # Mass balance for species A: V * dC_A/dt = F * C_Ain - F * C_A + V * (rate_A_consumption)\n    dCAdt = (F/V) * (CAin - C_A) + rate_A_consumption\n\n    # Mass balance for species B: V * dC_B/dt = F * C_Bin - F * C_B + V * (rate_B_generation)\n    dCBdt = (F/V) * (CBin - C_B) + rate_B_generation\n\n    return [dCAdt, dCBdt]\n```"
+}

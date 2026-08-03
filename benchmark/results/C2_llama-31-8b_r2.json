@@ -1,0 +1,22 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:11:29",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'CA1' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # assume constant density and thus equal volumetric flow rates to molal flow rates\n    F0, R, V1, V2, k, CA0, CB0 = params.values()\n    \n    # calculate total liquid flow rate (mol/s)\n    F = F0 + R\n    \n    # calculate outlet concentrations of reactor 1 and 2 based on mass balance equations\n    dCA1dt = (-k * CA1) / (1 + k * V1 / F) - CA1 * (F / (V1 * (1 + k * V1 / F)))\n    dCB1dt = CA1 * (F / (V1 * (1 + k * V1 / F))) + (-k * CA1) / (1 + k * V1 / F)\n    \n    # outlet concentration of reactor 2 is equal to inlet concentration of reactor 2\n    CA2 = CA1 * (F / (V1 * (1 + k * V1 / F)))\n    dCA2dt = (-k * CA2) / (1 + k * V2 / (F - R)) - CA2 * ((F - R) / (V2 * (1 + k * V2 / (F - R))))\n    \n    # outlet concentration of reactor 2 is equal to inlet concentration of reactor 2\n    CB2 = CA2 * ((F - R) / (V2 * (1 + k * V2 / (F - R)))) + (-k * CA2) / (1 + k * V2 / (F - R))\n    \n    # since the outlet flow rate of reactor 2 is F-R, we can calculate dCB2dt as follows\n    dCB2dt = CB2 - CB0\n    \n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # assume constant density and thus equal volumetric flow rates to molal flow rates\n    F0, R, V1, V2, k, CA0, CB0 = params.values()\n    \n    # calculate total liquid flow rate (mol/s)\n    F = F0 + R\n    \n    # calculate outlet concentrations of reactor 1 and 2 based on mass balance equations\n    dCA1dt = (-k * CA1) / (1 + k * V1 / F) - CA1 * (F / (V1 * (1 + k * V1 / F)))\n    dCB1dt = CA1 * (F / (V1 * (1 + k * V1 / F))) + (-k * CA1) / (1 + k * V1 / F)\n    \n    # outlet concentration of reactor 2 is equal to inlet concentration of reactor 2\n    CA2 = CA1 * (F / (V1 * (1 + k * V1 / F)))\n    dCA2dt = (-k * CA2) / (1 + k * V2 / (F - R)) - CA2 * ((F - R) / (V2 * (1 + k * V2 / (F - R))))\n    \n    # outlet concentration of reactor 2 is equal to inlet concentration of reactor 2\n    CB2 = CA2 * ((F - R) / (V2 * (1 + k * V2 / (F - R)))) + (-k * CA2) / (1 + k * V2 / (F - R))\n    \n    # since the outlet flow rate of reactor 2 is F-R, we can calculate dCB2dt as follows\n    dCB2dt = CB2 - CB0\n    \n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]\n```"
+}

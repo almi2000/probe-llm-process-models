@@ -1,0 +1,40 @@
+{
+  "problem": "C1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:55:51",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.30e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.30e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Assumption: The system is at a constant temperature and pressure where K-values are constant.\n    # Assumption: Material balance on component A in the flash drum.\n    # Assumption: Vapour-liquid equilibrium relationship holds for both components.\n    \n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Residual for vapour-liquid equilibrium of component A\n    r1 = y_A - K_A * x_A  # Equilibrium condition for A\n    \n    # Residual for vapour-liquid equilibrium of component B\n    r2 = y_B - K_B * x_B  # Equilibrium condition for B\n    \n    # Residual for material balance on component A\n    r3 = zA - (psi * y_A + (1 - psi) * x_A)  # Material balance for A\n    \n    return [r1, r2, r3]",
+  "raw": "```python\ndef residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Assumption: The system is at a constant temperature and pressure where K-values are constant.\n    # Assumption: Material balance on component A in the flash drum.\n    # Assumption: Vapour-liquid equilibrium relationship holds for both components.\n    \n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Residual for vapour-liquid equilibrium of component A\n    r1 = y_A - K_A * x_A  # Equilibrium condition for A\n    \n    # Residual for vapour-liquid equilibrium of component B\n    r2 = y_B - K_B * x_B  # Equilibrium condition for B\n    \n    # Residual for material balance on component A\n    r3 = zA - (psi * y_A + (1 - psi) * x_A)  # Material balance for A\n    \n    return [r1, r2, r3]\n```"
+}

@@ -1,0 +1,43 @@
+{
+  "problem": "B1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:53:39",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.06e+02 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 2.27e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Unpack state vector and parameters\n    C_A, C_B, T = y\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Calculate rate constant\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Material balances\n    dCAdt = F/V * (CAin - C_A) - k * C_A  # Species A balance\n    dCbdt = F/V * (CBin - C_B) + k * C_A   # Species B balance\n    \n    # Energy balance\n    Q_reactor = -F * rho * Cp * (T - Tin)  # Heat transfer from reactor to coolant\n    Q_coolant = UA * (Tc - T)              # Heat transfer from jacket to coolant\n    dTdt = (Q_reactor + Q_coolant) / (V * rho * Cp) + dHr * k * C_A / (rho * Cp)\n    \n    return [dCAdt, dCbdt, dTdt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Unpack state vector and parameters\n    C_A, C_B, T = y\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Calculate rate constant\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Material balances\n    dCAdt = F/V * (CAin - C_A) - k * C_A  # Species A balance\n    dCbdt = F/V * (CBin - C_B) + k * C_A   # Species B balance\n    \n    # Energy balance\n    Q_reactor = -F * rho * Cp * (T - Tin)  # Heat transfer from reactor to coolant\n    Q_coolant = UA * (Tc - T)              # Heat transfer from jacket to coolant\n    dTdt = (Q_reactor + Q_coolant) / (V * rho * Cp) + dHr * k * C_A / (rho * Cp)\n    \n    return [dCAdt, dCbdt, dTdt]\n```\nThis code defines the right-hand side of the differential equations for a continuous stirred-tank reactor (CSTR) with an irreversible first-order reaction and heat exchange. The assumptions made are:\n- Perfectly mixed reactor\n- Constant liquid volume\n- Incompressible fluid (constant density)\n- No phase change\n- Negligible axial dispersion in the reactor"
+}

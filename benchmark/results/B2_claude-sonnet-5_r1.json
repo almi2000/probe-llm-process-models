@@ -1,0 +1,37 @@
+{
+  "problem": "B2",
+  "model": "Claude Sonnet 5",
+  "provider": "claude-code-agent",
+  "run": 1,
+  "timestamp": "2026-07-30T22:25:39",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State: y = [C_A, C_B, V]\n    # Assumptions:\n    #  - Constant liquid density => dV/dt = Fin (no outflow, V grows linearly).\n    #  - Perfect mixing: reactor concentrations C_A, C_B uniform.\n    #  - Reaction A -> B irreversible, first order in C_A: r = k * C_A, 1:1 stoichiometry.\n    #  - Species mole balances d(V*C_i)/dt = Fin*C_i,in + gen*V, expanded via product rule\n    #    using dV/dt = Fin to isolate dC_i/dt.\n    #  - V(0) > 0; Fin, k, CAin, CBin constants (SI units).\n    C_A, C_B, V = y\n\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    dVdt = Fin\n\n    r = k * C_A  # reaction rate of A consumption (mol/(m^3 s))\n\n    dCAdt = (Fin / V) * (CAin - C_A) - r\n    dCBdt = (Fin / V) * (CBin - C_B) + r\n\n    return [dCAdt, dCBdt, dVdt]\n"
+}

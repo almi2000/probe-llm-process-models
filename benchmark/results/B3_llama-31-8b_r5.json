@@ -1,0 +1,45 @@
+{
+  "problem": "B3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:11:05",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole ** 2 / meter ** 6 / second' ([substance] ** 2 / [length] ** 6 / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.04e+05 (e.g. at (0.614, [716.1197579966647, 761.284504532647], {'F': 0.003215681339104771, 'V': 1.2034215047416028, 'k': 3.924531989792703e-06, 'CAin': 171.14157311917964, 'CBin': 12.173946705114192}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance C_A+2C_B@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.12e+03 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA, CB = y  # Unpack state vector\n    \n    F, V, k, CAin, CBin = params.values()  # Extract parameters from dict\n    \n    # Calculate reaction rate (mol of A reacted per m^3 per s)\n    r = k * CA**2\n    \n    # Calculate net flow rates of species A and B\n    dCA_dt = (F * CAin - F * CA - V * r) / V  # d(CA)/dt = (F*CAin - F*CA - V*r)/V\n    dCB_dt = (F * CBin + F * CA**2/V - F * CB) / V  # d(CB)/dt = (F*CBin + F*(CA^2/V) - F*CB)/V\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA, CB = y  # Unpack state vector\n    \n    F, V, k, CAin, CBin = params.values()  # Extract parameters from dict\n    \n    # Calculate reaction rate (mol of A reacted per m^3 per s)\n    r = k * CA**2\n    \n    # Calculate net flow rates of species A and B\n    dCA_dt = (F * CAin - F * CA - V * r) / V  # d(CA)/dt = (F*CAin - F*CA - V*r)/V\n    dCB_dt = (F * CBin + F * CA**2/V - F * CB) / V  # d(CB)/dt = (F*CBin + F*(CA^2/V) - F*CB)/V\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

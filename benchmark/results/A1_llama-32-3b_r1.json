@@ -1,0 +1,43 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:33",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.50e+02 (e.g. at (0.745, [360.6991969641518, 889.1332526566073], {'F': 0.008734082935448022, 'V': 2.221380723453924, 'k': 0.009556833310165122, 'CAin': 751.4461095209274, 'CBin': 9.330886078811423}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "units"
+  ],
+  "code": "def rhs(t, y, params):\n    # Constants and parameters\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Liquid volume (m^3)\n    k = params['k']  # Reaction rate constant (1/s)\n\n    CAin = params['CAin']  # Inlet concentration of species A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of species B (mol/m^3)\n\n    # Concentration of species A\n    CA = y[0]\n    \n    # Assuming the reaction is irreversible, the outlet concentration of species A is zero.\n    CAout = 0\n    \n    # The rate of change of species A is given by the mass balance equation:\n    dCA_dt = F * (CAin - CA) - k * CA\n\n    # Concentration of species B\n    CB = y[1]\n    \n    # The outlet concentration of species B is equal to the reaction product concentration.\n    CBout = k * CA\n    \n    # The rate of change of species B is given by the mass balance equation:\n    dCB_dt = F * (CBin - CB) + k * CA\n\n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Constants and parameters\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Liquid volume (m^3)\n    k = params['k']  # Reaction rate constant (1/s)\n\n    CAin = params['CAin']  # Inlet concentration of species A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of species B (mol/m^3)\n\n    # Concentration of species A\n    CA = y[0]\n    \n    # Assuming the reaction is irreversible, the outlet concentration of species A is zero.\n    CAout = 0\n    \n    # The rate of change of species A is given by the mass balance equation:\n    dCA_dt = F * (CAin - CA) - k * CA\n\n    # Concentration of species B\n    CB = y[1]\n    \n    # The outlet concentration of species B is equal to the reaction product concentration.\n    CBout = k * CA\n    \n    # The rate of change of species B is given by the mass balance equation:\n    dCB_dt = F * (CBin - CB) + k * CA\n\n    return [dCA_dt, dCB_dt]\n```"
+}

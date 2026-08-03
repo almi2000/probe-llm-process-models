@@ -1,0 +1,45 @@
+{
+  "problem": "B3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:21:18",
+  "rounds": 3,
+  "scores": [
+    2,
+    2,
+    2
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 2,
+      "error_classes": [
+        "conservation-violation",
+        "structure",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA, CB = y\n    \n    F, V, k, CAin, CBin = params.values()\n    \n    r = k * (CA ** 2)  # volumetric reaction rate\n    d_CA_dt = (F * CAin - F * CA - V * r) / V  # mass balance for species A\n    d_CB_dt = (F * CBin + V * r) / V  # mass balance for species B\n    \n    return [d_CA_dt, d_CB_dt]"
+    },
+    {
+      "round": 2,
+      "score": 2,
+      "error_classes": [
+        "conservation-violation",
+        "structure",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA, CB = y\n    \n    F, V, k, CAin, CBin = params.values()\n    \n    r = k * (CA ** 2)  # volumetric reaction rate\n    \n    d_CA_dt = (-F * CA + F * CAin - 2 * V * r) / V  # mass balance for species A\n    # accounting for the stoichiometry of the reaction, 2A -> B\n    d_CB_dt = (F * CBin + V * r) / V  # mass balance for species B\n    \n    return [d_CA_dt, d_CB_dt]"
+    },
+    {
+      "round": 3,
+      "score": 2,
+      "error_classes": [
+        "conservation-violation",
+        "structure",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA, CB = y\n    \n    F, V, k, CAin, CBin = params.values()\n    \n    r = k * (CA ** 2)  # volumetric reaction rate\n    \n    d_CA_dt = (-F * CA + F * CAin - 2 * V * r) / V  # mass balance for species A\n    d_CB_dt = (F * CBin + 2 * V * r) / V  # accounting for the stoichiometry of the reaction, 2A -> B\n    \n    return [d_CA_dt, d_CB_dt]"
+    }
+  ]
+}

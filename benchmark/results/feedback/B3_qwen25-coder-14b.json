@@ -1,0 +1,30 @@
+{
+  "problem": "B3",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:07:42",
+  "rounds": 2,
+  "scores": [
+    2,
+    5
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 2,
+      "error_classes": [
+        "conservation-violation",
+        "structure",
+        "wrong-parameter"
+      ],
+      "code": "def rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Volume of the reactor (m^3)\n    k = params['k']  # Rate constant for the reaction (1/m^3*s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n\n    # Unpack state vector\n    CA, CB = y\n\n    # Calculate the rate of reaction\n    r = k * CA**2  # Volumetric reaction rate (mol/m^3/s)\n\n    # Material balance equations for A and B\n    dCA_dt = (F / V) * (CAin - CA) - r  # Rate of change of concentration of A\n    dCB_dt = (F / V) * (CBin - CB) + r   # Rate of change of concentration of B\n\n    # Return the derivatives as a list\n    return [dCA_dt, dCB_dt]"
+    },
+    {
+      "round": 2,
+      "score": 5,
+      "error_classes": [],
+      "code": "def rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Volume of the reactor (m^3)\n    k = params['k']  # Rate constant for the reaction (1/m^3*s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n\n    # Unpack state vector\n    CA, CB = y\n\n    # Calculate the rate of reaction\n    r = k * CA**2  # Volumetric reaction rate (mol/m^3/s)\n\n    # Material balance equations for A and B\n    dCA_dt = (F / V) * (CAin - CA) - 2 * r  # Rate of change of concentration of A\n    dCB_dt = (F / V) * (CBin - CB) + r   # Rate of change of concentration of B\n\n    # Return the derivatives as a list\n    return [dCA_dt, dCB_dt]"
+    }
+  ]
+}

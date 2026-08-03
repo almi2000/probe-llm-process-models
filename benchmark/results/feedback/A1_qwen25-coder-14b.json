@@ -1,0 +1,19 @@
+{
+  "problem": "A1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:06:26",
+  "rounds": 1,
+  "scores": [
+    5
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 5,
+      "error_classes": [],
+      "code": "def rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate of the feed stream in m^3/s\n    V = params['V']  # Volume of the reactor in m^3\n    k = params['k']  # Rate constant for the reaction A -> B in 1/s\n    CAin = params['CAin']  # Inlet concentration of species A in mol/m^3\n    CBin = params['CBin']  # Inlet concentration of species B in mol/m^3\n    \n    # Unpack state vector y into concentrations of A and B\n    C_A, C_B = y\n    \n    # Calculate the rate of change of concentration of A (dC_A/dt)\n    # Assumption: The reaction is irreversible and first-order with respect to A.\n    dC_A_dt = -(1/V) * F * (C_A - CAin) - k * C_A  # Material balance for species A\n    \n    # Calculate the rate of change of concentration of B (dC_B/dt)\n    # Assumption: The reaction produces B at a rate proportional to the consumption of A.\n    dC_B_dt = -(1/V) * F * (C_B - CBin) + k * C_A  # Material balance for species B\n    \n    return [dC_A_dt, dC_B_dt]"
+    }
+  ]
+}

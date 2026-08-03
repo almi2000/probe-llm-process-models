@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T17:37:15",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 7.87e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.60e-14 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Differential equations for a semi-batch stirred reactor.\n    \n    Assumptions:\n    1. Constant liquid density: The total volume change is governed solely by the inlet flow rate (dV/dt = Fin).\n    2. Perfectly mixed: Concentrations CA and CB are uniform throughout the reactor volume V.\n    3. Isothermal operation: The rate constant k remains constant over time.\n    4. Reaction stoichiometry: A -> B is first-order, so rate r = k * CA (mol/m^3/s).\n    5. Mass balance: d(V*Ci)/dt = Fin*Ci_in + ri*V (where ri is the volumetric rate of production).\n    \"\"\"\n    # Unpack state vector\n    CA, CB, V = y\n    \n    # Extract parameters from dictionary\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume balance: dV/dt = Fin - Fout (Fout = 0)\n    dV_dt = Fin\n    \n    # Species A balance: d(V*CA)/dt = Fin*CAin - k*CA*V\n    # Applying product rule: V*(dCA/dt) + CA*(dV/dt) = Fin*CAin - k*CA*V\n    # Rearranging: dCA/dt = (Fin*(CAin - CA) / V) - k*CA\n    dCA_dt = (Fin * (CAin - CA) / V) - k * CA\n    \n    # Species B balance: d(V*CB)/dt = Fin*CBin + k*CA*V\n    # Applying product rule: V*(dCB/dt) + CB*(dV/dt) = Fin*CBin + k*CA*V\n    # Rearranging: dCB/dt = (Fin*(CBin - CB) / V) + k * CA\n    dCB_dt = (Fin * (CBin - CB) / V) + k * CA\n    \n    return [dCA_dt, dCB_dt, dV_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Differential equations for a semi-batch stirred reactor.\n    \n    Assumptions:\n    1. Constant liquid density: The total volume change is governed solely by the inlet flow rate (dV/dt = Fin).\n    2. Perfectly mixed: Concentrations CA and CB are uniform throughout the reactor volume V.\n    3. Isothermal operation: The rate constant k remains constant over time.\n    4. Reaction stoichiometry: A -> B is first-order, so rate r = k * CA (mol/m^3/s).\n    5. Mass balance: d(V*Ci)/dt = Fin*Ci_in + ri*V (where ri is the volumetric rate of production).\n    \"\"\"\n    # Unpack state vector\n    CA, CB, V = y\n    \n    # Extract parameters from dictionary\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume balance: dV/dt = Fin - Fout (Fout = 0)\n    dV_dt = Fin\n    \n    # Species A balance: d(V*CA)/dt = Fin*CAin - k*CA*V\n    # Applying product rule: V*(dCA/dt) + CA*(dV/dt) = Fin*CAin - k*CA*V\n    # Rearranging: dCA/dt = (Fin*(CAin - CA) / V) - k*CA\n    dCA_dt = (Fin * (CAin - CA) / V) - k * CA\n    \n    # Species B balance: d(V*CB)/dt = Fin*CBin + k*CA*V\n    # Applying product rule: V*(dCB/dt) + CB*(dV/dt) = Fin*CBin + k*CA*V\n    # Rearranging: dCB/dt = (Fin*(CBin - CB) / V) + k * CA\n    dCB_dt = (Fin * (CBin - CB) / V) + k * CA\n    \n    return [dCA_dt, dCB_dt, dV_dt]\n```"
+}

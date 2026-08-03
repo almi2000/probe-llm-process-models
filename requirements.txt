@@ -1,0 +1,9 @@
+# Core benchmark + validation pipeline
+numpy>=2.0
+scipy>=1.13
+sympy>=1.13
+pint>=0.24
+
+# LLM access - LM Studio (local) and Gemini/OpenRouter (cloud) share the OpenAI-compatible API
+openai>=1.40
+python-dotenv>=1.0

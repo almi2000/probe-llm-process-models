@@ -1,0 +1,44 @@
+{
+  "problem": "B1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:53:24",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'joule / second / meter ** 3' ([mass] / [time] ** 3 / [length]) to 'watt * joule / kelvin / meter ** 3' ([mass] ** 2 * [length] / [time] ** 5 / [temperature])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 5.99e+07 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.69e+01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Unpack parameters from dictionary\n    F = params['F']  # Feed flow rate (m^3/s)\n    V = params['V']  # Volume of reactor (m^3)\n    k0 = params['k0']  # Pre-exponential factor (1/s)\n    Ea = params['Ea']  # Activation energy (J/mol)\n    R = params['R']  # Gas constant (J/(mol*K))\n    dHr = params['dHr']  # Reaction enthalpy (J/mol)\n    rho = params['rho']  # Density of liquid (kg/m^3)\n    Cp = params['Cp']  # Heat capacity (J/(kg*K))\n    UA = params['UA']  # Overall heat transfer coefficient (W/(m^2*K))\n    Tin = params['Tin']  # Inlet temperature (K)\n    Tc = params['Tc']  # Coolant temperature (K)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    # Unpack state vector\n    C_A, C_B, T = y\n    \n    # Calculate rate constant k(T) using Arrhenius equation\n    k_T = k0 * np.exp(-Ea / (R * T))\n    \n    # Material balance for species A: dC_A/dt = F*(CAin - C_A)/V - k_T*C_A\n    dC_A_dt = F * (CAin - C_A) / V - k_T * C_A\n    \n    # Material balance for species B: dC_B/dt = F*(CBin - C_B)/V + k_T*C_A\n    dC_B_dt = F * (CBin - C_B) / V + k_T * C_A\n    \n    # Energy balance: dT/dt = (-dHr*k_T*C_A + UA*rho*Cp*(Tc - T)) / (rho*V*Cp)\n    dT_dt = (-dHr * k_T * C_A + UA * rho * Cp * (Tc - T)) / (rho * V * Cp)\n    \n    # Return the derivatives as a list\n    return [dC_A_dt, dC_B_dt, dT_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Unpack parameters from dictionary\n    F = params['F']  # Feed flow rate (m^3/s)\n    V = params['V']  # Volume of reactor (m^3)\n    k0 = params['k0']  # Pre-exponential factor (1/s)\n    Ea = params['Ea']  # Activation energy (J/mol)\n    R = params['R']  # Gas constant (J/(mol*K))\n    dHr = params['dHr']  # Reaction enthalpy (J/mol)\n    rho = params['rho']  # Density of liquid (kg/m^3)\n    Cp = params['Cp']  # Heat capacity (J/(kg*K))\n    UA = params['UA']  # Overall heat transfer coefficient (W/(m^2*K))\n    Tin = params['Tin']  # Inlet temperature (K)\n    Tc = params['Tc']  # Coolant temperature (K)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    # Unpack state vector\n    C_A, C_B, T = y\n    \n    # Calculate rate constant k(T) using Arrhenius equation\n    k_T = k0 * np.exp(-Ea / (R * T))\n    \n    # Material balance for species A: dC_A/dt = F*(CAin - C_A)/V - k_T*C_A\n    dC_A_dt = F * (CAin - C_A) / V - k_T * C_A\n    \n    # Material balance for species B: dC_B/dt = F*(CBin - C_B)/V + k_T*C_A\n    dC_B_dt = F * (CBin - C_B) / V + k_T * C_A\n    \n    # Energy balance: dT/dt = (-dHr*k_T*C_A + UA*rho*Cp*(Tc - T)) / (rho*V*Cp)\n    dT_dt = (-dHr * k_T * C_A + UA * rho * Cp * (Tc - T)) / (rho * V * Cp)\n    \n    # Return the derivatives as a list\n    return [dC_A_dt, dC_B_dt, dT_dt]\n```\n\n**Assumptions:**\n1. The reactor is perfectly mixed.\n2. The reaction A -> B is first-order and irreversible.\n3. The heat transfer from the jacket is Newtonian cooling.\n4. The liquid density and specific heat capacity are constant.\n5. The volumetric flow rate F is constant.\n6. The feed temperature Tin and concentrations CAin, CBin are constant."
+}

@@ -1,0 +1,45 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:11:38",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.86e+02 (e.g. at (0.143, [607.8733649920399, 398.7660699565818, 481.51932446154933, 177.3884940883179], {'F0': 0.004116713639806966, 'R': 0.0012329174510212681, 'V1': 2.00600680401011, 'V2': 2.2131503239474037, 'k': 0.001549359295930799, 'CA0': 329.07951777741397, 'CB0': 7.947620000908396}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=FAIL; non-negativity=ok; limit k->0: all -> feed=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (4, 201) vs (4, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and isothermal conditions\n    F0 = params['F0']  # m^3/s\n    R = params['R']  # m^3/s\n    V1 = params['V1']  # m^3\n    V2 = params['V2']  # m^3\n    k = params['k']  # s^-1\n    CA0 = params['CA0']  # mol/m^3\n    CB0 = params['CB0']  # mol/m^3\n\n    CA1, CB1, CA2, CB2 = y\n    \n    dCA1dt = (F0 * CA0 + R * CA2 - F0 * CA1 - k * V1 * CA1) / V1\n    dCB1dt = (F0 * CB0 + R * CB2 + k * V1 * CA1) / V1\n    \n    # Assuming no accumulation in reactor 2 due to perfect mixing\n    dCA2dt = (R * CA1 - F0 * CA2 - k * V2 * CA2) / V2\n    dCB2dt = (R * CB1 + k * V2 * CA2) / V2\n    \n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and isothermal conditions\n    F0 = params['F0']  # m^3/s\n    R = params['R']  # m^3/s\n    V1 = params['V1']  # m^3\n    V2 = params['V2']  # m^3\n    k = params['k']  # s^-1\n    CA0 = params['CA0']  # mol/m^3\n    CB0 = params['CB0']  # mol/m^3\n\n    CA1, CB1, CA2, CB2 = y\n    \n    dCA1dt = (F0 * CA0 + R * CA2 - F0 * CA1 - k * V1 * CA1) / V1\n    dCB1dt = (F0 * CB0 + R * CB2 + k * V1 * CA1) / V1\n    \n    # Assuming no accumulation in reactor 2 due to perfect mixing\n    dCA2dt = (R * CA1 - F0 * CA2 - k * V2 * CA2) / V2\n    dCB2dt = (R * CB1 + k * V2 * CA2) / V2\n    \n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]\n```"
+}

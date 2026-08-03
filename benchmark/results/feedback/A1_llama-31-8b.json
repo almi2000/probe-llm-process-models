@@ -1,0 +1,19 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:20:44",
+  "rounds": 1,
+  "scores": [
+    5
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 5,
+      "error_classes": [],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    dC_A_dt = (F / V) * (CAin - y[0]) - k * y[0]\n    dC_B_dt = (F / V) * (CBin - y[1]) + k * y[0]\n\n    return [dC_A_dt, dC_B_dt]"
+    }
+  ]
+}

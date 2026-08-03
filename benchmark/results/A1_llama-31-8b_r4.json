@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:15",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA = y[0]\n    CB = y[1]\n\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    dCAdt = (F / V) * (CAin - CA) - k * CA\n    dCBdt = (F / V) * (CBin - CB) + k * CA\n    \n    return [dCAdt, dCBdt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA = y[0]\n    CB = y[1]\n\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    dCAdt = (F / V) * (CAin - CA) - k * CA\n    dCBdt = (F / V) * (CBin - CB) + k * CA\n    \n    return [dCAdt, dCBdt]\n```"
+}

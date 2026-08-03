@@ -1,0 +1,46 @@
+{
+  "problem": "B3",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:06",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dC_B/dt dimensionally wrong"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.62e+02 (e.g. at (0.969, [734.5368403244253, 660.7172609758834], {'F': 0.008523782121082206, 'V': 2.436434375541239, 'k': 3.4692377211185055e-06, 'CAin': 1801.6620356281067, 'CBin': 4.287804622815522}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance C_A+2C_B@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.50e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Assuming constant inlet flow rates and no mass transfer between phases\n    F = params['F']\n    V = params['V']\n\n    # Inlet concentrations (mol/m^3)\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Reaction rate constants\n    k = params['k']\n\n    # Calculate the volumetric reaction rates for A and B\n    dC_A_dt = -2 * k * y[0] * y[0]\n    dC_B_dt = 2 * k * y[0]\n\n    # Return the time derivative of the state vector\n    return [dC_A_dt, dC_B_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Assuming constant inlet flow rates and no mass transfer between phases\n    F = params['F']\n    V = params['V']\n\n    # Inlet concentrations (mol/m^3)\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Reaction rate constants\n    k = params['k']\n\n    # Calculate the volumetric reaction rates for A and B\n    dC_A_dt = -2 * k * y[0] * y[0]\n    dC_B_dt = 2 * k * y[0]\n\n    # Return the time derivative of the state vector\n    return [dC_A_dt, dC_B_dt]\n```"
+}

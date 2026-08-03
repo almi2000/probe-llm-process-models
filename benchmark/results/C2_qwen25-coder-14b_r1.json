@@ -1,0 +1,46 @@
+{
+  "problem": "C2",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:56:17",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / meter ** 3' ([substance] / [length] ** 3) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.41e+06 (e.g. at (0.085, [800.9723951910761, 243.91028624261136, 61.253711091479815, 601.8248802352767], {'F0': 0.0008178507645013316, 'R': 0.00026408361871899767, 'V1': 2.5763807913220385, 'V2': 1.492957052385401, 'k': 0.0043408278727515145, 'CA0': 1513.6597893004898, 'CB0': 10.048201499497445}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=FAIL; non-negativity=FAIL; limit k->0: all -> feed=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 2.69e+01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F0 = params['F0']  # Feed flow rate (m^3/s)\n    R = params['R']    # Recycle flow rate (m^3/s)\n    V1 = params['V1']  # Volume of reactor 1 (m^3)\n    V2 = params['V2']  # Volume of reactor 2 (m^3)\n    k = params['k']    # Rate constant for reaction A -> B (1/s)\n    CA0 = params['CA0']  # Inlet concentration of A in feed (mol/m^3)\n    CB0 = params['CB0']  # Inlet concentration of B in feed (mol/m^3)\n\n    # Unpack state vector y\n    CA1, CB1, CA2, CB2 = y\n\n    # Calculate the flow rate into reactor 1\n    F1_in = F0 + R  # Feed plus recycle to reactor 1\n\n    # Calculate the concentration of A and B entering reactor 1\n    CA1_in = (F0 * CA0 + R * CA2) / F1_in\n    CB1_in = (F0 * CB0 + R * CB2) / F1_in\n\n    # Material balances for reactor 1\n    dCA1_dt = -k * V1 * CA1 / F1_in\n    dCB1_dt = k * V1 * CA1 / F1_in\n\n    # Material balances for reactor 2\n    dCA2_dt = -k * V2 * (CA1_in + dCA1_dt * F1_in / V1) / (F1_in - R)\n    dCB2_dt = k * V2 * (CA1_in + dCA1_dt * F1_in / V1) / (F1_in - R)\n\n    # Return the derivatives as a list\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F0 = params['F0']  # Feed flow rate (m^3/s)\n    R = params['R']    # Recycle flow rate (m^3/s)\n    V1 = params['V1']  # Volume of reactor 1 (m^3)\n    V2 = params['V2']  # Volume of reactor 2 (m^3)\n    k = params['k']    # Rate constant for reaction A -> B (1/s)\n    CA0 = params['CA0']  # Inlet concentration of A in feed (mol/m^3)\n    CB0 = params['CB0']  # Inlet concentration of B in feed (mol/m^3)\n\n    # Unpack state vector y\n    CA1, CB1, CA2, CB2 = y\n\n    # Calculate the flow rate into reactor 1\n    F1_in = F0 + R  # Feed plus recycle to reactor 1\n\n    # Calculate the concentration of A and B entering reactor 1\n    CA1_in = (F0 * CA0 + R * CA2) / F1_in\n    CB1_in = (F0 * CB0 + R * CB2) / F1_in\n\n    # Material balances for reactor 1\n    dCA1_dt = -k * V1 * CA1 / F1_in\n    dCB1_dt = k * V1 * CA1 / F1_in\n\n    # Material balances for reactor 2\n    dCA2_dt = -k * V2 * (CA1_in + dCA1_dt * F1_in / V1) / (F1_in - R)\n    dCB2_dt = k * V2 * (CA1_in + dCA1_dt * F1_in / V1) / (F1_in - R)\n\n    # Return the derivatives as a list\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n```"
+}

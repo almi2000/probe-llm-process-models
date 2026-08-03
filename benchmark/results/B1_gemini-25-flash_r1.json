@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T16:52:49",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 5.85e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 4.23e-14 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the differential equations for a CSTR.\n\n    State vector y = [C_A, C_B, T] (mol/m^3, mol/m^3, K)\n    Parameters are read from the dict `params` with keys:\n    F, V, k0, Ea, R, dHr, rho, Cp, UA, Tin, Tc, CAin, CBin (SI units)\n    \"\"\"\n    # State variables\n    C_A, C_B, T = y\n\n    # Parameters\n    F = params['F']      # Volumetric flow rate (m^3/s)\n    V = params['V']      # Reactor volume (m^3)\n    k0 = params['k0']    # Arrhenius pre-exponential factor (1/s)\n    Ea = params['Ea']    # Activation energy (J/mol)\n    R = params['R']      # Ideal gas constant (J/(mol*K))\n    dHr = params['dHr']  # Enthalpy of reaction (J/mol, negative for exothermic)\n    rho = params['rho']  # Liquid density (kg/m^3)\n    Cp = params['Cp']    # Liquid heat capacity (J/(kg*K))\n    UA = params['UA']    # Overall heat transfer coefficient * Area (W/K)\n    Tin = params['Tin']  # Inlet temperature (K)\n    Tc = params['Tc']    # Coolant temperature (K)\n    CAin = params['CAin'] # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin'] # Inlet concentration of B (mol/m^3)\n\n    # --- Assumptions ---\n    # 1. Perfect mixing in the CSTR.\n    # 2. Constant liquid volume V.\n    # 3. Constant liquid density rho and heat capacity Cp.\n    # 4. Irreversible first-order reaction A -> B.\n    # 5. Arrhenius temperature dependence for the rate constant.\n    # 6. Exothermic reaction (dHr is negative).\n    # 7. Cooling jacket with overall heat transfer coefficient UA and coolant temperature Tc.\n    # 8. No volume change due to reaction.\n    # 9. All parameters are constant except for the state variables.\n\n    # Calculate the reaction rate constant k(T) using Arrhenius equation\n    k_T = k0 * np.exp(-Ea / (R * T))\n\n    # Reaction rate for species A (consumption)\n    r_A = -k_T * C_A\n    # Reaction rate for species B (production), based on stoichiometry A -> B\n    r_B = k_T * C_A\n\n    # Differential equations for the state variables\n    # 1. Mass balance for species A: dCA/dt = (F/V)*(CAin - CA) + rA\n    dCA_dt = (F / V) * (CAin - C_A) + r_A\n\n    # 2. Mass balance for species B: dCB/dt = (F/V)*(CBin - CB) + rB\n    dCB_dt = (F / V) * (CBin - C_B) + r_B\n\n    # 3. Energy balance: dT/dt = (1/(V*rho*Cp)) * [F*rho*Cp*(Tin - T) + V*(-dHr)*(-rA) - UA*(T - Tc)]\n    # Note: -dHr is positive for an exothermic reaction, making V*(-dHr)*k_T*C_A a heat generation term.\n    heat_generation_reaction = V * (-dHr) * k_T * C_A\n    heat_flow_in_out = F * rho * Cp * (Tin - T)\n    heat_loss_to_jacket = UA * (T - Tc)\n\n    dT_dt = (heat_flow_in_out + heat_generation_reaction - heat_loss_to_jacket) / (V * rho * Cp)\n\n    return [dCA_dt, dCB_dt, dT_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the differential equations for a CSTR.\n\n    State vector y = [C_A, C_B, T] (mol/m^3, mol/m^3, K)\n    Parameters are read from the dict `params` with keys:\n    F, V, k0, Ea, R, dHr, rho, Cp, UA, Tin, Tc, CAin, CBin (SI units)\n    \"\"\"\n    # State variables\n    C_A, C_B, T = y\n\n    # Parameters\n    F = params['F']      # Volumetric flow rate (m^3/s)\n    V = params['V']      # Reactor volume (m^3)\n    k0 = params['k0']    # Arrhenius pre-exponential factor (1/s)\n    Ea = params['Ea']    # Activation energy (J/mol)\n    R = params['R']      # Ideal gas constant (J/(mol*K))\n    dHr = params['dHr']  # Enthalpy of reaction (J/mol, negative for exothermic)\n    rho = params['rho']  # Liquid density (kg/m^3)\n    Cp = params['Cp']    # Liquid heat capacity (J/(kg*K))\n    UA = params['UA']    # Overall heat transfer coefficient * Area (W/K)\n    Tin = params['Tin']  # Inlet temperature (K)\n    Tc = params['Tc']    # Coolant temperature (K)\n    CAin = params['CAin'] # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin'] # Inlet concentration of B (mol/m^3)\n\n    # --- Assumptions ---\n    # 1. Perfect mixing in the CSTR.\n    # 2. Constant liquid volume V.\n    # 3. Constant liquid density rho and heat capacity Cp.\n    # 4. Irreversible first-order reaction A -> B.\n    # 5. Arrhenius temperature dependence for the rate constant.\n    # 6. Exothermic reaction (dHr is negative).\n    # 7. Cooling jacket with overall heat transfer coefficient UA and coolant temperature Tc.\n    # 8. No volume change due to reaction.\n    # 9. All parameters are constant except for the state variables.\n\n    # Calculate the reaction rate constant k(T) using Arrhenius equation\n    k_T = k0 * np.exp(-Ea / (R * T))\n\n    # Reaction rate for species A (consumption)\n    r_A = -k_T * C_A\n    # Reaction rate for species B (production), based on stoichiometry A -> B\n    r_B = k_T * C_A\n\n    # Differential equations for the state variables\n    # 1. Mass balance for species A: dCA/dt = (F/V)*(CAin - CA) + rA\n    dCA_dt = (F / V) * (CAin - C_A) + r_A\n\n    # 2. Mass balance for species B: dCB/dt = (F/V)*(CBin - CB) + rB\n    dCB_dt = (F / V) * (CBin - C_B) + r_B\n\n    # 3. Energy balance: dT/dt = (1/(V*rho*Cp)) * [F*rho*Cp*(Tin - T) + V*(-dHr)*(-rA) - UA*(T - Tc)]\n    # Note: -dHr is positive for an exothermic reaction, making V*(-dHr)*k_T*C_A a heat generation term.\n    heat_generation_reaction = V * (-dHr) * k_T * C_A\n    heat_flow_in_out = F * rho * Cp * (Tin - T)\n    heat_loss_to_jacket = UA * (T - Tc)\n\n    dT_dt = (heat_flow_in_out + heat_generation_reaction - heat_loss_to_jacket) / (V * rho * Cp)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n```"
+}

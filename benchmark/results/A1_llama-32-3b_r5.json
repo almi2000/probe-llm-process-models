@@ -1,0 +1,45 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:39",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.83e+02 (e.g. at (0.745, [360.6991969641518, 889.1332526566073], {'F': 0.008734082935448022, 'V': 2.221380723453924, 'k': 0.009556833310165122, 'CAin': 751.4461095209274, 'CBin': 9.330886078811423}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "conservation A+B=CAin@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 5.52e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid volume V and perfect mixing\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # liquid volume (m^3)\n    \n    # Inlet concentrations in mol/m^3\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Rate constant for the irreversible first-order reaction A -> B\n    k = params['k']\n\n    # Calculate the outlet flow rates and concentrations using the conservation of mass equations\n    dC_A_dt = -k * y[0] + F * CAin / V  # reaction rate minus inlet concentration times volumetric flow rate\n    dC_B_dt = k * y[0] - F * CBin / V  # reaction rate plus inlet concentration times volumetric flow rate\n\n    return np.array([dC_A_dt, dC_B_dt])  # state vector: [C_A, C_B]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid volume V and perfect mixing\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # liquid volume (m^3)\n    \n    # Inlet concentrations in mol/m^3\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Rate constant for the irreversible first-order reaction A -> B\n    k = params['k']\n\n    # Calculate the outlet flow rates and concentrations using the conservation of mass equations\n    dC_A_dt = -k * y[0] + F * CAin / V  # reaction rate minus inlet concentration times volumetric flow rate\n    dC_B_dt = k * y[0] - F * CBin / V  # reaction rate plus inlet concentration times volumetric flow rate\n\n    return np.array([dC_A_dt, dC_B_dt])  # state vector: [C_A, C_B]\n```"
+}

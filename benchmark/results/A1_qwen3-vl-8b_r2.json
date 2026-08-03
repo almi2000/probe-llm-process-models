@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:58:44",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B] in mol/m^3\n    C_A, C_B = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k = params['k']  # rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    \n    # Assumptions:\n    # - Perfect mixing and constant volume (V)\n    # - Irreversible first-order reaction: A -> B with rate constant k\n    # - Isothermal and constant density (so no density change affects concentrations)\n    # - No other reactions or species\n    # - Steady-state mass balance for A and B\n    \n    # Mass balance for A: d(C_A)/dt = (F/V)*(CAin - C_A) - k*C_A\n    dC_A_dt = (F/V) * (CAin - C_A) - k * C_A\n    \n    # Mass balance for B: d(C_B)/dt = (F/V)*(CBin - C_B) + k*C_A\n    dC_B_dt = (F/V) * (CBin - C_B) + k * C_A\n    \n    return [dC_A_dt, dC_B_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [C_A, C_B] in mol/m^3\n    C_A, C_B = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k = params['k']  # rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    \n    # Assumptions:\n    # - Perfect mixing and constant volume (V)\n    # - Irreversible first-order reaction: A -> B with rate constant k\n    # - Isothermal and constant density (so no density change affects concentrations)\n    # - No other reactions or species\n    # - Steady-state mass balance for A and B\n    \n    # Mass balance for A: d(C_A)/dt = (F/V)*(CAin - C_A) - k*C_A\n    dC_A_dt = (F/V) * (CAin - C_A) - k * C_A\n    \n    # Mass balance for B: d(C_B)/dt = (F/V)*(CBin - C_B) + k*C_A\n    dC_B_dt = (F/V) * (CBin - C_B) + k * C_A\n    \n    return [dC_A_dt, dC_B_dt]\n```"
+}

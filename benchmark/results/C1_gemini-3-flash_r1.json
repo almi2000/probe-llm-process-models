@@ -1,0 +1,22 @@
+{
+  "problem": "C1",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T17:47:04",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised KeyError('KA')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Calculates the residuals for an isothermal binary flash drum.\n    \n    Parameters:\n    u : list or array\n        The unknown vector [psi, xA, yA] where:\n        psi : Vapour fraction (V/F)\n        xA  : Liquid mole fraction of component A\n        yA  : Vapour mole fraction of component A\n    params : dict\n        Dictionary containing 'zA' (feed mole fraction of A), \n        'KA' (K-value for A), and 'KB' (K-value for B).\n\n    Assumptions:\n    1. Steady-state operation.\n    2. Isothermal and isobaric conditions (constant K-values).\n    3. Binary system (A and B) where xB = 1 - xA and yB = 1 - yA.\n    4. Feed basis F = 1 mol, such that psi = V/F = V.\n    \"\"\"\n    psi, xA, yA = u\n    zA = params['zA']\n    KA = params['KA']\n    KB = params['KB']\n\n    # 1. Component material balance for A: F*zA = V*yA + L*xA\n    # Dividing by F gives: zA = psi*yA + (1 - psi)*xA\n    res1 = psi * yA + (1.0 - psi) * xA - zA\n\n    # 2. Vapour-Liquid Equilibrium (VLE) for component A: yA = KA * xA\n    res2 = yA - KA * xA\n\n    # 3. Vapour-Liquid Equilibrium (VLE) for component B: yB = KB * xB\n    # Using the constraints xB = 1 - xA and yB = 1 - yA\n    res3 = (1.0 - yA) - KB * (1.0 - xA)\n\n    return [res1, res2, res3]",
+  "raw": "```python\ndef residuals(u, params):\n    \"\"\"\n    Calculates the residuals for an isothermal binary flash drum.\n    \n    Parameters:\n    u : list or array\n        The unknown vector [psi, xA, yA] where:\n        psi : Vapour fraction (V/F)\n        xA  : Liquid mole fraction of component A\n        yA  : Vapour mole fraction of component A\n    params : dict\n        Dictionary containing 'zA' (feed mole fraction of A), \n        'KA' (K-value for A), and 'KB' (K-value for B).\n\n    Assumptions:\n    1. Steady-state operation.\n    2. Isothermal and isobaric conditions (constant K-values).\n    3. Binary system (A and B) where xB = 1 - xA and yB = 1 - yA.\n    4. Feed basis F = 1 mol, such that psi = V/F = V.\n    \"\"\"\n    psi, xA, yA = u\n    zA = params['zA']\n    KA = params['KA']\n    KB = params['KB']\n\n    # 1. Component material balance for A: F*zA = V*yA + L*xA\n    # Dividing by F gives: zA = psi*yA + (1 - psi)*xA\n    res1 = psi * yA + (1.0 - psi) * xA - zA\n\n    # 2. Vapour-Liquid Equilibrium (VLE) for component A: yA = KA * xA\n    res2 = yA - KA * xA\n\n    # 3. Vapour-Liquid Equilibrium (VLE) for component B: yB = KB * xB\n    # Using the constraints xB = 1 - xA and yB = 1 - yA\n    res3 = (1.0 - yA) - KB * (1.0 - xA)\n\n    return [res1, res2, res3]\n```"
+}

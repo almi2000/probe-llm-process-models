@@ -1,0 +1,45 @@
+{
+  "problem": "B1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:52:47",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'kelvin / second' ([temperature] / [time]) to 'joule / second / meter ** 3' ([mass] / [time] ** 3 / [length])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.45e+01 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 8.91e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']       # Feed flow rate (m^3/s)\n    V = params['V']       # Reactor volume (m^3)\n    k0 = params['k0']     # Pre-exponential factor (1/s)\n    Ea = params['Ea']     # Activation energy (J/mol)\n    R = params['R']       # Gas constant (J/(mol*K))\n    dHr = params['dHr']   # Reaction enthalpy (J/mol, negative for exothermic)\n    rho = params['rho']   # Liquid density (kg/m^3)\n    Cp = params['Cp']     # Heat capacity (J/(kg*K))\n    UA = params['UA']     # Overall heat transfer coefficient (W/(m^2*K))\n    Tin = params['Tin']   # Inlet temperature (K)\n    Tc = params['Tc']     # Coolant temperature (K)\n    CAin = params['CAin'] # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin'] # Inlet concentration of B (mol/m^3)\n\n    # Unpack state vector\n    C_A, C_B, T = y\n\n    # Calculate the Arrhenius rate constant\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Material balance for species A and B\n    dCAdt = F/V * (CAin - C_A) - k * C_A  # Rate of change of concentration of A\n    dCBdt = F/V * (CBin - C_B) + k * C_A   # Rate of change of concentration of B\n\n    # Energy balance for the reactor\n    dTdt = (F/V * (Tin - T) - UA / (rho * Cp * V) * (T - Tc) - dHr * F/V * C_A) / rho / Cp\n\n    return [dCAdt, dCBdt, dTdt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']       # Feed flow rate (m^3/s)\n    V = params['V']       # Reactor volume (m^3)\n    k0 = params['k0']     # Pre-exponential factor (1/s)\n    Ea = params['Ea']     # Activation energy (J/mol)\n    R = params['R']       # Gas constant (J/(mol*K))\n    dHr = params['dHr']   # Reaction enthalpy (J/mol, negative for exothermic)\n    rho = params['rho']   # Liquid density (kg/m^3)\n    Cp = params['Cp']     # Heat capacity (J/(kg*K))\n    UA = params['UA']     # Overall heat transfer coefficient (W/(m^2*K))\n    Tin = params['Tin']   # Inlet temperature (K)\n    Tc = params['Tc']     # Coolant temperature (K)\n    CAin = params['CAin'] # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin'] # Inlet concentration of B (mol/m^3)\n\n    # Unpack state vector\n    C_A, C_B, T = y\n\n    # Calculate the Arrhenius rate constant\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Material balance for species A and B\n    dCAdt = F/V * (CAin - C_A) - k * C_A  # Rate of change of concentration of A\n    dCBdt = F/V * (CBin - C_B) + k * C_A   # Rate of change of concentration of B\n\n    # Energy balance for the reactor\n    dTdt = (F/V * (Tin - T) - UA / (rho * Cp * V) * (T - Tc) - dHr * F/V * C_A) / rho / Cp\n\n    return [dCAdt, dCBdt, dTdt]\n```\n\n**Assumptions:**\n1. The reactor is well-mixed.\n2. The reaction is first-order and irreversible.\n3. The heat capacity and density of the liquid are constant.\n4. The coolant temperature \\( T_c \\) is constant.\n5. The feed flow rate \\( F \\), inlet concentrations \\( C_{A,in} \\) and \\( C_{B,in} \\), and inlet temperature \\( T_{in} \\) are constant.\n6. The Arrhenius equation is used for the reaction rate constant calculation."
+}

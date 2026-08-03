@@ -1,0 +1,45 @@
+{
+  "problem": "B3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:57",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dC_A/dt dimensionally wrong"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 5.16e+04 (e.g. at (0.969, [734.5368403244253, 660.7172609758834], {'F': 0.008523782121082206, 'V': 2.436434375541239, 'k': 3.4692377211185055e-06, 'CAin': 1801.6620356281067, 'CBin': 4.287804622815522}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance C_A+2C_B@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 8.65e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and isothermal conditions\n    CA, CB = y\n    \n    F, V, k, CAin, CBin = params.values()\n    \n    # Calculate reaction rate (mol/m^3/s)\n    r = k * CA**2\n    \n    # Mass balance for species A: accumulation + input - output - reaction = 0\n    dCA_dt = (-r * V / F) + CAin - CA\n    \n    # Mass balance for species B: accumulation + input - output = 0\n    dCB_dt = r * V / F + CBin - CB\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and isothermal conditions\n    CA, CB = y\n    \n    F, V, k, CAin, CBin = params.values()\n    \n    # Calculate reaction rate (mol/m^3/s)\n    r = k * CA**2\n    \n    # Mass balance for species A: accumulation + input - output - reaction = 0\n    dCA_dt = (-r * V / F) + CAin - CA\n    \n    # Mass balance for species B: accumulation + input - output = 0\n    dCB_dt = r * V / F + CBin - CB\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

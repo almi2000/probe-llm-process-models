@@ -1,0 +1,46 @@
+{
+  "problem": "B3",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:01",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / meter ** 3' ([substance] / [length] ** 3) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.84e+02 (e.g. at (0.614, [716.1197579966647, 761.284504532647], {'F': 0.003215681339104771, 'V': 1.2034215047416028, 'k': 3.924531989792703e-06, 'CAin': 171.14157311917964, 'CBin': 12.173946705114192}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance C_A+2C_B@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.50e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Assuming constant inlet concentrations CAin and CBin over time t\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # liquid volume (m^3)\n    \n    # Inlet concentrations of species A and B (mol/m^3)\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Rate constant for the reaction (1/s)\n    k = params['k']\n\n    # Calculate outlet concentrations CAout and CBout\n    CAout = y[0] - F * CAin / V\n    CBout = y[1] + F * CBin / V\n\n    # Reaction rate r (mol/m^3/s) is given by the equation 2A -> B, which is second order in A\n    dC_A_dt = -k * y[0]**2  # mol/m^3/s\n    dC_B_dt = k * y[0]**2  # mol/m^3/s\n\n    return [dC_A_dt, dC_B_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Assuming constant inlet concentrations CAin and CBin over time t\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # liquid volume (m^3)\n    \n    # Inlet concentrations of species A and B (mol/m^3)\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Rate constant for the reaction (1/s)\n    k = params['k']\n\n    # Calculate outlet concentrations CAout and CBout\n    CAout = y[0] - F * CAin / V\n    CBout = y[1] + F * CBin / V\n\n    # Reaction rate r (mol/m^3/s) is given by the equation 2A -> B, which is second order in A\n    dC_A_dt = -k * y[0]**2  # mol/m^3/s\n    dC_B_dt = k * y[0]**2  # mol/m^3/s\n\n    return [dC_A_dt, dC_B_dt]\n```"
+}

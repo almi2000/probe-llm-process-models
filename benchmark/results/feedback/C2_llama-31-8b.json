@@ -1,0 +1,47 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:21:41",
+  "rounds": 3,
+  "scores": [
+    0,
+    1,
+    1
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 0,
+      "error_classes": [
+        "syntax"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # assume constant density and thus equal molar flow rates in each reactor\n    F1 = F0 + R  # outlet flow rate of reactor 1 (mol/s)\n    F2 = R        # outlet flow rate of reactor 2 (mol/s) is the recycle stream\n    \n    CA1, CB1, CA2, CB2 = y\n    \n    F0_mol_per_V1 = F0 * params['CA0'] / params['V1']\n    \n    d_CA1_dt = -k * CA1 + F0_mol_per_V1 - (F1/F1) * CA1  # mol/m^3/s\n    d_CB1_dt = k * CA1 + F0_mol_per_V1 - (F1/F1) * CB1  # mol/m^3/s\n    \n    F2_mol_per_V2 = R * CB2 / params['V2']  # mol/m^3/s\n    \n    d_CA2_dt = -(F2/F2) * CA2 + F2_mol_per_V2  # mol/m^3/s\n    d_CB2_dt = (F2/F2) * CA2 - k * CA2 + F2_mol_per_V2  # mol/m^3/s\n    \n    return [d_CA1_dt, d_CB1_dt, d_CA2_dt, d_CB2_dt]"
+    },
+    {
+      "round": 2,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "def rhs(t, y, params):\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # assume constant density and thus equal molar flow rates in each reactor\n    F1 = F0 + R  # outlet flow rate of reactor 1 (mol/s)\n    \n    CA1, CB1, CA2, CB2 = y\n    \n    F0_mol_per_V1 = F0 * CA0 / V1\n    \n    d_CA1_dt = -k * CA1 + F0_mol_per_V1 - (F1/F1) * CA1  # mol/m^3/s\n    d_CB1_dt = k * CA1 + F0_mol_per_V1 - (F1/F1) * CB1  # mol/m^3/s\n    \n    F2_mol_per_V2 = R * CB2 / V2  # mol/m^3/s\n    \n    d_CA2_dt = -(R/R) * CA2 + F2_mol_per_V2  # mol/m^3/s\n    d_CB2_dt = (R/R) * CA2 - k * CA2 + F2_mol_per_V2  # mol/m^3/s\n    \n    return [d_CA1_dt, d_CB1_dt, d_CA2_dt, d_CB2_dt]"
+    },
+    {
+      "round": 3,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "def rhs(t, y, params):\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # assume constant density and thus equal molar flow rates in each reactor\n    F1 = F0 + R  # outlet flow rate of reactor 1 (mol/s)\n    \n    CA1, CB1, CA2, CB2 = y\n    \n    d_CA1_dt = -k * CA1 + (F0/V1) * CA0 - (F1/F1) * CA1  # mol/m^3/s\n    d_CB1_dt = k * CA1 + (F0/V1) * CB0 - (F1/F1) * CB1  # mol/m^3/s\n    \n    F2_mol_per_V2 = R * CB2 / V2  # mol/m^3/s\n    \n    d_CA2_dt = -(R/V2) * CA2 + (R/V2) * CA1 - k * CA2  # mol/m^3/s\n    d_CB2_dt = (R/V2) * CA2 - (R/V2) * CB2 + k * CA2  # mol/m^3/s\n    \n    return [d_CA1_dt, d_CB1_dt, d_CA2_dt, d_CB2_dt]"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "C1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:03:52",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.30e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.30e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    # u = [psi, x_A, y_A]\n    # params = {'zA': zA, 'K_A': K_A, 'K_B': K_B}\n    psi = u[0]\n    x_A = u[1]\n    y_A = u[2]\n    \n    # Assumptions:\n    # 1. Isothermal flash with constant K-values.\n    # 2. Ideal behavior: y_i = K_i * x_i\n    # 3. Feed is 1 mol, so material balances are on mole fraction basis.\n    # 4. Binary system: x_B = 1 - x_A, y_B = 1 - y_A\n    \n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Vapour-liquid equilibrium for component A\n    residual1 = y_A - K_A * x_A\n    \n    # Vapour-liquid equilibrium for component B\n    residual2 = (1 - y_A) - K_B * (1 - x_A)\n    \n    # Component A material balance: F*zA = V*yA + L*x_A\n    # Since F = 1, V = psi, L = 1 - psi\n    residual3 = psi * y_A + (1 - psi) * x_A - zA\n    \n    return [residual1, residual2, residual3]",
+  "raw": "```python\ndef residuals(u, params):\n    # u = [psi, x_A, y_A]\n    # params = {'zA': zA, 'K_A': K_A, 'K_B': K_B}\n    psi = u[0]\n    x_A = u[1]\n    y_A = u[2]\n    \n    # Assumptions:\n    # 1. Isothermal flash with constant K-values.\n    # 2. Ideal behavior: y_i = K_i * x_i\n    # 3. Feed is 1 mol, so material balances are on mole fraction basis.\n    # 4. Binary system: x_B = 1 - x_A, y_B = 1 - y_A\n    \n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Vapour-liquid equilibrium for component A\n    residual1 = y_A - K_A * x_A\n    \n    # Vapour-liquid equilibrium for component B\n    residual2 = (1 - y_A) - K_B * (1 - x_A)\n    \n    # Component A material balance: F*zA = V*yA + L*x_A\n    # Since F = 1, V = psi, L = 1 - psi\n    residual3 = psi * y_A + (1 - psi) * x_A - zA\n    \n    return [residual1, residual2, residual3]\n```"
+}

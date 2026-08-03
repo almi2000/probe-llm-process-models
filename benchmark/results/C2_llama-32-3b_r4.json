@@ -1,0 +1,46 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:25",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / meter ** 3 / second' ([substance] / [time] / [length] ** 3) to 'mole / second' ([substance] / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.53e+06 (e.g. at (0.085, [800.9723951910761, 243.91028624261136, 61.253711091479815, 601.8248802352767], {'F0': 0.0008178507645013316, 'R': 0.00026408361871899767, 'V1': 2.5763807913220385, 'V2': 1.492957052385401, 'k': 0.0043408278727515145, 'CA0': 1513.6597893004898, 'CB0': 10.048201499497445}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=FAIL; non-negativity=ok; limit k->0: all -> feed=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (4, 1) vs (4, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure",
+    "units"
+  ],
+  "code": "def rhs(t, y, params):\n    # Constants and parameters\n    F0, R, V1, V2, k, CA0, CB0 = params['F0'], params['R'], params['V1'], params['V2'], params['k'], params['CA0'], params['CB0']\n    \n    # Inlet concentrations of A and B at reactor 1\n    CA1_in = CA0 * (F0 / V1)\n    CB1_in = CB0 * (F0 / V1)\n\n    # Outlet flow rates from reactors 1 and 2\n    F1_out = R + F0\n    F2_out = R\n\n    # Reactor 1: Perfectly mixed, isothermal CSTR with first-order reaction A -> B\n    CA1_out = (CA1_in - k * V1 * y[0]) / (F1_out / V1)\n    CB1_out = (CB1_in + k * V1 * y[0]) / (F1_out / V1)\n\n    # Reactor 2: Perfectly mixed, isothermal CSTR with first-order reaction A -> B\n    CA2_in = CA1_out * (R / V2)\n    CB2_in = CB1_out * (R / V2)\n    CA2_out = (CA2_in - k * V2 * y[2]) / (F2_out / V2)\n    CB2_out = (CB2_in + k * V2 * y[2]) / (F2_out / V2)\n\n    # Update state vector\n    return [y[0] - CA1_out, \n            y[1] - CB1_out, \n            y[2] - CA2_out, \n            y[3] - CB2_out]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Constants and parameters\n    F0, R, V1, V2, k, CA0, CB0 = params['F0'], params['R'], params['V1'], params['V2'], params['k'], params['CA0'], params['CB0']\n    \n    # Inlet concentrations of A and B at reactor 1\n    CA1_in = CA0 * (F0 / V1)\n    CB1_in = CB0 * (F0 / V1)\n\n    # Outlet flow rates from reactors 1 and 2\n    F1_out = R + F0\n    F2_out = R\n\n    # Reactor 1: Perfectly mixed, isothermal CSTR with first-order reaction A -> B\n    CA1_out = (CA1_in - k * V1 * y[0]) / (F1_out / V1)\n    CB1_out = (CB1_in + k * V1 * y[0]) / (F1_out / V1)\n\n    # Reactor 2: Perfectly mixed, isothermal CSTR with first-order reaction A -> B\n    CA2_in = CA1_out * (R / V2)\n    CB2_in = CB1_out * (R / V2)\n    CA2_out = (CA2_in - k * V2 * y[2]) / (F2_out / V2)\n    CB2_out = (CB2_in + k * V2 * y[2]) / (F2_out / V2)\n\n    # Update state vector\n    return [y[0] - CA1_out, \n            y[1] - CB1_out, \n            y[2] - CA2_out, \n            y[3] - CB2_out]\n```"
+}

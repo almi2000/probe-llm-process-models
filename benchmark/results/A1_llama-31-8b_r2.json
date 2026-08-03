@@ -1,0 +1,46 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:10",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.98e+03 (e.g. at (0.745, [360.6991969641518, 889.1332526566073], {'F': 0.008734082935448022, 'V': 2.221380723453924, 'k': 0.009556833310165122, 'CAin': 751.4461095209274, 'CBin': 9.330886078811423}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "conservation A+B=CAin@SS=FAIL; non-negativity=FAIL; limit k->0: C_A->CAin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (2, 4) vs (2, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure",
+    "units"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA = y[0]\n    CB = y[1]\n    \n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    \n    # Calculate the volumetric flow rate of species A leaving the reactor\n    dCA_dt = (params['CAin'] * F - CA * F / V + k * CA * V) / V\n    dCB_dt = (-k * CA * V + params['CBin'] * F) / V\n    \n    return [dCA_dt, dCB_dt]\n\n# Assuming the reaction rate constant is already defined elsewhere\nk = 0.1  # s^-1 (example value)",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    CA = y[0]\n    CB = y[1]\n    \n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    \n    # Calculate the volumetric flow rate of species A leaving the reactor\n    dCA_dt = (params['CAin'] * F - CA * F / V + k * CA * V) / V\n    dCB_dt = (-k * CA * V + params['CBin'] * F) / V\n    \n    return [dCA_dt, dCB_dt]\n\n# Assuming the reaction rate constant is already defined elsewhere\nk = 0.1  # s^-1 (example value)\n```"
+}

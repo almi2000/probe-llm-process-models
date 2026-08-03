@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T17:45:50",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.80e-16)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    import math\n    # Assumptions:\n    # 1. Perfectly mixed CSTR with constant liquid volume V and constant density rho.\n    # 2. Irreversible first-order reaction A -> B with Arrhenius kinetics k(T).\n    # 3. Constant specific heat capacity Cp and reaction enthalpy dHr.\n    # 4. Heat transfer via jacket with overall coefficient UA and constant coolant temperature Tc.\n    # 5. Negligible shaft work, potential/kinetic energy changes, and heat of mixing.\n    \n    CA, CB, T = y\n    \n    # Arrhenius rate constant: k(T) = k0 * exp(-Ea / (R * T))\n    k = params['k0'] * math.exp(-params['Ea'] / (params['R'] * T))\n    \n    # Reaction rate (mol/m^3/s)\n    r = k * CA\n    \n    # Mass balance for species A: dCA/dt = (F/V)*(CAin - CA) - r\n    dCAdt = (params['F'] / params['V']) * (params['CAin'] - CA) - r\n    \n    # Mass balance for species B: dCB/dt = (F/V)*(CBin - CB) + r\n    dCBdt = (params['F'] / params['V']) * (params['CBin'] - CB) + r\n    \n    # Energy balance: dT/dt = (Convection) + (Reaction Heat) - (Cooling)\n    # Term 1: (F/V)*(Tin - T)\n    # Term 2: - (dHr * r) / (rho * Cp) [Note: dHr < 0 for exothermic reactions]\n    # Term 3: - (UA * (T - Tc)) / (rho * V * Cp)\n    dTdt = (params['F'] / params['V']) * (params['Tin'] - T) \\\n           - (params['dHr'] * r) / (params['rho'] * params['Cp']) \\\n           - (params['UA'] * (T - params['Tc'])) / (params['rho'] * params['V'] * params['Cp'])\n    \n    return [dCAdt, dCBdt, dTdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    import math\n    # Assumptions:\n    # 1. Perfectly mixed CSTR with constant liquid volume V and constant density rho.\n    # 2. Irreversible first-order reaction A -> B with Arrhenius kinetics k(T).\n    # 3. Constant specific heat capacity Cp and reaction enthalpy dHr.\n    # 4. Heat transfer via jacket with overall coefficient UA and constant coolant temperature Tc.\n    # 5. Negligible shaft work, potential/kinetic energy changes, and heat of mixing.\n    \n    CA, CB, T = y\n    \n    # Arrhenius rate constant: k(T) = k0 * exp(-Ea / (R * T))\n    k = params['k0'] * math.exp(-params['Ea'] / (params['R'] * T))\n    \n    # Reaction rate (mol/m^3/s)\n    r = k * CA\n    \n    # Mass balance for species A: dCA/dt = (F/V)*(CAin - CA) - r\n    dCAdt = (params['F'] / params['V']) * (params['CAin'] - CA) - r\n    \n    # Mass balance for species B: dCB/dt = (F/V)*(CBin - CB) + r\n    dCBdt = (params['F'] / params['V']) * (params['CBin'] - CB) + r\n    \n    # Energy balance: dT/dt = (Convection) + (Reaction Heat) - (Cooling)\n    # Term 1: (F/V)*(Tin - T)\n    # Term 2: - (dHr * r) / (rho * Cp) [Note: dHr < 0 for exothermic reactions]\n    # Term 3: - (UA * (T - Tc)) / (rho * V * Cp)\n    dTdt = (params['F'] / params['V']) * (params['Tin'] - T) \\\n           - (params['dHr'] * r) / (params['rho'] * params['Cp']) \\\n           - (params['UA'] * (T - params['Tc'])) / (params['rho'] * params['V'] * params['Cp'])\n    \n    return [dCAdt, dCBdt, dTdt]\n```"
+}

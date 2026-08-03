@@ -1,0 +1,22 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:51",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'k' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # State vector\n    C_A, C_B, T = y\n\n    # Assuming steady-state operation (dC_A/dt = dC_B/dt)\n    dC_A_dt = -k0 * k(T) * C_A  # First-order reaction with Arrhenius rate constant\n    dC_B_dt = k0 * k(T) * C_A  # Product of the first-order reaction\n\n    # Heat transfer through the jacket\n    dT_dt = (UA / (rho * Cp)) * (Tc - T)  # Cooling curve for a jacket\n\n    return np.array([dC_A_dt, dC_B_dt, dT_dt])  # Return the derivatives of state variables",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # State vector\n    C_A, C_B, T = y\n\n    # Assuming steady-state operation (dC_A/dt = dC_B/dt)\n    dC_A_dt = -k0 * k(T) * C_A  # First-order reaction with Arrhenius rate constant\n    dC_B_dt = k0 * k(T) * C_A  # Product of the first-order reaction\n\n    # Heat transfer through the jacket\n    dT_dt = (UA / (rho * Cp)) * (Tc - T)  # Cooling curve for a jacket\n\n    return np.array([dC_A_dt, dC_B_dt, dT_dt])  # Return the derivatives of state variables\n```"
+}

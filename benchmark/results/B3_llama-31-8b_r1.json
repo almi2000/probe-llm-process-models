@@ -1,0 +1,46 @@
+{
+  "problem": "B3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:55",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / meter ** 6 / second' ([substance] / [length] ** 6 / [time]) to 'mole * second / meter ** 6' ([substance] * [time] / [length] ** 6)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 9.63e+07 (e.g. at (0.587, [62.46707886314218, 558.5136544970945], {'F': 0.0002818205342109458, 'V': 2.4277718863654147, 'k': 4.211361126671851e-06, 'CAin': 262.33662118574205, 'CBin': 4.10349836758086}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance C_A+2C_B@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 3.62e+03 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # assume constant liquid density and isothermal conditions\n    F = params['F']  # (m^3/s)\n    V = params['V']  # (m^3)\n    k = params['k']  # (1/m^3/s)\n    CAin = params['CAin']  # (mol/m^3)\n    CBin = params['CBin']  # (mol/m^3)\n\n    dC_A_dt = (-2*k*y[0]**2) / V + (CAin/F) - y[0]/V\n    dC_B_dt = k*y[0]**2/V + (CBin/F) - y[1]/V\n\n    return np.array([dC_A_dt, dC_B_dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # assume constant liquid density and isothermal conditions\n    F = params['F']  # (m^3/s)\n    V = params['V']  # (m^3)\n    k = params['k']  # (1/m^3/s)\n    CAin = params['CAin']  # (mol/m^3)\n    CBin = params['CBin']  # (mol/m^3)\n\n    dC_A_dt = (-2*k*y[0]**2) / V + (CAin/F) - y[0]/V\n    dC_B_dt = k*y[0]**2/V + (CBin/F) - y[1]/V\n\n    return np.array([dC_A_dt, dC_B_dt])\n```"
+}

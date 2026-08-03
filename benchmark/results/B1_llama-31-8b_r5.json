@@ -1,0 +1,46 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:40",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'joule / second / mole' ([mass] * [length] ** 2 / [time] ** 3 / [substance]) to 'joule / second / meter ** 3' ([mass] / [time] ** 3 / [length])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.31e+03 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance A+B=CAin@SS=FAIL; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 8.95e+02 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assume constant liquid density rho and heat capacity Cp\n    rho = params['rho']\n    Cp = params['Cp']\n\n    # Unpack state vector y\n    CA, CB, T = y\n    \n    # Unpack parameters from dictionary\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # liquid volume (m^3)\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    \n    # Unpack coolant temperature and inlet concentrations\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate constant k(T)\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Calculate reaction rates rA and rB\n    rA = -k * CA  # mol/m^3/s\n    rB = k * CA  # mol/m^3/s\n\n    # Calculate heat generation rate q_dot\n    q_dot = F * dHr / V + rA * dHr  # W/m^3\n\n    # Calculate temperature derivative dT/dt\n    dTdt = (F * rho * Cp * Tc / (rho * Cp * V) + q_dot / (rho * Cp))  # K/s\n\n    # Calculate concentration derivatives dCA/dt and dCB/dt\n    dCAdt = -rA  # mol/m^3/s\n    dCBdt = rB  # mol/m^3/s\n\n    return [dCAdt, dCBdt, dTdt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assume constant liquid density rho and heat capacity Cp\n    rho = params['rho']\n    Cp = params['Cp']\n\n    # Unpack state vector y\n    CA, CB, T = y\n    \n    # Unpack parameters from dictionary\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # liquid volume (m^3)\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    \n    # Unpack coolant temperature and inlet concentrations\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate constant k(T)\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Calculate reaction rates rA and rB\n    rA = -k * CA  # mol/m^3/s\n    rB = k * CA  # mol/m^3/s\n\n    # Calculate heat generation rate q_dot\n    q_dot = F * dHr / V + rA * dHr  # W/m^3\n\n    # Calculate temperature derivative dT/dt\n    dTdt = (F * rho * Cp * Tc / (rho * Cp * V) + q_dot / (rho * Cp))  # K/s\n\n    # Calculate concentration derivatives dCA/dt and dCB/dt\n    dCAdt = -rA  # mol/m^3/s\n    dCBdt = rB  # mol/m^3/s\n\n    return [dCAdt, dCBdt, dTdt]\n```"
+}

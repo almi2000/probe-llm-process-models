@@ -1,0 +1,44 @@
+{
+  "problem": "C1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:08",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 3.39e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=FAIL; component balance zA=psi*yA+(1-psi)*xA=FAIL; equilibrium y=K*x (both)=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 3.39e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure"
+  ],
+  "code": "def residuals(u, params):\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    u = [u[0], u[1], u[2]]  # unpack u into psi, x_A, y_A\n\n    # vapour-liquid equilibrium\n    eqn1 = u[0] * (K_A * u[2] + u[1]) - 1  # psi * K_A * y_A + psi * x_A = 1\n    \n    # component material balance\n    eqn2 = zA * u[1] - u[2] + K_B * (u[0] * u[2] / u[0])  # zA * x_A - y_A + K_B * y_A\n\n    # vapour phase equilibrium for B\n    eqn3 = (1 - zA) * u[1] - (1 - u[2]) + K_A * ((1 - u[2]) / u[0])  # zB * x_A - yB + K_A * yB\n\n    return [eqn1, eqn2, eqn3]",
+  "raw": "```python\ndef residuals(u, params):\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    u = [u[0], u[1], u[2]]  # unpack u into psi, x_A, y_A\n\n    # vapour-liquid equilibrium\n    eqn1 = u[0] * (K_A * u[2] + u[1]) - 1  # psi * K_A * y_A + psi * x_A = 1\n    \n    # component material balance\n    eqn2 = zA * u[1] - u[2] + K_B * (u[0] * u[2] / u[0])  # zA * x_A - y_A + K_B * y_A\n\n    # vapour phase equilibrium for B\n    eqn3 = (1 - zA) * u[1] - (1 - u[2]) + K_A * ((1 - u[2]) / u[0])  # zB * x_A - yB + K_A * yB\n\n    return [eqn1, eqn2, eqn3]\n```"
+}

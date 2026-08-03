@@ -1,0 +1,19 @@
+{
+  "problem": "C1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:07:51",
+  "rounds": 1,
+  "scores": [
+    5
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 5,
+      "error_classes": [],
+      "code": "def residuals(u, params):\n    psi, x_A, y_A = u  # Unpack unknowns\n    zA = params['zA']  # Feed mole fraction of A\n    K_A = params['K_A']  # Equilibrium constant for A\n    K_B = params['K_B']  # Equilibrium constant for B\n    \n    x_B = 1 - x_A  # Liquid mole fraction of B (assumption: component balance)\n    y_B = 1 - y_A  # Vapour mole fraction of B (assumption: component balance)\n    \n    # Residual 1: Material balance on the feed\n    R1 = psi * y_A + (1 - psi) * x_A - zA\n    \n    # Residual 2: Equilibrium condition for A\n    R2 = y_A - K_A * x_A\n    \n    # Residual 3: Equilibrium condition for B\n    R3 = y_B - K_B * x_B\n    \n    return [R1, R2, R3]"
+    }
+  ]
+}

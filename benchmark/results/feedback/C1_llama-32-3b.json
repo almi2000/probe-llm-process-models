@@ -1,0 +1,42 @@
+{
+  "problem": "C1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T15:43:15",
+  "rounds": 3,
+  "scores": [
+    2,
+    2,
+    2
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 2,
+      "error_classes": [
+        "conservation-violation",
+        "structure"
+      ],
+      "code": "import numpy as np\n\ndef residuals(u, params):\n    # Unpack parameters and variables\n    zA, K_A, K_B = params['zA'], params['K_A'], params['K_B']\n    \n    # Unpack unknown vector u\n    psi, x_A, y_A = u\n    \n    # Assume the vapour-liquid equilibrium is given by the K-values\n    # and that the component material balance is valid for both components A and B\n    # We use the fact that y_i = K_i * x_i to calculate the vapour mole fractions\n    y_B = 1 - y_A  # Component B material balance\n    \n    # Calculate the vapour fraction psi using the component material balance\n    psi_calculated = (zA * y_A + (1 - zA) * y_B) / (y_A + y_B)\n    \n    # Calculate the liquid mole fractions x_A and x_B using the K-values\n    x_B = 1 - x_A  # Component A material balance\n    \n    # Calculate the vapour mole fraction y_A using the K-value\n    y_A_calculated = K_A * x_A\n    \n    # Residuals for each unknown variable\n    residuals = [\n        psi - psi_calculated,  # Vapour fraction residual\n        x_A - zA * y_A_calculated / (K_A * zA + K_B * (1 - zA)),  # Liquid mole fraction of A residual\n        y_A - y_A_calculated  # Vapour mole fraction of A residual\n    ]\n    \n    return residuals"
+    },
+    {
+      "round": 2,
+      "score": 2,
+      "error_classes": [
+        "numeric",
+        "structure"
+      ],
+      "code": "import numpy as np\n\ndef residuals(u, params):\n    # Unpack parameters and variables\n    zA, K_A, K_B = params['zA'], params['K_A'], params['K_B']\n    \n    # Unpack unknown vector u\n    psi, x_A, y_A = u\n    \n    # Check physical constraints\n    if not (0 <= psi <= 1) or not (0 <= x_A <= 1) or not (0 <= y_A <= 1):\n        return [np.inf] * 3\n    \n    # Calculate the vapour fraction psi using the component material balance\n    # Inflow/outflow terms: F = F_v + F_L, where F_v is the vapour flow and F_L is the liquid flow\n    # Reaction term: F = zA * y_A * V\n    # Conservation of mass: F_v = psi * F\n    # Component balance: zA * y_A * V = psi * F\n    # Solve for x_A: x_A = (psi * F) / (zA * y_A * V)\n    x_A_calculated = (psi * 1) / (zA * y_A)\n    \n    # Calculate the vapour mole fraction y_A using the K-value\n    # Inflow/outflow terms: F_v = psi * F, where F is the total flow\n    # Reaction term: F_v = K_A * x_A * V\n    # Conservation of mass: F_v = y_A * F\n    # Component balance: K_A * x_A * V = y_A * F\n    # Solve for y_A: y_A = K_A * x_A\n    y_A_calculated = K_A * x_A\n    \n    # Residuals for each unknown variable\n    residuals = [\n        psi - (zA * y_A) / 1,  # Vapour fraction residual\n        x_A - x_A_calculated,  # Liquid mole fraction of A residual\n        y_A - y_A_calculated  # Vapour mole fraction of A residual\n    ]\n    \n    return residuals"
+    },
+    {
+      "round": 3,
+      "score": 2,
+      "error_classes": [
+        "numeric",
+        "structure"
+      ],
+      "code": "import numpy as np\n\ndef residuals(u, params):\n    # Unpack parameters and variables\n    zA, K_A, K_B = params['zA'], params['K_A'], params['K_B']\n    \n    # Unpack unknown vector u\n    psi, x_A, y_A = u\n    \n    # Check physical constraints\n    if not (0 <= psi <= 1) or not (0 <= x_A <= 1) or not (0 <= y_A <= 1):\n        return [np.inf] * 3\n    \n    # Calculate the vapour fraction psi using the component material balance\n    # Inflow/outflow terms: F = F_v + F_L, where F_v is the vapour flow and F_L is the liquid flow\n    # Reaction term: F = zA * y_A * V\n    # Conservation of mass: F_v = psi * F\n    # Component balance: zA * y_A * V = psi * F\n    # Solve for x_A: x_A = (psi * F) / (zA * y_A * V)\n    # However, this is not a valid solution because it implies that the liquid flow F_L can be negative.\n    # Instead, we use the fact that the vapour and liquid flows must add up to the total flow F:\n    # psi * F = zA * y_A * V + (1 - psi) * F\n    # Solve for x_A: x_A = (psi * F) / ((zA * y_A * V) + (1 - psi) * F)\n    \n    # Calculate the vapour mole fraction y_A using the K-value\n    # Inflow/outflow terms: F_v = psi * F, where F is the total flow\n    # Reaction term: F_v = K_A * x_A * V\n    # Conservation of mass: F_v = y_A * F\n    # Component balance: K_A * x_A * V = y_A * F\n    # Solve for y_A: y_A = K_A * x_A\n    \n    # Residuals for each unknown variable\n    residuals = [\n        psi - (zA * y_A) / ((zA * y_A) + (1 - psi)),  # Vapour fraction residual\n        x_A - (psi * 1) / ((zA * y_A) + (1 - psi)),  # Liquid mole fraction of A residual\n        y_A - K_A * x_A  # Vapour mole fraction of A residual\n    ]\n    \n    return residuals"
+    }
+  ]
+}

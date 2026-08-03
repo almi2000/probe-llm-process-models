@@ -1,0 +1,46 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:11:34",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole / meter ** 3' ([substance] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 6.03e+04 (e.g. at (0.689, [691.6078933764694, 31.382960507182588, 945.6100697760731, 0.9615505794944301], {'F0': 0.0005688608923680895, 'R': 0.00109216413615498, 'V1': 2.1378670629623784, 'V2': 1.7548562614454604, 'k': 0.00019309772916571835, 'CA0': 687.7473456040295, 'CB0': 9.924349621061545}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=FAIL; non-negativity=ok; limit k->0: all -> feed=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (4, 19) vs (4, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure",
+    "units"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    F0 = params['F0']  # mol/s\n    R = params['R']  # mol/s\n    V1 = params['V1']  # m^3\n    V2 = params['V2']  # m^3\n    k = params['k']  # s^-1\n    CA0 = params['CA0']  # mol/m^3\n    CB0 = params['CB0']  # mol/m^3\n\n    # Calculate the flow rates through each reactor and the recycle stream\n    F1 = (F0 + R) / (1 + k * V1 / (R + F0))\n    F2 = F1\n    FR = R / (R + F0)\n\n    # Compute the reaction rate in each reactor\n    r1 = -k * y[0]\n    r2 = -k * y[2]\n\n    # Update the state vector\n    dCA1dt = (F0 * CA0 + FR * y[2] - F1 * y[0]) / V1 + r1\n    dCB1dt = (F0 * CB0 + FR * y[3] - F1 * y[1]) / V1 - r1\n    dCA2dt = (F1 * y[0] - F2 * y[2]) / V2 + r2\n    dCB2dt = (F1 * y[1] - F2 * y[3]) / V2 - r2\n\n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    F0 = params['F0']  # mol/s\n    R = params['R']  # mol/s\n    V1 = params['V1']  # m^3\n    V2 = params['V2']  # m^3\n    k = params['k']  # s^-1\n    CA0 = params['CA0']  # mol/m^3\n    CB0 = params['CB0']  # mol/m^3\n\n    # Calculate the flow rates through each reactor and the recycle stream\n    F1 = (F0 + R) / (1 + k * V1 / (R + F0))\n    F2 = F1\n    FR = R / (R + F0)\n\n    # Compute the reaction rate in each reactor\n    r1 = -k * y[0]\n    r2 = -k * y[2]\n\n    # Update the state vector\n    dCA1dt = (F0 * CA0 + FR * y[2] - F1 * y[0]) / V1 + r1\n    dCB1dt = (F0 * CB0 + FR * y[3] - F1 * y[1]) / V1 - r1\n    dCA2dt = (F1 * y[0] - F2 * y[2]) / V2 + r2\n    dCB2dt = (F1 * y[1] - F2 * y[3]) / V2 - r2\n\n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]\n```"
+}

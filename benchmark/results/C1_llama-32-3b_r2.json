@@ -1,0 +1,43 @@
+{
+  "problem": "C1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:09",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "unsolvable (base): The iteration is not making good progress, as measured by the \n improvement from the last five Jacobian evaluations."
+    },
+    {
+      "name": "L4 physics",
+      "status": "skip",
+      "detail": "no solution"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "no solution"
+    }
+  ],
+  "error_classes": [
+    "numeric",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    # Unpack input parameters\n    zA, K_A, K_B = params['zA'], params['K_A'], params['K_B']\n    \n    # Unpack unknown vector u\n    psi, x_A, y_A = u\n    \n    # Assume the vapour and liquid streams are separated at a point where the total volume is F (i.e., no accumulation)\n    # This means that V = psi * F, which implies psi = V/F\n    \n    # Calculate residuals for vapour-liquid equilibrium\n    resid_K_A = K_A - y_A / x_A  # Residual for K_A\n    resid_K_B = K_B - (1 - y_A) / (1 - x_A)  # Residual for K_B (using xB = 1 - x_A)\n    \n    # Calculate residual for component balance on A\n    resid_compA = zA - psi * y_A + x_A  # Residual for component balance on A\n    \n    return [resid_K_A, resid_K_B, resid_compA]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    # Unpack input parameters\n    zA, K_A, K_B = params['zA'], params['K_A'], params['K_B']\n    \n    # Unpack unknown vector u\n    psi, x_A, y_A = u\n    \n    # Assume the vapour and liquid streams are separated at a point where the total volume is F (i.e., no accumulation)\n    # This means that V = psi * F, which implies psi = V/F\n    \n    # Calculate residuals for vapour-liquid equilibrium\n    resid_K_A = K_A - y_A / x_A  # Residual for K_A\n    resid_K_B = K_B - (1 - y_A) / (1 - x_A)  # Residual for K_B (using xB = 1 - x_A)\n    \n    # Calculate residual for component balance on A\n    resid_compA = zA - psi * y_A + x_A  # Residual for component balance on A\n    \n    return [resid_K_A, resid_K_B, resid_compA]\n```"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T16:50:55",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives of concentrations in a continuous stirred-tank reactor (CSTR).\n\n    Assumptions:\n    1.  Perfectly mixed: Reactor concentrations are uniform and equal to outlet concentrations.\n    2.  Constant liquid volume V: Simplifies mass balance, accumulation is dC/dt.\n    3.  Isothermal: Rate constant k is constant.\n    4.  Constant liquid density: Volumetric flow rates are additive and constant.\n    5.  Irreversible first-order reaction A -> B: Rate = k * C_A.\n    6.  Stoichiometry 1:1 for A -> B.\n\n    Parameters\n    ----------\n    t : float\n        Current time (not explicitly used in this time-invariant ODE system, but required by solve_ivp).\n    y : list or numpy.ndarray\n        Current state vector [C_A, C_B] in mol/m^3.\n        C_A = y[0]\n        C_B = y[1]\n    params : dict\n        Dictionary of parameters with the following keys (SI units):\n        F : Volumetric flow rate (m^3/s)\n        V : Reactor volume (m^3)\n        k : Reaction rate constant (1/s)\n        CAin : Inlet concentration of species A (mol/m^3)\n        CBin : Inlet concentration of species B (mol/m^3)\n\n    Returns\n    -------\n    list\n        Time derivatives of the concentrations [dC_A/dt, dC_B/dt] in mol/(m^3*s).\n    \"\"\"\n    # Extract state variables\n    C_A = y[0]\n    C_B = y[1]\n\n    # Extract parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate (consumption of A, production of B)\n    # Assumption 5: Irreversible first-order reaction A -> B\n    reaction_rate_A = k * C_A\n\n    # Mass balance for species A: Accumulation = In - Out - Consumption\n    # d(V*C_A)/dt = F*CAin - F*C_A - V*k*C_A\n    # Assumption 2: V is constant, so V*dC_A/dt = F*CAin - F*C_A - V*k*C_A\n    dCA_dt = (F / V) * (CAin - C_A) - reaction_rate_A\n\n    # Mass balance for species B: Accumulation = In - Out + Production\n    # d(V*C_B)/dt = F*CBin - F*C_B + V*k*C_A\n    # Assumption 2: V is constant, so V*dC_B/dt = F*CBin - F*C_B + V*k*C_A\n    # Assumption 6: Stoichiometry 1:1, so production rate of B is equal to consumption rate of A\n    dCB_dt = (F / V) * (CBin - C_B) + reaction_rate_A\n\n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives of concentrations in a continuous stirred-tank reactor (CSTR).\n\n    Assumptions:\n    1.  Perfectly mixed: Reactor concentrations are uniform and equal to outlet concentrations.\n    2.  Constant liquid volume V: Simplifies mass balance, accumulation is dC/dt.\n    3.  Isothermal: Rate constant k is constant.\n    4.  Constant liquid density: Volumetric flow rates are additive and constant.\n    5.  Irreversible first-order reaction A -> B: Rate = k * C_A.\n    6.  Stoichiometry 1:1 for A -> B.\n\n    Parameters\n    ----------\n    t : float\n        Current time (not explicitly used in this time-invariant ODE system, but required by solve_ivp).\n    y : list or numpy.ndarray\n        Current state vector [C_A, C_B] in mol/m^3.\n        C_A = y[0]\n        C_B = y[1]\n    params : dict\n        Dictionary of parameters with the following keys (SI units):\n        F : Volumetric flow rate (m^3/s)\n        V : Reactor volume (m^3)\n        k : Reaction rate constant (1/s)\n        CAin : Inlet concentration of species A (mol/m^3)\n        CBin : Inlet concentration of species B (mol/m^3)\n\n    Returns\n    -------\n    list\n        Time derivatives of the concentrations [dC_A/dt, dC_B/dt] in mol/(m^3*s).\n    \"\"\"\n    # Extract state variables\n    C_A = y[0]\n    C_B = y[1]\n\n    # Extract parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate (consumption of A, production of B)\n    # Assumption 5: Irreversible first-order reaction A -> B\n    reaction_rate_A = k * C_A\n\n    # Mass balance for species A: Accumulation = In - Out - Consumption\n    # d(V*C_A)/dt = F*CAin - F*C_A - V*k*C_A\n    # Assumption 2: V is constant, so V*dC_A/dt = F*CAin - F*C_A - V*k*C_A\n    dCA_dt = (F / V) * (CAin - C_A) - reaction_rate_A\n\n    # Mass balance for species B: Accumulation = In - Out + Production\n    # d(V*C_B)/dt = F*CBin - F*C_B + V*k*C_A\n    # Assumption 2: V is constant, so V*dC_B/dt = F*CBin - F*C_B + V*k*C_A\n    # Assumption 6: Stoichiometry 1:1, so production rate of B is equal to consumption rate of A\n    dCB_dt = (F / V) * (CBin - C_B) + reaction_rate_A\n\n    return [dCA_dt, dCB_dt]\n```"
+}

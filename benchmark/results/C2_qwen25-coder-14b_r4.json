@@ -1,0 +1,43 @@
+{
+  "problem": "C2",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:57:01",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.69e+01 (e.g. at (0.983, [480.90699611072216, 196.47047256994333, 269.9624701089316, 42.4240219187294], {'F0': 0.0029497459793462705, 'R': 0.0021211511343381018, 'V1': 2.1463568682103, 'V2': 1.828656332792773, 'k': 0.0021422422771240138, 'CA0': 768.8493524185844, 'CB0': 2.0311123260452426}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 5.37e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters and state vector\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n    \n    # Unpack state vector\n    CA1, CB1, CA2, CB2 = y\n    \n    # Calculate the flow rate into reactor 1 (feed + recycle)\n    F_in1 = F0 + R\n    \n    # Calculate the concentration of A and B entering reactor 1\n    CA_in1 = (F0 * CA0 + R * CA2) / F_in1\n    CB_in1 = (F0 * CB0 + R * CB2) / F_in1\n    \n    # Reaction rates in reactors\n    rA1 = -k * CA1\n    rA2 = -k * CA2\n    \n    # Material balances for reactor 1\n    dCA1_dt = (F_in1 * (CA_in1 - CA1) + V1 * rA1) / V1\n    dCB1_dt = (F_in1 * (CB_in1 - CB1) - V1 * rA1) / V1\n    \n    # Material balances for reactor 2\n    F_in2 = F_in1 - R\n    CA_in2 = CA1\n    CB_in2 = CB1\n    dCA2_dt = (F_in2 * (CA_in2 - CA2) + V2 * rA2) / V2\n    dCB2_dt = (F_in2 * (CB_in2 - CB2) - V2 * rA2) / V2\n    \n    # Return the derivatives\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters and state vector\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n    \n    # Unpack state vector\n    CA1, CB1, CA2, CB2 = y\n    \n    # Calculate the flow rate into reactor 1 (feed + recycle)\n    F_in1 = F0 + R\n    \n    # Calculate the concentration of A and B entering reactor 1\n    CA_in1 = (F0 * CA0 + R * CA2) / F_in1\n    CB_in1 = (F0 * CB0 + R * CB2) / F_in1\n    \n    # Reaction rates in reactors\n    rA1 = -k * CA1\n    rA2 = -k * CA2\n    \n    # Material balances for reactor 1\n    dCA1_dt = (F_in1 * (CA_in1 - CA1) + V1 * rA1) / V1\n    dCB1_dt = (F_in1 * (CB_in1 - CB1) - V1 * rA1) / V1\n    \n    # Material balances for reactor 2\n    F_in2 = F_in1 - R\n    CA_in2 = CA1\n    CB_in2 = CB1\n    dCA2_dt = (F_in2 * (CA_in2 - CA2) + V2 * rA2) / V2\n    dCB2_dt = (F_in2 * (CB_in2 - CB2) - V2 * rA2) / V2\n    \n    # Return the derivatives\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n```"
+}

@@ -1,0 +1,44 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:26",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.06e+02 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance A+B=CAin@SS=FAIL; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 7.19e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # State vector: [C_A, C_B, T]\n    \n    CA, CB, T = y\n    \n    F, V, k0, Ea, R, dHr, rho, Cp, UA, Tin, Tc, CAin, CBin = params.values()\n    \n    # Calculate reaction rate\n    k = k0 * np.exp(-Ea/(R*T))  # Arrhenius rate constant\n    \n    # Assume perfect mixing and constant liquid density\n    dCAdt = (F/V) * (CAin - CA) - k * CA  # Material balance for A\n    dCBdt = (F/V) * CBin + k * CA  # Material balance for B\n    \n    # Heat balance: assume negligible heat transfer through the reactor walls\n    dTdt = (F/V) * (Tin - T) + dHr * k * CA / rho / Cp - UA / (rho * V * Cp) * (T - Tc)\n    \n    return [dCAdt, dCBdt, dTdt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # State vector: [C_A, C_B, T]\n    \n    CA, CB, T = y\n    \n    F, V, k0, Ea, R, dHr, rho, Cp, UA, Tin, Tc, CAin, CBin = params.values()\n    \n    # Calculate reaction rate\n    k = k0 * np.exp(-Ea/(R*T))  # Arrhenius rate constant\n    \n    # Assume perfect mixing and constant liquid density\n    dCAdt = (F/V) * (CAin - CA) - k * CA  # Material balance for A\n    dCBdt = (F/V) * CBin + k * CA  # Material balance for B\n    \n    # Heat balance: assume negligible heat transfer through the reactor walls\n    dTdt = (F/V) * (Tin - T) + dHr * k * CA / rho / Cp - UA / (rho * V * Cp) * (T - Tc)\n    \n    return [dCAdt, dCBdt, dTdt]\n```"
+}

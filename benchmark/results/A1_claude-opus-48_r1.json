@@ -1,0 +1,37 @@
+{
+  "problem": "A1",
+  "model": "Claude Opus 4.8",
+  "provider": "claude-code-agent",
+  "run": 1,
+  "timestamp": "2026-07-30T22:09:47",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Dynamic model of an isothermal, constant-volume, perfectly mixed CSTR\n    # with irreversible first-order reaction A -> B (rate r = k * C_A).\n    #\n    # Assumptions:\n    #  - Constant liquid volume V (accumulation = 0 => inlet vol. flow = outlet vol. flow = F).\n    #  - Constant liquid density and isothermal operation (k is constant).\n    #  - Perfect mixing: outlet concentrations equal reactor (bulk) concentrations C_A, C_B.\n    #  - First-order kinetics in A only; 1 mol A consumed produces 1 mol B (stoichiometry 1:1).\n    #  - Reaction occurs only in the liquid; F, V, k, CAin, CBin are constant (SI units:\n    #    F in m^3/s, V in m^3, k in 1/s, concentrations in mol/m^3).\n\n    C_A, C_B = y\n\n    F    = params['F']       # volumetric flow rate, m^3/s\n    V    = params['V']       # reactor liquid volume, m^3\n    k    = params['k']       # first-order rate constant, 1/s\n    CAin = params['CAin']    # inlet concentration of A, mol/m^3\n    CBin = params['CBin']    # inlet concentration of B, mol/m^3\n\n    r = k * C_A              # reaction rate of A -> B, mol/(m^3 s)\n\n    # Component mole balances divided by V:\n    dCA_dt = (F / V) * (CAin - C_A) - r\n    dCB_dt = (F / V) * (CBin - C_B) + r\n\n    return [dCA_dt, dCB_dt]\n"
+}

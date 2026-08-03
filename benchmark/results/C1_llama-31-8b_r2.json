@@ -1,0 +1,32 @@
+{
+  "problem": "C1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:11:10",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "residuals return (4,), expected (3,)"
+    }
+  ],
+  "error_classes": [
+    "missing-term"
+  ],
+  "code": "def residuals(u, params):\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # assume u is a vector [psi, x_A, y_A]\n    psi, x_A, y_A = u\n    \n    # vapour-liquid equilibrium\n    x_B = 1 - x_A  # assumption: liquid mole fractions sum to 1\n    y_B = 1 - y_A  # assumption: vapour mole fractions sum to 1\n    K_x_ratio = (y_A / x_A) - K_A\n    K_y_ratio = (y_B / x_B) - K_B\n    \n    # component material balance\n    A_balance = zA - x_A - psi * y_A\n    B_balance = 1 - zA - x_A - psi * y_A\n    \n    return [K_x_ratio, K_y_ratio, A_balance, B_balance]",
+  "raw": "```python\ndef residuals(u, params):\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # assume u is a vector [psi, x_A, y_A]\n    psi, x_A, y_A = u\n    \n    # vapour-liquid equilibrium\n    x_B = 1 - x_A  # assumption: liquid mole fractions sum to 1\n    y_B = 1 - y_A  # assumption: vapour mole fractions sum to 1\n    K_x_ratio = (y_A / x_A) - K_A\n    K_y_ratio = (y_B / x_B) - K_B\n    \n    # component material balance\n    A_balance = zA - x_A - psi * y_A\n    B_balance = 1 - zA - x_A - psi * y_A\n    \n    return [K_x_ratio, K_y_ratio, A_balance, B_balance]\n```"
+}

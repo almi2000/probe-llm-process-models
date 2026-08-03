@@ -1,0 +1,43 @@
+{
+  "problem": "C1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:55:34",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "unsolvable (base): The iteration is not making good progress, as measured by the \n improvement from the last ten iterations."
+    },
+    {
+      "name": "L4 physics",
+      "status": "skip",
+      "detail": "no solution"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "no solution"
+    }
+  ],
+  "error_classes": [
+    "numeric",
+    "structure"
+  ],
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u  # Unpack unknowns\n    zA = params['zA']  # Feed mole fraction of A\n    K_A = params['K_A']  # Equilibrium constant for A\n    K_B = params['K_B']  # Equilibrium constant for B\n    \n    x_B = 1 - x_A  # Liquid mole fraction of B (assumption: total liquid mole fraction is 1)\n    y_B = 1 - y_A  # Vapour mole fraction of B (assumption: total vapour mole fraction is 1)\n    \n    # Residual for material balance on component A\n    r1 = psi * y_A + (1 - psi) * x_A - zA  # Assumption: mass balance on A\n    \n    # Residual for equilibrium condition for A\n    r2 = y_A / x_A - K_A  # Assumption: y_i = K_i * x_i for component A\n    \n    # Residual for equilibrium condition for B\n    r3 = y_B / x_B - K_B  # Assumption: y_i = K_i * x_i for component B\n    \n    return [r1, r2, r3]",
+  "raw": "```python\ndef residuals(u, params):\n    psi, x_A, y_A = u  # Unpack unknowns\n    zA = params['zA']  # Feed mole fraction of A\n    K_A = params['K_A']  # Equilibrium constant for A\n    K_B = params['K_B']  # Equilibrium constant for B\n    \n    x_B = 1 - x_A  # Liquid mole fraction of B (assumption: total liquid mole fraction is 1)\n    y_B = 1 - y_A  # Vapour mole fraction of B (assumption: total vapour mole fraction is 1)\n    \n    # Residual for material balance on component A\n    r1 = psi * y_A + (1 - psi) * x_A - zA  # Assumption: mass balance on A\n    \n    # Residual for equilibrium condition for A\n    r2 = y_A / x_A - K_A  # Assumption: y_i = K_i * x_i for component A\n    \n    # Residual for equilibrium condition for B\n    r3 = y_B / x_B - K_B  # Assumption: y_i = K_i * x_i for component B\n    \n    return [r1, r2, r3]\n```"
+}

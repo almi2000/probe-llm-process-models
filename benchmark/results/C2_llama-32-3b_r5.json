@@ -1,0 +1,46 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:28",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / meter ** 3' ([substance] / [length] ** 3) to 'mole / second' ([substance] / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.67e+00 (e.g. at (0.143, [607.8733649920399, 398.7660699565818, 481.51932446154933, 177.3884940883179], {'F0': 0.004116713639806966, 'R': 0.0012329174510212681, 'V1': 2.00600680401011, 'V2': 2.2131503239474037, 'k': 0.001549359295930799, 'CA0': 329.07951777741397, 'CB0': 7.947620000908396}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=FAIL; non-negativity=ok; limit k->0: all -> feed=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.82e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assume constant inlet concentrations CA0 and CB0\n    CA0, CB0 = params['CA0'], params['CB0']\n    \n    F0, R, V1, V2, k = params['F0'], params['R'], params['V1'], params['V2'], params['k']\n\n    # Calculate outlet concentrations of reactor 1\n    CA1_out, CB1_out = y[:2]\n    CA1, CB1 = CA1_out - F0 * CA0 + R * (CA1_out - CA0) / V1, CB1_out - F0 * CB0 + R * (CB1_out - CB0) / V1\n\n    # Calculate outlet concentrations of reactor 2\n    CA2_out, CB2_out = y[2:]\n    CA2, CB2 = CA2_out - R * (CA2_out - CA1) / V2, CB2_out - R * (CB2_out - CB1) / V2\n\n    # Calculate rates of reaction in reactor 1 and 2\n    dCA1_dt, dCB1_dt = F0 * k * (CA0 - CA1), F0 * k * (CB0 - CB1)\n    dCA2_dt, dCB2_dt = R * k * (CA1 - CA2), R * k * (CB1 - CB2)\n\n    # Return the time derivative of state vector y\n    return np.array([dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assume constant inlet concentrations CA0 and CB0\n    CA0, CB0 = params['CA0'], params['CB0']\n    \n    F0, R, V1, V2, k = params['F0'], params['R'], params['V1'], params['V2'], params['k']\n\n    # Calculate outlet concentrations of reactor 1\n    CA1_out, CB1_out = y[:2]\n    CA1, CB1 = CA1_out - F0 * CA0 + R * (CA1_out - CA0) / V1, CB1_out - F0 * CB0 + R * (CB1_out - CB0) / V1\n\n    # Calculate outlet concentrations of reactor 2\n    CA2_out, CB2_out = y[2:]\n    CA2, CB2 = CA2_out - R * (CA2_out - CA1) / V2, CB2_out - R * (CB2_out - CB1) / V2\n\n    # Calculate rates of reaction in reactor 1 and 2\n    dCA1_dt, dCB1_dt = F0 * k * (CA0 - CA1), F0 * k * (CB0 - CB1)\n    dCA2_dt, dCB2_dt = R * k * (CA1 - CA2), R * k * (CB1 - CB2)\n\n    # Return the time derivative of state vector y\n    return np.array([dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt])\n```"
+}

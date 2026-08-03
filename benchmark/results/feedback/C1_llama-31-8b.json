@@ -1,0 +1,41 @@
+{
+  "problem": "C1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:21:28",
+  "rounds": 3,
+  "scores": [
+    2,
+    2,
+    2
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 2,
+      "error_classes": [
+        "conservation-violation",
+        "structure"
+      ],
+      "code": "def residuals(u, params):\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # Assume isothermal and isobaric conditions\n    psi, x_A, y_A = u\n    \n    # Vapour-liquid equilibrium: y_i = K_i * x_i\n    eq1 = y_A - K_A * x_A  # Assumption: constant K-values at given temperature and pressure\n\n    # Component material balance for A in the vapour stream: V*yA = F*zA\n    eq2 = psi - (zA / (K_A * x_A + 1 - zA))  # Assume no accumulation of components in the drum\n\n    # Component material balance for B in the vapour stream: V*yB = F*(1-zA)\n    eq3 = 1 - y_A - (1 - zA) / (K_B * (1 - x_A) + 1 - zA)\n\n    return [eq1, eq2, eq3]"
+    },
+    {
+      "round": 2,
+      "score": 2,
+      "error_classes": [
+        "missing-term"
+      ],
+      "code": "def residuals(u, params):\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # Assume isothermal and isobaric conditions\n    psi, x_A, y_A = u\n    \n    # Physical constraints: 0 <= psi, x_A, y_A <= 1\n    eq1 = -psi  # Lower bound for vapour fraction\n    eq2 = -x_A  # Lower bound for liquid mole fraction of A\n    eq3 = -y_A  # Lower bound for vapour mole fraction of A\n\n    # Component material balance: zA = psi*yA + (1-psi)*xA\n    eq4 = zA - (psi * y_A + (1 - psi) * x_A)\n\n    # Equilibrium: y_i = K_i * x_i\n    eq5 = y_A - K_A * x_A  # Assumption: constant K-values at given temperature and pressure\n    eq6 = 1 - y_A - K_B * (1 - x_A)  # Rearranged for consistency with equilibrium equation\n\n    return [eq1, eq2, eq3, eq4, eq5, eq6]"
+    },
+    {
+      "round": 3,
+      "score": 2,
+      "error_classes": [
+        "conservation-violation",
+        "structure"
+      ],
+      "code": "def residuals(u, params):\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # Assume isothermal and isobaric conditions\n    psi, x_A, y_A = u\n    \n    # Physical constraints: 0 <= psi, x_A, y_A <= 1\n    eq1 = -psi  # Lower bound for vapour fraction\n    eq2 = -x_A  # Lower bound for liquid mole fraction of A\n    eq3 = -y_A  # Lower bound for vapour mole fraction of A\n\n    # Component material balance: zA = psi*yA + (1-psi)*xA, rearranged to solve for xA\n    eq4 = zA - y_A * (1 / K_A) - (1 - zA) / K_B  # Rearranged and simplified\n    \n    return [eq1, eq2, eq3]"
+    }
+  ]
+}

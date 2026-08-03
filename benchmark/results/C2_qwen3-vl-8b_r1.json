@@ -1,0 +1,45 @@
+{
+  "problem": "C2",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:04:14",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.53e+02 (e.g. at (0.744, [348.77685264428214, 777.9497185667523, 80.914479344532, 786.4077410392537], {'F0': 0.0010253085269086213, 'R': 0.0045210932693782995, 'V1': 0.8080435756012312, 'V2': 1.3041462064670588, 'k': 0.00166185366984117, 'CA0': 1995.5326469673948, 'CB0': 17.96054504569452}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=FAIL; non-negativity=ok; limit k->0: all -> feed=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (4, 290) vs (4, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure"
+  ],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [CA1, CB1, CA2, CB2] in mol/m^3\n    CA1, CB1, CA2, CB2 = y\n    \n    # Extract parameters\n    F0 = params['F0']      # m^3/s\n    R = params['R']        # m^3/s\n    V1 = params['V1']      # m^3\n    V2 = params['V2']      # m^3\n    k = params['k']        # 1/s\n    CA0 = params['CA0']    # mol/m^3\n    CB0 = params['CB0']    # mol/m^3\n    \n    # Total volumetric flow into reactor 1: fresh feed + recycle\n    F1 = F0 + R  # m^3/s\n    # Outlet flow from reactor 1 is F1 (steady-state assumption for CSTRs)\n    # Outlet flow from reactor 2: F2 = F1 - R (since recycle is drawn back)\n    F2 = F1 - R  # m^3/s\n    \n    # Reaction rate for A: -k * CA\n    # For CSTRs, the material balance for each species is:\n    # d(CA)/dt = (F_in * CA_in - F_out * CA_out - V * k * CA) / V\n    # But since we're using the steady-state form for ODEs (for solve_ivp), we use:\n    # d(CA)/dt = (F_in * CA_in - F_out * CA_out - V * k * CA) / V\n    # However, since we're modeling the transient behavior, we use the general form:\n    # d(CA)/dt = (F_in * CA_in - F_out * CA_out - V * k * CA) / V\n    # But note: for CSTRs in series, we assume perfect mixing and constant volume.\n    \n    # Reactor 1:\n    dCA1dt = (F0 * CA0 + R * CB2 - F1 * CA1 - V1 * k * CA1) / V1\n    dCB1dt = (F0 * CB0 + R * CB2 - F1 * CB1 + V1 * k * CA1) / V1\n    \n    # Reactor 2:\n    dCA2dt = (F1 * CA1 - F2 * CA2 - V2 * k * CA2) / V2\n    dCB2dt = (F1 * CB1 - F2 * CB2 + V2 * k * CA2) / V2\n    \n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [CA1, CB1, CA2, CB2] in mol/m^3\n    CA1, CB1, CA2, CB2 = y\n    \n    # Extract parameters\n    F0 = params['F0']      # m^3/s\n    R = params['R']        # m^3/s\n    V1 = params['V1']      # m^3\n    V2 = params['V2']      # m^3\n    k = params['k']        # 1/s\n    CA0 = params['CA0']    # mol/m^3\n    CB0 = params['CB0']    # mol/m^3\n    \n    # Total volumetric flow into reactor 1: fresh feed + recycle\n    F1 = F0 + R  # m^3/s\n    # Outlet flow from reactor 1 is F1 (steady-state assumption for CSTRs)\n    # Outlet flow from reactor 2: F2 = F1 - R (since recycle is drawn back)\n    F2 = F1 - R  # m^3/s\n    \n    # Reaction rate for A: -k * CA\n    # For CSTRs, the material balance for each species is:\n    # d(CA)/dt = (F_in * CA_in - F_out * CA_out - V * k * CA) / V\n    # But since we're using the steady-state form for ODEs (for solve_ivp), we use:\n    # d(CA)/dt = (F_in * CA_in - F_out * CA_out - V * k * CA) / V\n    # However, since we're modeling the transient behavior, we use the general form:\n    # d(CA)/dt = (F_in * CA_in - F_out * CA_out - V * k * CA) / V\n    # But note: for CSTRs in series, we assume perfect mixing and constant volume.\n    \n    # Reactor 1:\n    dCA1dt = (F0 * CA0 + R * CB2 - F1 * CA1 - V1 * k * CA1) / V1\n    dCB1dt = (F0 * CB0 + R * CB2 - F1 * CB1 + V1 * k * CA1) / V1\n    \n    # Reactor 2:\n    dCA2dt = (F1 * CA1 - F2 * CA2 - V2 * k * CA2) / V2\n    dCB2dt = (F1 * CB1 - F2 * CB2 + V2 * k * CA2) / V2\n    \n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]\n```"
+}

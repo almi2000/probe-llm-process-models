@@ -1,0 +1,40 @@
+{
+  "problem": "B3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:59",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 1.31e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # assuming constant liquid density and isothermal conditions\n    CA, CB = y\n    \n    F, V, k, CAin, CBin = params.values()\n    \n    # calculate reaction rate r (mol of reaction per m^3 per s)\n    r = k * CA**2\n    \n    # calculate the change in concentrations over time\n    dCA_dt = (-2*r*V + F*(CAin - CA)) / V  # assuming constant volume and density\n    dCB_dt = (r*V + F*(CBin - CB)) / V\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # assuming constant liquid density and isothermal conditions\n    CA, CB = y\n    \n    F, V, k, CAin, CBin = params.values()\n    \n    # calculate reaction rate r (mol of reaction per m^3 per s)\n    r = k * CA**2\n    \n    # calculate the change in concentrations over time\n    dCA_dt = (-2*r*V + F*(CAin - CA)) / V  # assuming constant volume and density\n    dCB_dt = (r*V + F*(CBin - CB)) / V\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

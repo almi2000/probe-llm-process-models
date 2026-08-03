@@ -1,0 +1,45 @@
+{
+  "problem": "B2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:45",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dC_A/dt dimensionally wrong"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 7.06e+01 (e.g. at (0.248, [33.535288949166684, 348.1959769162324, 1.6895978696832183], {'Fin': 0.004754633552106832, 'k': 0.01119126619426076, 'CAin': 163.75506889093853, 'CBin': 26.392922247853225}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance n_A+n_B = fed+initial=FAIL; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.22e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and no outflow\n    Fin = params['Fin']  # m^3/s\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    \n    C_A, C_B, V = y  # state vector in order: [C_A, C_B, V]\n    \n    dC_A_dt = -k * C_A * V  # rate of change of A concentration\n    dC_B_dt = k * C_A * V  # rate of change of B concentration\n    \n    # Mass balance for the volume (no outflow)\n    dV_dt = Fin  # rate of change of liquid volume\n    \n    return [dC_A_dt, dC_B_dt, dV_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and no outflow\n    Fin = params['Fin']  # m^3/s\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    \n    C_A, C_B, V = y  # state vector in order: [C_A, C_B, V]\n    \n    dC_A_dt = -k * C_A * V  # rate of change of A concentration\n    dC_B_dt = k * C_A * V  # rate of change of B concentration\n    \n    # Mass balance for the volume (no outflow)\n    dV_dt = Fin  # rate of change of liquid volume\n    \n    return [dC_A_dt, dC_B_dt, dV_dt]\n```"
+}

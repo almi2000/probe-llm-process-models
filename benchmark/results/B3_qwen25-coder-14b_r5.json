@@ -1,0 +1,44 @@
+{
+  "problem": "B3",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:55:17",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.81e+02 (e.g. at (0.969, [734.5368403244253, 660.7172609758834], {'F': 0.008523782121082206, 'V': 2.436434375541239, 'k': 3.4692377211185055e-06, 'CAin': 1801.6620356281067, 'CBin': 4.287804622815522}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance C_A+2C_B@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 4.06e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters and state vector\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Volume of the reactor (m^3)\n    k = params['k']  # Rate constant (1/m^3*s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    CA, CB = y  # Current concentrations of A and B (mol/m^3)\n    \n    # Reaction rate\n    r = k * CA**2  # mol of reaction per m^3 per s\n    \n    # Material balances\n    dCA_dt = -r + F/V * (CAin - CA)  # Rate of change of concentration of A\n    dCB_dt = r + F/V * (CBin - CB)   # Rate of change of concentration of B\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters and state vector\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Volume of the reactor (m^3)\n    k = params['k']  # Rate constant (1/m^3*s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    CA, CB = y  # Current concentrations of A and B (mol/m^3)\n    \n    # Reaction rate\n    r = k * CA**2  # mol of reaction per m^3 per s\n    \n    # Material balances\n    dCA_dt = -r + F/V * (CAin - CA)  # Rate of change of concentration of A\n    dCB_dt = r + F/V * (CBin - CB)   # Rate of change of concentration of B\n    \n    return [dCA_dt, dCB_dt]\n```\n\n**Assumptions:**\n- The reactor is perfectly mixed and operates under isothermal conditions.\n- The liquid density is constant, allowing for the use of molar concentrations directly in material balances.\n- The reaction 2A -> B is irreversible and second order with respect to A.\n- The volumetric flow rate F, volume V, rate constant k, and inlet concentrations CAin and CBin are provided as parameters."
+}

@@ -1,0 +1,37 @@
+{
+  "problem": "C1",
+  "model": "Claude Opus 4.8",
+  "provider": "claude-code-agent",
+  "run": 1,
+  "timestamp": "2026-07-30T22:42:31",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.30e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.30e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    # Isothermal flash of a binary A/B feed, basis F = 1 mol.\n    # Unknowns: u = [psi, x_A, y_A] with psi = V/F.\n    # Assumptions:\n    #   - Constant K-values (given): y_i = K_i * x_i for each component.\n    #   - Steady state, ideal equilibrium stage.\n    #   - Binary: xB = 1 - x_A, yB = 1 - y_A.\n    #   - Feed basis F = 1 mol, so V = psi and L = 1 - psi.\n    psi, x_A, y_A = u\n    zA = params[\"zA\"]\n    K_A = params[\"K_A\"]\n    K_B = params[\"K_B\"]\n\n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n\n    r1 = y_A - K_A * x_A                        # equilibrium component A\n    r2 = y_B - K_B * x_B                        # equilibrium component B\n    r3 = zA - ((1.0 - psi) * x_A + psi * y_A)   # component-A material balance (F=1)\n\n    return [r1, r2, r3]\n"
+}

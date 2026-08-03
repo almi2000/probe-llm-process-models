@@ -1,0 +1,43 @@
+{
+  "problem": "C1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:15",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "unsolvable (base): The iteration is not making good progress, as measured by the \n improvement from the last ten iterations."
+    },
+    {
+      "name": "L4 physics",
+      "status": "skip",
+      "detail": "no solution"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "no solution"
+    }
+  ],
+  "error_classes": [
+    "numeric",
+    "structure"
+  ],
+  "code": "def residuals(u, params):\n    # Input parameters\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # Unpack input vector u\n    psi, x_A, y_A = u\n    \n    # Assume the system is incompressible and ideal gas for vapour phase\n    # Also assume no liquid-vapour mass transfer (equilibrium)\n    \n    # Vapour-liquid equilibrium residual\n    eq_residual = K_A * x_A - psi * y_A\n    \n    # Component material balance residual\n    mb_residual = zA - psi * y_A + (1 - zA) * (1 - x_A)\n    \n    # Mole balance residual\n    mb_residual_2 = 1 - psi - x_A - y_A\n    \n    return [eq_residual, mb_residual, mb_residual_2]",
+  "raw": "```python\ndef residuals(u, params):\n    # Input parameters\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # Unpack input vector u\n    psi, x_A, y_A = u\n    \n    # Assume the system is incompressible and ideal gas for vapour phase\n    # Also assume no liquid-vapour mass transfer (equilibrium)\n    \n    # Vapour-liquid equilibrium residual\n    eq_residual = K_A * x_A - psi * y_A\n    \n    # Component material balance residual\n    mb_residual = zA - psi * y_A + (1 - zA) * (1 - x_A)\n    \n    # Mole balance residual\n    mb_residual_2 = 1 - psi - x_A - y_A\n    \n    return [eq_residual, mb_residual, mb_residual_2]\n```"
+}

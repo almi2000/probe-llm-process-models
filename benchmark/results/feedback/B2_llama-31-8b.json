@@ -1,0 +1,51 @@
+{
+  "problem": "B2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:21:11",
+  "rounds": 3,
+  "scores": [
+    1,
+    1,
+    1
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and no outflow\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    C_A, C_B, V = y  # Unpack state vector\n\n    dC_A_dt = -k * C_A * V + CAin * Fin / V  # First-order reaction rate\n    dC_B_dt = k * C_A * V  # Production of B due to A's reaction\n    \n    # Time derivative of volume is equal to feed flow rate (no outflow)\n    dV_dt = Fin\n\n    return [dC_A_dt, dC_B_dt, dV_dt]"
+    },
+    {
+      "round": 2,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and no outflow\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    C_A, C_B, V = y  # Unpack state vector\n\n    dC_A_dt = -k * C_A * V + CAin / (1/V)  # Reaction rate and inflow term\n    dC_B_dt = k * C_A * V + CBin / (1/V)  # Production of B due to A's reaction and inflow term\n    \n    # Time derivative of volume is equal to feed flow rate (no outflow)\n    dV_dt = Fin / (1/V)\n\n    return [dC_A_dt, dC_B_dt, dV_dt]"
+    },
+    {
+      "round": 3,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and no outflow\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    C_A, C_B, V = y  # Unpack state vector\n\n    dC_A_dt = -k * C_A * V + (CAin / V) * (1 - 1/V)  # Reaction rate and inflow term\n    dC_B_dt = k * C_A * V + (CBin / V) * (1 - 1/V)  # Production of B due to A's reaction and inflow term\n    \n    # Time derivative of volume is equal to feed flow rate (no outflow)\n    dV_dt = Fin / V\n\n    return [dC_A_dt, dC_B_dt, dV_dt]"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "problem": "B3",
+  "model": "Claude Sonnet 5",
+  "provider": "claude-code-agent",
+  "run": 1,
+  "timestamp": "2026-07-31T16:17:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # - Constant liquid volume V and constant density -> volumetric flow in = flow out = F.\n    # - Perfect mixing: outlet concentrations equal in-tank concentrations C_A, C_B.\n    # - Isothermal operation, so k is constant (no energy balance needed).\n    # - Reaction 2A -> B with volumetric reaction rate r = k*C_A**2 (mol reaction / (m^3 s)).\n    #   Stoichiometry: consumption of A = 2*r, production of B = 1*r.\n    C_A, C_B = y\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    r = k * C_A**2  # mol reaction / (m^3 s)\n\n    dCA_dt = (F / V) * (CAin - C_A) - 2.0 * r\n    dCB_dt = (F / V) * (CBin - C_B) + r\n\n    return [dCA_dt, dCB_dt]\n"
+}

@@ -1,0 +1,37 @@
+{
+  "problem": "A1",
+  "model": "Claude Sonnet 5",
+  "provider": "claude-code-agent",
+  "run": 1,
+  "timestamp": "2026-07-30T22:09:45",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # - Constant liquid volume V (inflow volumetric rate = outflow volumetric rate = F)\n    # - Perfect mixing: reactor concentrations equal outlet concentrations\n    # - Constant density, isothermal operation -> rate constant k is constant\n    # - Single irreversible first-order reaction A -> B, rate r = k * C_A\n    # - B is inert except for being produced stoichiometrically (1:1) from A\n    # - F, V, k, CAin, CBin are constant in time\n    C_A, C_B = y\n\n    F = params[\"F\"]\n    V = params[\"V\"]\n    k = params[\"k\"]\n    CAin = params[\"CAin\"]\n    CBin = params[\"CBin\"]\n\n    r = k * C_A  # reaction rate (mol/(m^3 s)), consumption of A / production of B\n\n    dCA_dt = (F / V) * (CAin - C_A) - r\n    dCB_dt = (F / V) * (CBin - C_B) + r\n\n    return [dCA_dt, dCB_dt]\n"
+}

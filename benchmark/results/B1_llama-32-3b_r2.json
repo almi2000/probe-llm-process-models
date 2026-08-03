@@ -1,0 +1,22 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:44",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'UA' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Assumption: The reaction rate is given by the Arrhenius equation.\n    k = params['k0'] * np.exp(-params['Ea']/(params['R']*y[2]))\n    \n    # Calculate the heat of reaction\n    dHr = -params['dHr']\n    \n    # Calculate the cooling rate using Newton's law of cooling\n    Q = -UA*(y[2]-Tc)\n    \n    # Calculate the change in temperature due to reaction and cooling\n    dT = k*y[0]*dHr/Q\n    \n    # Calculate the change in concentrations due to reaction\n    dCA = -k*y[0]\n    dB = k*y[0]  # Assuming stoichiometric relation A -> B\n    \n    # Calculate the change in concentrations due to mixing and flow-in\n    dCAin = (params['F']*CAin)/(V)\n    dBin = (params['F']*CBin)/(V)\n    \n    # Update state vector\n    y[0] += dCA + dCAin  # Accumulation term\n    y[1] += dB + dBin  # Accumulation term\n    y[2] += dT  # Accumulation term\n    \n    return np.array([dCA, dB, dT])",
+  "raw": "```python\nimport numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Assumption: The reaction rate is given by the Arrhenius equation.\n    k = params['k0'] * np.exp(-params['Ea']/(params['R']*y[2]))\n    \n    # Calculate the heat of reaction\n    dHr = -params['dHr']\n    \n    # Calculate the cooling rate using Newton's law of cooling\n    Q = -UA*(y[2]-Tc)\n    \n    # Calculate the change in temperature due to reaction and cooling\n    dT = k*y[0]*dHr/Q\n    \n    # Calculate the change in concentrations due to reaction\n    dCA = -k*y[0]\n    dB = k*y[0]  # Assuming stoichiometric relation A -> B\n    \n    # Calculate the change in concentrations due to mixing and flow-in\n    dCAin = (params['F']*CAin)/(V)\n    dBin = (params['F']*CBin)/(V)\n    \n    # Update state vector\n    y[0] += dCA + dCAin  # Accumulation term\n    y[1] += dB + dBin  # Accumulation term\n    y[2] += dT  # Accumulation term\n    \n    return np.array([dCA, dB, dT])\n```"
+}

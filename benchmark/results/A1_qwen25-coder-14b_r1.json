@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:51:26",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate in m^3/s\n    V = params['V']  # Volume of the reactor in m^3\n    k = params['k']  # Rate constant for reaction A -> B in 1/s\n    CAin = params['CAin']  # Inlet concentration of species A in mol/m^3\n    CBin = params['CBin']  # Inlet concentration of species B in mol/m^3\n    \n    # Unpack the state vector y into concentrations\n    CA, CB = y  # Concentration of species A and B in mol/m^3\n    \n    # Material balance for species A: d(CA)/dt = (F/V)*(CAin - CA) - k*CA\n    dCAdt = (F/V)*(CAin - CA) - k*CA\n    \n    # Material balance for species B: d(CB)/dt = (F/V)*(CBin - CB) + k*CA\n    dCBdt = (F/V)*(CBin - CB) + k*CA\n    \n    # Return the derivatives as a list in the order [dCAdt, dCBdt]\n    return [dCAdt, dCBdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate in m^3/s\n    V = params['V']  # Volume of the reactor in m^3\n    k = params['k']  # Rate constant for reaction A -> B in 1/s\n    CAin = params['CAin']  # Inlet concentration of species A in mol/m^3\n    CBin = params['CBin']  # Inlet concentration of species B in mol/m^3\n    \n    # Unpack the state vector y into concentrations\n    CA, CB = y  # Concentration of species A and B in mol/m^3\n    \n    # Material balance for species A: d(CA)/dt = (F/V)*(CAin - CA) - k*CA\n    dCAdt = (F/V)*(CAin - CA) - k*CA\n    \n    # Material balance for species B: d(CB)/dt = (F/V)*(CBin - CB) + k*CA\n    dCBdt = (F/V)*(CBin - CB) + k*CA\n    \n    # Return the derivatives as a list in the order [dCAdt, dCBdt]\n    return [dCAdt, dCBdt]\n```\n\n**Assumptions:**\n- The reactor is perfectly mixed and operates at constant liquid volume.\n- The reaction is irreversible and first-order with respect to species A.\n- The system is isothermal, so temperature does not change.\n- The liquid density is constant, simplifying mass balance equations."
+}

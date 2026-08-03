@@ -1,0 +1,37 @@
+{
+  "problem": "B2",
+  "model": "Claude Opus 4.8",
+  "provider": "claude-code-agent",
+  "run": 1,
+  "timestamp": "2026-07-30T22:25:41",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 7.87e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.60e-14 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State: y = [C_A, C_B, V]  (mol/m^3, mol/m^3, m^3)\n    C_A, C_B, V = y\n\n    Fin  = params['Fin']    # inlet volumetric flow rate [m^3/s]\n    k    = params['k']      # first-order rate constant [1/s]\n    CAin = params['CAin']   # inlet concentration of A [mol/m^3]\n    CBin = params['CBin']   # inlet concentration of B [mol/m^3]\n\n    # Assumptions:\n    # - Perfectly mixed, isothermal -> uniform C_A, C_B; k constant.\n    # - Constant liquid density and no outflow -> dV/dt = Fin (volumes additive).\n    # - Irreversible first-order reaction A -> B: r = k*C_A, consuming A and producing B 1:1.\n    # - V > 0 for t >= 0 (initial charge present).\n\n    dVdt = Fin\n\n    # Component mole balances d(C*V)/dt, expanded with dV/dt = Fin:\n    dC_A = Fin * (CAin - C_A) / V - k * C_A\n    dC_B = Fin * (CBin - C_B) / V + k * C_A\n\n    return [dC_A, dC_B, dVdt]\n"
+}

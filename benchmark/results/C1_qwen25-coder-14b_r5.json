@@ -1,0 +1,43 @@
+{
+  "problem": "C1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:56:02",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "unsolvable (base): The iteration is not making good progress, as measured by the \n improvement from the last ten iterations."
+    },
+    {
+      "name": "L4 physics",
+      "status": "skip",
+      "detail": "no solution"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "no solution"
+    }
+  ],
+  "error_classes": [
+    "numeric",
+    "structure"
+  ],
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u  # Unpack unknowns: vapour fraction, liquid mole fraction of A, vapour mole fraction of A\n    zA = params['zA']   # Feed mole fraction of A from parameters\n    K_A = params['K_A']  # Equilibrium constant for component A\n    K_B = params['K_B']  # Equilibrium constant for component B\n    \n    x_B = 1 - x_A  # Liquid mole fraction of B (assumption: total liquid mole fractions sum to 1)\n    y_B = 1 - y_A  # Vapour mole fraction of B (assumption: total vapour mole fractions sum to 1)\n    \n    # Residual for material balance on component A\n    r1 = psi * y_A + (1 - psi) * x_A - zA\n    \n    # Residual for equilibrium condition for component A\n    r2 = y_A / x_A - K_A\n    \n    # Residual for equilibrium condition for component B\n    r3 = y_B / x_B - K_B\n    \n    return [r1, r2, r3]",
+  "raw": "```python\ndef residuals(u, params):\n    psi, x_A, y_A = u  # Unpack unknowns: vapour fraction, liquid mole fraction of A, vapour mole fraction of A\n    zA = params['zA']   # Feed mole fraction of A from parameters\n    K_A = params['K_A']  # Equilibrium constant for component A\n    K_B = params['K_B']  # Equilibrium constant for component B\n    \n    x_B = 1 - x_A  # Liquid mole fraction of B (assumption: total liquid mole fractions sum to 1)\n    y_B = 1 - y_A  # Vapour mole fraction of B (assumption: total vapour mole fractions sum to 1)\n    \n    # Residual for material balance on component A\n    r1 = psi * y_A + (1 - psi) * x_A - zA\n    \n    # Residual for equilibrium condition for component A\n    r2 = y_A / x_A - K_A\n    \n    # Residual for equilibrium condition for component B\n    r3 = y_B / x_B - K_B\n    \n    return [r1, r2, r3]\n```\n\n**Assumptions:**\n- The system is at constant temperature and pressure.\n- The feed stream consists of only two components, A and B.\n- The total mole fractions in both liquid and vapour phases sum to 1.\n- The equilibrium relationship between the vapour and liquid phase compositions is given by Raoult's law."
+}

@@ -1,0 +1,22 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:13:17",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'CA2' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Assumption: no mass transfer between phases\n    # No density changes, constant liquid volume\n    dCA1_dt = -F0 * y[0] / V1  # rate of change in CA1 due to inlet flow and reaction\n    dCB1_dt = F0 * k * y[0] / V1  # rate of change in CB1 due to reaction\n    \n    dCA2_dt = R * (y[0] - CA2) / V2 + F0 * y[0] / V2  # rate of change in CA2 due to recycle and inlet flow\n    dCB2_dt = R * k * y[1] / V2 + F0 * k * y[0] / V2  # rate of change in CB2 due to reaction\n    \n    return np.array([dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt])  # CA1, CB1, CA2, CB2",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Assumption: no mass transfer between phases\n    # No density changes, constant liquid volume\n    dCA1_dt = -F0 * y[0] / V1  # rate of change in CA1 due to inlet flow and reaction\n    dCB1_dt = F0 * k * y[0] / V1  # rate of change in CB1 due to reaction\n    \n    dCA2_dt = R * (y[0] - CA2) / V2 + F0 * y[0] / V2  # rate of change in CA2 due to recycle and inlet flow\n    dCB2_dt = R * k * y[1] / V2 + F0 * k * y[0] / V2  # rate of change in CB2 due to reaction\n    \n    return np.array([dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt])  # CA1, CB1, CA2, CB2\n```"
+}

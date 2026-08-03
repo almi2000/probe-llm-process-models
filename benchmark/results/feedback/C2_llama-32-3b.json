@@ -1,0 +1,47 @@
+{
+  "problem": "C2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T15:43:24",
+  "rounds": 3,
+  "scores": [
+    1,
+    0,
+    1
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Inlet flow rates\n    F1 = F0 - R  # Reactor 1 inlet flow rate\n    F2 = F0  # Reactor 2 inlet flow rate\n\n    # Outlet concentrations from reactor 1\n    CA1_out = y[0] * (F1 / V1) + CA0 * (R / V1)\n    CB1_out = y[1] * (F1 / V1) + CB0 * (R / V1)\n\n    # Rate of reaction in reactor 1\n    r1 = k * y[0]\n\n    # Mass balance for species A in reactor 1\n    CA1 = y[0] - CA1_out\n\n    # Outlet concentrations from reactor 2\n    CA2_out = (CA1 + R / V2) * (F2 / V2)\n    CB2_out = (CB1_out + R / V2) * (F2 / V2)\n\n    # Rate of reaction in reactor 2\n    r2 = k * y[1]\n\n    # Mass balance for species B in reactor 2\n    CB2 = y[1] - CB2_out\n\n    # Return the time derivative of the state vector\n    return np.array([r1, r2, CA1, CB2])"
+    },
+    {
+      "round": 2,
+      "score": 0,
+      "error_classes": [
+        "syntax"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Inlet flow rates\n    F1_in = F0  # Reactor 1 inlet flow rate\n    F2_in = F0  # Reactor 2 inlet flow rate\n\n    # Outlet concentrations from reactor 1\n    CA1_out = y[0] * (F1_in / V1) - k * y[0] * V1  # Corrected units and sign\n    CB1_out = y[1] * (F1_in / V1) + k * y[0] * V1  # Corrected units and sign\n\n    # Mass balance for species A in reactor 1\n    CA1 = y[0] - CA1_out\n\n    # Outlet concentrations from reactor 2\n    CA2_out = (CA1 + R / V2) * (F2_in / V2)\n    CB2_out = (CB1_out + R / V2) * (F2_in / V2)\n\n    # Rate of reaction in reactor 2\n    r2 = k * y[1]\n\n    # Mass balance for species B in reactor 2\n    CB2 = y[1] - CB2_out\n\n    # Conservation of mass for both reactors\n    CA1 + R / V2 == CA0\n    CB1 + R / V2 == CB0\n\n    # Non-negativity constraints\n    CA1 >= 0\n    CA2 >= 0\n    CB1 >= 0\n    CB2 >= 0\n\n    # Limiting case: all feed\n    if k == 0:\n        CA1 = CA0 * (F0 / V1)\n        CB1 = CB0 * (F0 / V1)\n\n    # Return the time derivative of the state vector\n    return np.array([k * y[0] - F1_in / V1, k * y[1] + F2_in / V2, CA1, CB2])"
+    },
+    {
+      "round": 3,
+      "score": 1,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "missing-term",
+        "structure",
+        "units"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Inlet flow rates\n    F1_in = F0  # Reactor 1 inlet flow rate\n    F2_in = F0  # Reactor 2 inlet flow rate\n\n    # Outlet concentrations from reactor 1\n    CA1_out = y[0] * (F1_in / V1) - k * y[0] * V1  # Corrected units and sign\n    CB1_out = y[1] * (F1_in / V1) + k * y[0] * V1  # Corrected units and sign\n\n    # Mass balance for species A in reactor 1\n    CA1 = y[0] - CA1_out\n\n    # Outlet concentrations from reactor 2\n    CA2_out = (CA1 + R / V2) * (F2_in / V2)\n    CB2_out = (CB1_out + R / V2) * (F2_in / V2)\n\n    # Rate of reaction in reactor 2\n    r2 = k * y[1]\n\n    # Mass balance for species B in reactor 2\n    CB2 = y[1] - CB2_out\n\n    # Return the time derivative of the state vector\n    return np.array([k * y[0] - F1_in / V1, k * y[1] + F2_in / V2, CA1, CB2])"
+    }
+  ]
+}

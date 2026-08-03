@@ -1,0 +1,45 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:18",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.83e+02 (e.g. at (0.745, [360.6991969641518, 889.1332526566073], {'F': 0.008734082935448022, 'V': 2.221380723453924, 'k': 0.009556833310165122, 'CAin': 751.4461095209274, 'CBin': 9.330886078811423}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "conservation A+B=CAin@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 5.52e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    # Calculating concentrations of A and B in mol/m^3\n    C_A = y[0]\n    C_B = y[1]\n\n    # Extracting parameters from the dictionary\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    # Time derivatives of the reactor concentrations (mol/m^3/s)\n    dC_A_dt = -k * C_A + (F/V) * CAin\n    dC_B_dt = k * C_A - (F/V) * CBin\n\n    return [dC_A_dt, dC_B_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    # Calculating concentrations of A and B in mol/m^3\n    C_A = y[0]\n    C_B = y[1]\n\n    # Extracting parameters from the dictionary\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    # Time derivatives of the reactor concentrations (mol/m^3/s)\n    dC_A_dt = -k * C_A + (F/V) * CAin\n    dC_B_dt = k * C_A - (F/V) * CBin\n\n    return [dC_A_dt, dC_B_dt]\n```"
+}

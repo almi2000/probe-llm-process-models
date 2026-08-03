@@ -1,0 +1,40 @@
+{
+  "problem": "C1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T16:51:36",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.30e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.30e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Calculates the residuals for an isothermal flash drum separating a binary feed.\n\n    Assumptions:\n    1. Constant K-values (K_A, K_B) are given and apply at the drum temperature and pressure.\n    2. The system is binary, consisting of components A and B.\n    3. Vapour and liquid streams leave in equilibrium.\n    4. Feed basis is 1 mol.\n    5. The flash is isothermal and isobaric (implied by constant K-values).\n\n    Parameters:\n    u (list): A list of three unknowns [psi, x_A, y_A]\n              psi: Vapour fraction (V/F)\n              x_A: Liquid mole fraction of component A\n              y_A: Vapour mole fraction of component A\n    params (dict): A dictionary containing known parameters:\n                   'zA': Feed mole fraction of component A\n                   'K_A': Vapour-liquid equilibrium K-value for component A\n                   'K_B': Vapour-liquid equilibrium K-value for component B\n\n    Returns:\n    list: A list of three residuals, each of which should be zero at the solution.\n    \"\"\"\n    # Unpack unknowns from the input vector u\n    psi, x_A, y_A = u\n\n    # Unpack parameters from the params dictionary\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # Residual 1: Vapour-Liquid Equilibrium for component A\n    # y_A = K_A * x_A\n    res1 = y_A - K_A * x_A\n\n    # Residual 2: Vapour-Liquid Equilibrium for component B\n    # We know x_B = 1 - x_A and y_B = 1 - y_A\n    # So, y_B = K_B * x_B becomes (1 - y_A) = K_B * (1 - x_A)\n    res2 = (1 - y_A) - K_B * (1 - x_A)\n\n    # Residual 3: Overall Component Material Balance for A\n    # F * z_A = L * x_A + V * y_A\n    # Given F = 1 mol, V = psi * F = psi, and L = F - V = 1 - psi\n    # So, z_A = (1 - psi) * x_A + psi * y_A\n    res3 = zA - (1 - psi) * x_A - psi * y_A\n\n    return [res1, res2, res3]",
+  "raw": "```python\ndef residuals(u, params):\n    \"\"\"\n    Calculates the residuals for an isothermal flash drum separating a binary feed.\n\n    Assumptions:\n    1. Constant K-values (K_A, K_B) are given and apply at the drum temperature and pressure.\n    2. The system is binary, consisting of components A and B.\n    3. Vapour and liquid streams leave in equilibrium.\n    4. Feed basis is 1 mol.\n    5. The flash is isothermal and isobaric (implied by constant K-values).\n\n    Parameters:\n    u (list): A list of three unknowns [psi, x_A, y_A]\n              psi: Vapour fraction (V/F)\n              x_A: Liquid mole fraction of component A\n              y_A: Vapour mole fraction of component A\n    params (dict): A dictionary containing known parameters:\n                   'zA': Feed mole fraction of component A\n                   'K_A': Vapour-liquid equilibrium K-value for component A\n                   'K_B': Vapour-liquid equilibrium K-value for component B\n\n    Returns:\n    list: A list of three residuals, each of which should be zero at the solution.\n    \"\"\"\n    # Unpack unknowns from the input vector u\n    psi, x_A, y_A = u\n\n    # Unpack parameters from the params dictionary\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # Residual 1: Vapour-Liquid Equilibrium for component A\n    # y_A = K_A * x_A\n    res1 = y_A - K_A * x_A\n\n    # Residual 2: Vapour-Liquid Equilibrium for component B\n    # We know x_B = 1 - x_A and y_B = 1 - y_A\n    # So, y_B = K_B * x_B becomes (1 - y_A) = K_B * (1 - x_A)\n    res2 = (1 - y_A) - K_B * (1 - x_A)\n\n    # Residual 3: Overall Component Material Balance for A\n    # F * z_A = L * x_A + V * y_A\n    # Given F = 1 mol, V = psi * F = psi, and L = F - V = 1 - psi\n    # So, z_A = (1 - psi) * x_A + psi * y_A\n    res3 = zA - (1 - psi) * x_A - psi * y_A\n\n    return [res1, res2, res3]\n```"
+}

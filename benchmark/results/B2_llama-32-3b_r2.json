@@ -1,0 +1,46 @@
+{
+  "problem": "B2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:55",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.31e+02 (e.g. at (0.248, [33.535288949166684, 348.1959769162324, 1.6895978696832183], {'Fin': 0.004754633552106832, 'k': 0.01119126619426076, 'CAin': 163.75506889093853, 'CBin': 26.392922247853225}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance n_A+n_B = fed+initial=FAIL; non-negativity=ok; limit feed=reactor: C constant=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 2.02e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Assuming constant density and no mass transfer with the surroundings\n    Fin = params['Fin']  # volumetric flow rate (1/s)\n    k = params['k']     # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # Calculate the change in volume over time\n    dVdt = Fin\n\n    # Calculate the reaction rate\n    r_A = -k * y[0]       # reaction rate of A (1/s)\n    r_B = k * y[0]        # reaction rate of B (1/s)\n\n    # Calculate the change in concentration of A and B over time\n    dCAdt = Fin * CAin - r_A  # change in concentration of A (1/s)\n    dCBdt = Fin * CBin + r_B  # change in concentration of B (1/s)\n\n    return [dCAdt, dCBdt, dVdt]  # time derivatives of C_A, C_B, V",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Assuming constant density and no mass transfer with the surroundings\n    Fin = params['Fin']  # volumetric flow rate (1/s)\n    k = params['k']     # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n\n    # Calculate the change in volume over time\n    dVdt = Fin\n\n    # Calculate the reaction rate\n    r_A = -k * y[0]       # reaction rate of A (1/s)\n    r_B = k * y[0]        # reaction rate of B (1/s)\n\n    # Calculate the change in concentration of A and B over time\n    dCAdt = Fin * CAin - r_A  # change in concentration of A (1/s)\n    dCBdt = Fin * CBin + r_B  # change in concentration of B (1/s)\n\n    return [dCAdt, dCBdt, dVdt]  # time derivatives of C_A, C_B, V\n```"
+}

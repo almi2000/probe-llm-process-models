@@ -1,0 +1,45 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "timestamp": "2026-07-31T18:21:03",
+  "rounds": 3,
+  "scores": [
+    2,
+    0,
+    1
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 2,
+      "error_classes": [
+        "boundary/limit",
+        "conservation-violation",
+        "structure",
+        "wrong-parameter"
+      ],
+      "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # State vector: [C_A, C_B, T]\n    CA = y[0]\n    CB = y[1]\n    T = y[2]\n\n    # Parameters\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k0 = params['k0']  # s^-1\n    Ea = params['Ea']  # J/mol\n    R = params['R']   # J/(mol*K)\n    dHr = params['dHr']  # J/mol (negative for exothermic)\n    rho = params['rho']  # kg/m^3\n    Cp = params['Cp']  # J/(kg*K)\n    UA = params['UA']  # W/K\n    Tin = params['Tin']  # K\n    Tc = params['Tc']   # K\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    # Reaction rate (A -> B)\n    k = k0 * np.exp(-Ea / (R * T))  # s^-1\n    r_A = -k * CA  # mol/(m^3*s)\n\n    # Heat transfer to jacket\n    Q = UA * (Tc - T)  # W\n\n    # Mass balance for A and B\n    dCA_dt = (F / V) * (CAin - CA) + r_A  # mol/m^3/s\n    dCB_dt = (F / V) * CBin + r_A  # mol/m^3/s\n\n    # Energy balance\n    dT_dt = (1 / (rho * Cp * V)) * (F * Tin * rho * Cp + Q - F * T * rho * Cp - V * dHr * r_A)  # K/s\n\n    return [dCA_dt, dCB_dt, dT_dt]"
+    },
+    {
+      "round": 2,
+      "score": 0,
+      "error_classes": [
+        "syntax"
+      ],
+      "code": "def rhs(t, y, params):\n    # State vector: [C_A, C_B, T]\n    CA = max(0, y[0])  # Ensure non-negativity\n    CB = max(0, y[1])\n    T = max(Tin, y[2])\n\n    # Parameters\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k0 = params['k0']  # s^-1\n    Ea = params['Ea']  # J/mol\n    R = params['R']   # J/(mol*K)\n    dHr = params['dHr']  # J/mol (negative for exothermic)\n    rho = params['rho']  # kg/m^3\n    Cp = params['Cp']  # J/(kg*K)\n    UA = params['UA']  # W/K\n    Tin = params['Tin']  # K\n    Tc = params['Tc']   # K\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    # Reaction rate (A -> B)\n    k = k0 * np.exp(-Ea / (R * T))  # s^-1\n    r_A = -k * CA  # mol/(m^3*s) (negative because A is consumed)\n\n    # Mass balance for A and B\n    dCA_dt = (F/V) * (CAin - CA) + r_A  # mol/m^3/s\n\n    # Conservation of mass: C_A + C_B = C_A_in @ SS, so:\n    dCB_dt = CAin - CA - r_A  # mol/m^3/s\n\n    # Energy balance\n    Q = UA * (Tc - T)  # W\n    dT_dt = (1 / (rho * Cp * V)) * (F * Tin * rho * Cp + Q - F * T * rho * Cp - V * dHr * r_A)  # K/s\n\n    return [dCA_dt, dCB_dt, dT_dt]"
+    },
+    {
+      "round": 3,
+      "score": 1,
+      "error_classes": [
+        "conservation-violation",
+        "structure",
+        "units",
+        "wrong-parameter"
+      ],
+      "code": "def rhs(t, y, params):\n    # State vector: [C_A, C_B, T]\n    CA = max(0, y[0])  # Ensure non-negativity\n    CB = max(0, y[1])\n    T = max(params['Tin'], y[2])\n\n    # Parameters\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k0 = params['k0']  # s^-1\n    Ea = params['Ea']  # J/mol\n    R = params['R']   # J/(mol*K)\n    dHr = params['dHr']  # J/mol (negative for exothermic)\n    rho = params['rho']  # kg/m^3\n    Cp = params['Cp']  # J/(kg*K)\n    UA = params['UA']  # W/K\n    Tin = params['Tin']  # K\n    Tc = params['Tc']   # K\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    # Reaction rate (A -> B)\n    k = k0 * np.exp(-Ea / (R * T))  # s^-1\n    r_A = -k * CA  # mol/(m^3*s) (negative because A is consumed)\n\n    # Mass balance for A and B\n    dCA_dt = (F/V) * (params['CAin'] - CA) + r_A  # mol/m^3/s\n\n    # Conservation of mass: C_A + C_B = C_A_in @ SS, so:\n    dCB_dt = params['CAin'] - CA - r_A  # mol/m^3/s\n\n    # Energy balance\n    Q = UA * (params['Tc'] - T)  # W\n    dT_dt = (1 / (rho * Cp * V)) * (F * params['Tin'] * rho * Cp + Q - F * T * rho * Cp - V * dHr * r_A)  # K/s\n\n    return [dCA_dt, dCB_dt, dT_dt]"
+    }
+  ]
+}

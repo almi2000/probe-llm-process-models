@@ -1,0 +1,44 @@
+{
+  "problem": "B1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:52:25",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'joule / second / meter ** 3' ([mass] / [time] ** 3 / [length]) to 'watt * joule / kelvin / meter ** 3' ([mass] ** 2 * [length] / [time] ** 5 / [temperature])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 5.99e+07 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.69e+01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Unpack state vector and parameters\n    C_A, C_B, T = y\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate constant\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Material balances\n    dCAdt = F/V * (CAin - C_A) - k * C_A  # Species A balance\n    dCbdt = F/V * (CBin - C_B) + k * C_A   # Species B balance\n\n    # Energy balance with cooling jacket\n    dTdt = (F/V * rho * Cp * (Tin - T) - UA * rho * Cp * (T - Tc) + k * dHr * C_A) / (rho * Cp * V)\n\n    return [dCAdt, dCbdt, dTdt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Unpack state vector and parameters\n    C_A, C_B, T = y\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate constant\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Material balances\n    dCAdt = F/V * (CAin - C_A) - k * C_A  # Species A balance\n    dCbdt = F/V * (CBin - C_B) + k * C_A   # Species B balance\n\n    # Energy balance with cooling jacket\n    dTdt = (F/V * rho * Cp * (Tin - T) - UA * rho * Cp * (T - Tc) + k * dHr * C_A) / (rho * Cp * V)\n\n    return [dCAdt, dCbdt, dTdt]\n```\n\n**Assumptions:**\n- The reactor is perfectly mixed and operates under steady-state conditions.\n- The reaction is first-order with respect to A.\n- The heat capacity and density of the liquid are constant.\n- The coolant temperature \\( T_c \\) is constant.\n- The feed flow rate \\( F \\) and inlet concentrations \\( C_{A,in} \\) and \\( C_{B,in} \\) are constant."
+}

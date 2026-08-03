@@ -1,0 +1,40 @@
+{
+  "problem": "B3",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.0,
+  "timestamp": "2026-07-31T17:37:47",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side for a CSTR dynamic model.\n    Assumptions:\n    1. Perfect mixing (CSTR).\n    2. Constant liquid volume (V) and constant density.\n    3. Isothermal operation.\n    4. Reaction 2A -> B with rate r = k*CA^2 (mol reaction / m^3 / s).\n    \"\"\"\n    # Unpack state vector\n    CA, CB = y\n    \n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Mass balances: dCi/dt = (F/V)*(Ci_in - Ci) + ri\n    # Stoichiometry for 2A -> B: r_A = -2*r, r_B = +1*r\n    dCAdt = (F / V) * (CAin - CA) - 2 * k * CA**2\n    dCBdt = (F / V) * (CBin - CB) + k * CA**2\n    \n    return [dCAdt, dCBdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side for a CSTR dynamic model.\n    Assumptions:\n    1. Perfect mixing (CSTR).\n    2. Constant liquid volume (V) and constant density.\n    3. Isothermal operation.\n    4. Reaction 2A -> B with rate r = k*CA^2 (mol reaction / m^3 / s).\n    \"\"\"\n    # Unpack state vector\n    CA, CB = y\n    \n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Mass balances: dCi/dt = (F/V)*(Ci_in - Ci) + ri\n    # Stoichiometry for 2A -> B: r_A = -2*r, r_B = +1*r\n    dCAdt = (F / V) * (CAin - CA) - 2 * k * CA**2\n    dCBdt = (F / V) * (CBin - CB) + k * CA**2\n    \n    return [dCAdt, dCBdt]\n```"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:51:36",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate in m^3/s\n    V = params['V']  # Volume of the reactor in m^3\n    k = params['k']  # Rate constant for the reaction A -> B in 1/s\n    CAin = params['CAin']  # Inlet concentration of species A in mol/m^3\n    CBin = params['CBin']  # Inlet concentration of species B in mol/m^3\n    \n    # Unpack state vector y into concentrations\n    C_A, C_B = y\n    \n    # Assumptions:\n    # - The reactor is perfectly mixed and operates at constant volume V.\n    # - The reaction A -> B is irreversible and first-order.\n    # - The liquid density is constant.\n    \n    # Rate of change of concentration of species A\n    dCAdt = (F / V) * (CAin - C_A) - k * C_A\n    \n    # Rate of change of concentration of species B\n    dCBdt = (F / V) * (CBin - C_B) + k * C_A\n    \n    return [dCAdt, dCBdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate in m^3/s\n    V = params['V']  # Volume of the reactor in m^3\n    k = params['k']  # Rate constant for the reaction A -> B in 1/s\n    CAin = params['CAin']  # Inlet concentration of species A in mol/m^3\n    CBin = params['CBin']  # Inlet concentration of species B in mol/m^3\n    \n    # Unpack state vector y into concentrations\n    C_A, C_B = y\n    \n    # Assumptions:\n    # - The reactor is perfectly mixed and operates at constant volume V.\n    # - The reaction A -> B is irreversible and first-order.\n    # - The liquid density is constant.\n    \n    # Rate of change of concentration of species A\n    dCAdt = (F / V) * (CAin - C_A) - k * C_A\n    \n    # Rate of change of concentration of species B\n    dCBdt = (F / V) * (CBin - C_B) + k * C_A\n    \n    return [dCAdt, dCBdt]\n```"
+}

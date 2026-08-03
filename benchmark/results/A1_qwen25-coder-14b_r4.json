@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T15:51:58",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # volumetric flow rate in m^3/s\n    V = params['V']  # reactor volume in m^3\n    k = params['k']  # reaction rate constant in 1/s\n    CAin = params['CAin']  # inlet concentration of A in mol/m^3\n    CBin = params['CBin']  # inlet concentration of B in mol/m^3\n    \n    # Unpack the state vector y\n    CA, CB = y  # current concentrations of A and B in mol/m^3\n    \n    # Material balance equations for species A and B\n    dCA_dt = (F/V) * (CAin - CA) - k * CA  # rate of change of concentration of A\n    dCB_dt = (F/V) * (CBin - CB) + k * CA   # rate of change of concentration of B\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # volumetric flow rate in m^3/s\n    V = params['V']  # reactor volume in m^3\n    k = params['k']  # reaction rate constant in 1/s\n    CAin = params['CAin']  # inlet concentration of A in mol/m^3\n    CBin = params['CBin']  # inlet concentration of B in mol/m^3\n    \n    # Unpack the state vector y\n    CA, CB = y  # current concentrations of A and B in mol/m^3\n    \n    # Material balance equations for species A and B\n    dCA_dt = (F/V) * (CAin - CA) - k * CA  # rate of change of concentration of A\n    dCB_dt = (F/V) * (CBin - CB) + k * CA   # rate of change of concentration of B\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

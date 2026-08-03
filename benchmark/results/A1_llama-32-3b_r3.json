@@ -1,0 +1,45 @@
+{
+  "problem": "A1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:36",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.25e+01 (e.g. at (0.309, [357.04315537784106, 274.6534894794996], {'F': 0.007328703031168988, 'V': 3.014846188257664, 'k': 0.002567251964835974, 'CAin': 762.5850646412102, 'CBin': 0.4318104582650584}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "conservation A+B=CAin@SS=FAIL; non-negativity=ok; limit k->0: C_A->CAin=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.30e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and input parameters\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # constant liquid volume (m^3)\n    k = params['k']  # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of species A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of species B (mol/m^3)\n\n    # State vector: [C_A, C_B]\n    CA, CB = y\n\n    # Assuming no mass transfer between phases\n    dCA_dt = -k * CA + F / V * CAin\n    dB_dt = k * CA - F / V * CB\n\n    return np.array([dCA_dt, dB_dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Constants and input parameters\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # constant liquid volume (m^3)\n    k = params['k']  # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of species A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of species B (mol/m^3)\n\n    # State vector: [C_A, C_B]\n    CA, CB = y\n\n    # Assuming no mass transfer between phases\n    dCA_dt = -k * CA + F / V * CAin\n    dB_dt = k * CA - F / V * CB\n\n    return np.array([dCA_dt, dB_dt])\n```"
+}

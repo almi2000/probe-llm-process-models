@@ -1,0 +1,22 @@
+{
+  "problem": "B1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:12:49",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'UA' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assumption: The reaction rate is given by the Arrhenius equation\n    k = params['k0'] * np.exp(-params['Ea']/(params['R']*y[2]))\n    \n    # Calculate the heat of reaction per mole\n    dHr_per_mole = -params['dHr']\n    \n    # Calculate the heat transfer rate (assuming constant density and volume)\n    rho = params['rho']\n    V = params['V']\n    dQ_dt = -UA * (y[2] - params['Tc'])  # UA is assumed to be a constant\n    \n    # Calculate the change in temperature due to reaction and cooling\n    dT_dt = (-dHr_per_mole * k * y[0] + dQ_dt) / (rho*Cp*V)\n    \n    # Calculate the change in concentrations due to reaction and mixing\n    dC_A_dt = (-k*y[0])  # Assuming first-order reaction\n    dC_B_dt = (k*y[0])\n    dC_B_dt += F * (params['CAin'] - y[1])  # Inlet concentration of B\n    \n    return np.array([dC_A_dt, dC_B_dt, dT_dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assumption: The reaction rate is given by the Arrhenius equation\n    k = params['k0'] * np.exp(-params['Ea']/(params['R']*y[2]))\n    \n    # Calculate the heat of reaction per mole\n    dHr_per_mole = -params['dHr']\n    \n    # Calculate the heat transfer rate (assuming constant density and volume)\n    rho = params['rho']\n    V = params['V']\n    dQ_dt = -UA * (y[2] - params['Tc'])  # UA is assumed to be a constant\n    \n    # Calculate the change in temperature due to reaction and cooling\n    dT_dt = (-dHr_per_mole * k * y[0] + dQ_dt) / (rho*Cp*V)\n    \n    # Calculate the change in concentrations due to reaction and mixing\n    dC_A_dt = (-k*y[0])  # Assuming first-order reaction\n    dC_B_dt = (k*y[0])\n    dC_B_dt += F * (params['CAin'] - y[1])  # Inlet concentration of B\n    \n    return np.array([dC_A_dt, dC_B_dt, dT_dt])\n```"
+}

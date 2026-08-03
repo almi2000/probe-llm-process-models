@@ -1,0 +1,45 @@
+{
+  "problem": "B2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:10:50",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dC_A/dt dimensionally wrong"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 7.06e+01 (e.g. at (0.248, [33.535288949166684, 348.1959769162324, 1.6895978696832183], {'Fin': 0.004754633552106832, 'k': 0.01119126619426076, 'CAin': 163.75506889093853, 'CBin': 26.392922247853225}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "mole balance n_A+n_B = fed+initial=FAIL; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.22e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and no outflow\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    C_A, C_B, V = y\n    \n    dC_A_dt = -k * C_A * V  # First-order reaction rate equation\n    dC_B_dt = k * C_A * V   # Conservation of mass for species B\n    \n    # Mass balance on the reactor: dV/dt = Fin (constant flow rate)\n    dV_dt = Fin\n    \n    return [dC_A_dt, dC_B_dt, dV_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and no outflow\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    C_A, C_B, V = y\n    \n    dC_A_dt = -k * C_A * V  # First-order reaction rate equation\n    dC_B_dt = k * C_A * V   # Conservation of mass for species B\n    \n    # Mass balance on the reactor: dV/dt = Fin (constant flow rate)\n    dV_dt = Fin\n    \n    return [dC_A_dt, dC_B_dt, dV_dt]\n```"
+}

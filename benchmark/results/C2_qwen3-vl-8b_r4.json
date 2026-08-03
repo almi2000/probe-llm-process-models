@@ -1,0 +1,45 @@
+{
+  "problem": "C2",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-07-31T16:08:03",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.53e+02 (e.g. at (0.744, [348.77685264428214, 777.9497185667523, 80.914479344532, 786.4077410392537], {'F0': 0.0010253085269086213, 'R': 0.0045210932693782995, 'V1': 0.8080435756012312, 'V2': 1.3041462064670588, 'k': 0.00166185366984117, 'CA0': 1995.5326469673948, 'CB0': 17.96054504569452}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=FAIL; non-negativity=ok; limit k->0: all -> feed=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 3.29e+01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [CA1, CB1, CA2, CB2] in mol/m^3\n    CA1, CB1, CA2, CB2 = y\n    \n    # Extract parameters\n    F0 = params['F0']   # m^3/s\n    R = params['R']     # m^3/s\n    V1 = params['V1']   # m^3\n    V2 = params['V2']   # m^3\n    k = params['k']     # 1/s\n    CA0 = params['CA0'] # mol/m^3\n    CB0 = params['CB0'] # mol/m^3\n    \n    # Assumptions:\n    # - Constant liquid density => volumetric flow rates are mass-conserving\n    # - Perfect mixing and isothermal operation\n    # - Reaction: A -> B, first-order, irreversible, rate = k * CA\n    # - Recycle stream R is drawn from reactor 2 outlet and returned to mixer before reactor 1\n    # - Fresh feed F0 enters mixer, mixed with recycle R to form inlet to reactor 1\n    # - Outlet from reactor 1 goes to reactor 2\n    # - No other reactions or species\n    \n    # Inlet to reactor 1: fresh feed + recycle\n    F_in1 = F0 + R\n    CA_in1 = (F0 * CA0 + R * CB2) / F_in1  # Recycle stream contains B from reactor 2\n    CB_in1 = (F0 * CB0 + R * CB2) / F_in1\n    \n    # Reactor 1: mass balance for A and B\n    dCA1dt = (F_in1 * CA_in1 - F_in1 * CA1 - k * V1 * CA1) / V1\n    dCB1dt = (F_in1 * CB_in1 - F_in1 * CB1 + k * V1 * CA1) / V1\n    \n    # Inlet to reactor 2: outlet from reactor 1\n    CA_in2 = CA1\n    CB_in2 = CB1\n    \n    # Reactor 2: mass balance for A and B\n    dCA2dt = (F_in1 * CA_in2 - F_in1 * CA2 - k * V2 * CA2) / V2\n    dCB2dt = (F_in1 * CB_in2 - F_in1 * CB2 + k * V2 * CA2) / V2\n    \n    # Return derivatives\n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [CA1, CB1, CA2, CB2] in mol/m^3\n    CA1, CB1, CA2, CB2 = y\n    \n    # Extract parameters\n    F0 = params['F0']   # m^3/s\n    R = params['R']     # m^3/s\n    V1 = params['V1']   # m^3\n    V2 = params['V2']   # m^3\n    k = params['k']     # 1/s\n    CA0 = params['CA0'] # mol/m^3\n    CB0 = params['CB0'] # mol/m^3\n    \n    # Assumptions:\n    # - Constant liquid density => volumetric flow rates are mass-conserving\n    # - Perfect mixing and isothermal operation\n    # - Reaction: A -> B, first-order, irreversible, rate = k * CA\n    # - Recycle stream R is drawn from reactor 2 outlet and returned to mixer before reactor 1\n    # - Fresh feed F0 enters mixer, mixed with recycle R to form inlet to reactor 1\n    # - Outlet from reactor 1 goes to reactor 2\n    # - No other reactions or species\n    \n    # Inlet to reactor 1: fresh feed + recycle\n    F_in1 = F0 + R\n    CA_in1 = (F0 * CA0 + R * CB2) / F_in1  # Recycle stream contains B from reactor 2\n    CB_in1 = (F0 * CB0 + R * CB2) / F_in1\n    \n    # Reactor 1: mass balance for A and B\n    dCA1dt = (F_in1 * CA_in1 - F_in1 * CA1 - k * V1 * CA1) / V1\n    dCB1dt = (F_in1 * CB_in1 - F_in1 * CB1 + k * V1 * CA1) / V1\n    \n    # Inlet to reactor 2: outlet from reactor 1\n    CA_in2 = CA1\n    CB_in2 = CB1\n    \n    # Reactor 2: mass balance for A and B\n    dCA2dt = (F_in1 * CA_in2 - F_in1 * CA2 - k * V2 * CA2) / V2\n    dCB2dt = (F_in1 * CB_in2 - F_in1 * CB2 + k * V2 * CA2) / V2\n    \n    # Return derivatives\n    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]\n```"
+}
