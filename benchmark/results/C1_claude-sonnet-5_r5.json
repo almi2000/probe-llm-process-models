@@ -1,0 +1,40 @@
+{
+  "problem": "C1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.22e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.22e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params[\"zA\"]\n    K_A = params[\"K_A\"]\n    K_B = params[\"K_B\"]\n\n    # Assumptions:\n    # - Basis F = 1 mol total feed, so overall material balance F = V + L is\n    #   automatically satisfied and only component balances are needed.\n    # - xB = 1 - x_A, yB = 1 - y_A (binary system, mole fractions sum to 1).\n    # - VLE is ideal/constant-K: y_i = K_i * x_i for each component.\n    # - Equilibrium (flash) is isothermal/isobaric with constant K_A, K_B.\n    # - psi = V/F is the vapour fraction (0 <= psi <= 1 at the true solution).\n\n    xB = 1 - x_A\n    yB = 1 - y_A\n\n    # Component A material balance: zA = psi*y_A + (1-psi)*x_A\n    r1 = psi * y_A + (1 - psi) * x_A - zA\n\n    # VLE relation for component A: y_A = K_A * x_A\n    r2 = y_A - K_A * x_A\n\n    # VLE relation for component B (equivalently ensures overall consistency\n    # since xB, yB are defined via x_A, y_A): yB = K_B * xB\n    r3 = yB - K_B * xB\n\n    return [r1, r2, r3]\n"
+}

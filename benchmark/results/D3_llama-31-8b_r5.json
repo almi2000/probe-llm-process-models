@@ -1,0 +1,43 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:56:46",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 1.00e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=FAIL; NRTL equilibrium y=K(x)*x (both)=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 1.00e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Assume V and F are the vapour and liquid flow rates, respectively\n    psi, x_A, y_A = u\n\n    # Calculate mole fractions in liquid phase\n    x_B = 1 - x_A\n    \n    # Calculate activity coefficients using NRTL model\n    G_AB = np.exp(-alpha*tau_AB)\n    G_BA = np.exp(-alpha*tau_BA)\n    \n    gamma_A = x_B**2 * ( tau_BA*(G_BA/(x_A + x_B*G_BA))**2 + tau_AB*G_AB/(x_B + x_A*G_AB)**2 )\n    gamma_B = x_A**2 * ( tau_AB*(G_AB/(x_B + x_A*G_AB))**2 + tau_BA*G_BA/(x_A + x_B*G_BA)**2 )\n\n    # Calculate K-values using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    # Equilibrium relations (residuals)\n    residual_eq1 = y_A - K_A * x_A  # A component equilibrium relation\n    residual_eq2 = y_A - (K_A * x_A + K_B * x_B)  # B component equilibrium relation (not used, redundant)\n\n    # Component-A material balance\n    residual_massbal = psi - zA / (zA + (1-zA)*(1-x_A))  # Assume V/F = psi\n\n    return [residual_eq1, residual_massbal, residual_eq2]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Assume V and F are the vapour and liquid flow rates, respectively\n    psi, x_A, y_A = u\n\n    # Calculate mole fractions in liquid phase\n    x_B = 1 - x_A\n    \n    # Calculate activity coefficients using NRTL model\n    G_AB = np.exp(-alpha*tau_AB)\n    G_BA = np.exp(-alpha*tau_BA)\n    \n    gamma_A = x_B**2 * ( tau_BA*(G_BA/(x_A + x_B*G_BA))**2 + tau_AB*G_AB/(x_B + x_A*G_AB)**2 )\n    gamma_B = x_A**2 * ( tau_AB*(G_AB/(x_B + x_A*G_AB))**2 + tau_BA*G_BA/(x_A + x_B*G_BA)**2 )\n\n    # Calculate K-values using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    # Equilibrium relations (residuals)\n    residual_eq1 = y_A - K_A * x_A  # A component equilibrium relation\n    residual_eq2 = y_A - (K_A * x_A + K_B * x_B)  # B component equilibrium relation (not used, redundant)\n\n    # Component-A material balance\n    residual_massbal = psi - zA / (zA + (1-zA)*(1-x_A))  # Assume V/F = psi\n\n    return [residual_eq1, residual_massbal, residual_eq2]\n```"
+}

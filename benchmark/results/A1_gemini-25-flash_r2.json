@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:49:56",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives of concentrations for a CSTR.\n\n    Assumptions:\n    1.  Perfect mixing: Reactor concentrations are uniform and equal to outlet concentrations.\n    2.  Constant liquid volume V: Simplifies the mass balance equation.\n    3.  Constant volumetric flow rate F: Inlet and outlet flow rates are equal.\n    4.  Isothermal operation: Reaction rate constant k is constant.\n    5.  Constant liquid density: Volumetric flow rates can be used directly in mass balances.\n    6.  Irreversible first-order reaction: A -> B, rate = k * C_A.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s).\n    y : array_like\n        State vector, y = [C_A, C_B] in mol/m^3.\n        C_A: Concentration of species A in the reactor.\n        C_B: Concentration of species B in the reactor.\n    params : dict\n        Dictionary of parameters with the following keys and SI units:\n        F : Volumetric flow rate (m^3/s)\n        V : Reactor volume (m^3)\n        k : Reaction rate constant (1/s)\n        CAin : Inlet concentration of species A (mol/m^3)\n        CBin : Inlet concentration of species B (mol/m^3)\n\n    Returns\n    -------\n    list\n        Time derivatives of the concentrations [dC_A/dt, dC_B/dt] in mol/(m^3*s).\n    \"\"\"\n    # Extract state variables\n    C_A = y[0]\n    C_B = y[1]\n\n    # Extract parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate for species A (consumption)\n    # -r_A = k * C_A\n    reaction_rate_A = -k * C_A\n\n    # Calculate reaction rate for species B (formation)\n    # r_B = k * C_A\n    reaction_rate_B = k * C_A\n\n    # Mass balance for species A: dC_A/dt = (F/V) * (CAin - C_A) + r_A\n    dCA_dt = (F / V) * (CAin - C_A) + reaction_rate_A\n\n    # Mass balance for species B: dC_B/dt = (F/V) * (CBin - C_B) + r_B\n    dCB_dt = (F / V) * (CBin - C_B) + reaction_rate_B\n\n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives of concentrations for a CSTR.\n\n    Assumptions:\n    1.  Perfect mixing: Reactor concentrations are uniform and equal to outlet concentrations.\n    2.  Constant liquid volume V: Simplifies the mass balance equation.\n    3.  Constant volumetric flow rate F: Inlet and outlet flow rates are equal.\n    4.  Isothermal operation: Reaction rate constant k is constant.\n    5.  Constant liquid density: Volumetric flow rates can be used directly in mass balances.\n    6.  Irreversible first-order reaction: A -> B, rate = k * C_A.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s).\n    y : array_like\n        State vector, y = [C_A, C_B] in mol/m^3.\n        C_A: Concentration of species A in the reactor.\n        C_B: Concentration of species B in the reactor.\n    params : dict\n        Dictionary of parameters with the following keys and SI units:\n        F : Volumetric flow rate (m^3/s)\n        V : Reactor volume (m^3)\n        k : Reaction rate constant (1/s)\n        CAin : Inlet concentration of species A (mol/m^3)\n        CBin : Inlet concentration of species B (mol/m^3)\n\n    Returns\n    -------\n    list\n        Time derivatives of the concentrations [dC_A/dt, dC_B/dt] in mol/(m^3*s).\n    \"\"\"\n    # Extract state variables\n    C_A = y[0]\n    C_B = y[1]\n\n    # Extract parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate for species A (consumption)\n    # -r_A = k * C_A\n    reaction_rate_A = -k * C_A\n\n    # Calculate reaction rate for species B (formation)\n    # r_B = k * C_A\n    reaction_rate_B = k * C_A\n\n    # Mass balance for species A: dC_A/dt = (F/V) * (CAin - C_A) + r_A\n    dCA_dt = (F / V) * (CAin - C_A) + reaction_rate_A\n\n    # Mass balance for species B: dC_B/dt = (F/V) * (CBin - C_B) + r_B\n    dCB_dt = (F / V) * (CBin - C_B) + reaction_rate_B\n\n    return [dCA_dt, dCB_dt]\n```"
+}

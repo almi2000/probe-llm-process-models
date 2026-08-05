@@ -1,0 +1,40 @@
+{
+  "problem": "D2",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:41",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.84e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B, C_C, C_D] in mol/m^3\n    C_A, C_B, C_C, C_D = y\n\n    # Unpack parameters (SI units)\n    F    = params['F']      # volumetric feed/outlet flow rate [m^3/s]\n    V    = params['V']      # constant liquid volume [m^3]\n    k1   = params['k1']     # rate constant A -> B [1/s]\n    k2   = params['k2']     # rate constant B -> C [1/s]\n    k3   = params['k3']     # rate constant 2A -> D [m^3/(mol*s)]\n    CAin = params['CAin']   # inlet concentration of A [mol/m^3]\n    CBin = params['CBin']   # inlet concentration of B [mol/m^3]\n    CCin = params['CCin']   # inlet concentration of C [mol/m^3]\n    CDin = params['CDin']   # inlet concentration of D [mol/m^3]\n\n    # Assumptions:\n    #  - Isothermal, perfectly mixed CSTR; constant liquid density and volume V.\n    #  - Constant volume => outlet volumetric flow equals inlet flow F.\n    #  - Reaction rates (mol/m^3/s): r1 = k1*C_A, r2 = k2*C_B, r3 = k3*C_A**2.\n    #  - Stoichiometry: A consumed by r1 and by 2*r3; B produced by r1, consumed\n    #    by r2; C produced by r2; D produced by r3.\n    tau_inv = F / V\n\n    r1 = k1 * C_A\n    r2 = k2 * C_B\n    r3 = k3 * C_A**2\n\n    dCA = tau_inv * (CAin - C_A) - r1 - 2.0 * r3\n    dCB = tau_inv * (CBin - C_B) + r1 - r2\n    dCC = tau_inv * (CCin - C_C) + r2\n    dCD = tau_inv * (CDin - C_D) + r3\n\n    return [dCA, dCB, dCC, dCD]\n"
+}

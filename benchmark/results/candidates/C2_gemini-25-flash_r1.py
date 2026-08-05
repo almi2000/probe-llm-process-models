@@ -1,41 +1,37 @@
+import numpy as np
+
 def rhs(t, y, params):
     """
-    Right-hand side function for a system of two CSTRs in series with recycle.
+    Calculates the right-hand side of the differential equations for two CSTRs in series with recycle.
 
     Assumptions:
-    1.  Perfectly mixed CSTRs: Outlet concentrations are equal to the concentrations inside the reactor.
-    2.  Isothermal operation: Rate constant 'k' is constant.
-    3.  Constant liquid density: Volumetric flow rates are additive and constant throughout the system.
-    4.  Constant liquid volumes: V1 and V2 are constant.
-    5.  Irreversible first-order reaction A -> B: Rate of reaction r_A = -k * CA, r_B = k * CA.
+    1.  Perfectly mixed CSTRs: Outlet concentrations are equal to the tank concentrations.
+    2.  Isothermal operation: The reaction rate constant 'k' is constant.
+    3.  Constant liquid density: Volumetric flow rates are additive and constant throughout the reactors.
+        No volume change occurs due to the reaction.
+    4.  Irreversible first-order reaction: A -> B.
 
-    Parameters
-    ----------
-    t : float
-        Current time (s).
-    y : array_like
-        State vector [CA1, CB1, CA2, CB2] (mol/m^3).
-        CA1, CB1: Concentrations in Reactor 1.
-        CA2, CB2: Concentrations in Reactor 2.
-    params : dict
-        Dictionary of parameters with keys:
-        F0 : Fresh feed volumetric flow rate (m^3/s)
-        R : Recycle volumetric flow rate (m^3/s)
-        V1 : Volume of Reactor 1 (m^3)
-        V2 : Volume of Reactor 2 (m^3)
-        k : Reaction rate constant (1/s)
-        CA0 : Inlet concentration of A in fresh feed (mol/m^3)
-        CB0 : Inlet concentration of B in fresh feed (mol/m^3)
+    Args:
+        t (float): Current time (s).
+        y (list or np.array): State vector [CA1, CB1, CA2, CB2] (mol/m^3).
+                              CA1, CB1: Concentrations in Reactor 1.
+                              CA2, CB2: Concentrations in Reactor 2.
+        params (dict): Dictionary of parameters with the following keys:
+                       F0 (float): Volumetric flow rate of fresh feed (m^3/s).
+                       R (float): Volumetric flow rate of recycle stream (m^3/s).
+                       V1 (float): Volume of CSTR 1 (m^3).
+                       V2 (float): Volume of CSTR 2 (m^3).
+                       k (float): Reaction rate constant (1/s).
+                       CA0 (float): Inlet concentration of A in fresh feed (mol/m^3).
+                       CB0 (float): Inlet concentration of B in fresh feed (mol/m^3).
 
-    Returns
-    -------
-    dydt : list
-        List of derivatives [dCA1/dt, dCB1/dt, dCA2/dt, dCB2/dt] (mol/(m^3*s)).
+    Returns:
+        list: Derivatives [dCA1/dt, dCB1/dt, dCA2/dt, dCB2/dt] (mol/(m^3*s)).
     """
-    # Extract state variables
+    # Unpack state variables
     CA1, CB1, CA2, CB2 = y
 
-    # Extract parameters
+    # Unpack parameters
     F0 = params['F0']
     R = params['R']
     V1 = params['V1']
@@ -44,29 +40,31 @@ def rhs(t, y, params):
     CA0 = params['CA0']
     CB0 = params['CB0']
 
-    # Calculate total flow rate into Reactor 1 (and subsequently Reactor 2)
-    F_total = F0 + R
+    # Calculate the total volumetric flow rate through the reactors
+    # (Fresh feed + Recycle stream)
+    F_reactor = F0 + R
 
-    # Calculate concentrations in the mixed stream entering Reactor 1
-    # This stream is a mixture of fresh feed (F0, CA0, CB0) and recycle (R, CA2, CB2)
-    CA_mix = (F0 * CA0 + R * CA2) / F_total
-    CB_mix = (F0 * CB0 + R * CB2) / F_total
+    # Calculate concentrations entering Reactor 1 after mixing the fresh feed and recycle stream.
+    # This is a mole balance at the mixing point.
+    CA_mix = (F0 * CA0 + R * CA2) / F_reactor
+    CB_mix = (F0 * CB0 + R * CB2) / F_reactor
 
-    # Reaction rates
-    # For A: r_A = -k * CA
-    # For B: r_B = k * CA
+    # Reaction rates for species A and B in Reactor 1
+    # For A -> B, rate of disappearance of A = -k*CA, rate of formation of B = k*CA
+    rA1 = -k * CA1
+    rB1 = k * CA1
 
-    # Differential equations for Reactor 1
-    # d(V1*CA1)/dt = F_total * CA_mix - F_total * CA1 + r_A * V1
-    dCA1dt = (F_total / V1) * (CA_mix - CA1) - k * CA1
-    # d(V1*CB1)/dt = F_total * CB_mix - F_total * CB1 + r_B * V1
-    dCB1dt = (F_total / V1) * (CB_mix - CB1) + k * CA1
+    # Mole balances for Reactor 1 (dC/dt = (F_in*C_in - F_out*C_out + V*r) / V)
+    dCA1_dt = (F_reactor * CA_mix - F_reactor * CA1 + V1 * rA1) / V1
+    dCB1_dt = (F_reactor * CB_mix - F_reactor * CB1 + V1 * rB1) / V1
 
-    # Differential equations for Reactor 2
-    # Inlet concentrations for Reactor 2 are the outlet concentrations from Reactor 1
-    # d(V2*CA2)/dt = F_total * CA1 - F_total * CA2 + r_A * V2
-    dCA2dt = (F_total / V2) * (CA1 - CA2) - k * CA2
-    # d(V2*CB2)/dt = F_total * CB1 - F_total * CB2 + r_B * V2
-    dCB2dt = (F_total / V2) * (CB1 - CB2) + k * CA2
+    # Reaction rates for species A and B in Reactor 2
+    rA2 = -k * CA2
+    rB2 = k * CA2
 
-    return [dCA1dt, dCB1dt, dCA2dt, dCB2dt]
+    # Mole balances for Reactor 2
+    # The inlet concentrations to Reactor 2 are the outlet concentrations from Reactor 1
+    dCA2_dt = (F_reactor * CA1 - F_reactor * CA2 + V2 * rA2) / V2
+    dCB2_dt = (F_reactor * CB1 - F_reactor * CB2 + V2 * rB2) / V2
+
+    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]

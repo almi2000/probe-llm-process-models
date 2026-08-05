@@ -1,0 +1,40 @@
+{
+  "problem": "C2",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T13:05:43",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 7.14e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 1.40e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the differential equations for two CSTRs in series\n    with recycle and a first-order reaction A -> B.\n\n    Assumptions:\n    1.  Constant liquid density, so volumetric flow rates are additive and constant\n        throughout the system (no volume change on mixing or reaction).\n    2.  Perfect mixing in both CSTRs, meaning outlet concentrations are uniform\n        and equal to the reactor's bulk concentration.\n    3.  Isothermal operation, so the rate constant 'k' is constant.\n    4.  Irreversible first-order reaction A -> B.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s).\n    y : array_like\n        State vector [CA1, CB1, CA2, CB2] (mol/m^3).\n        CA1, CB1: Concentrations in Reactor 1.\n        CA2, CB2: Concentrations in Reactor 2.\n    params : dict\n        Dictionary of parameters with the following keys:\n        F0 : float, volumetric flow rate of fresh feed (m^3/s)\n        R  : float, volumetric flow rate of recycle stream (m^3/s)\n        V1 : float, volume of Reactor 1 (m^3)\n        V2 : float, volume of Reactor 2 (m^3)\n        k  : float, first-order reaction rate constant (1/s)\n        CA0: float, inlet concentration of A in fresh feed (mol/m^3)\n        CB0: float, inlet concentration of B in fresh feed (mol/m^3)\n\n    Returns\n    -------\n    dydt : list\n        List of derivatives [dCA1/dt, dCB1/dt, dCA2/dt, dCB2/dt].\n    \"\"\"\n    # Unpack state variables\n    CA1, CB1, CA2, CB2 = y\n\n    # Unpack parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Calculate total flow rate into Reactor 1 (and subsequently Reactor 2)\n    F_total = F0 + R\n\n    # Calculate inlet concentrations to Reactor 1 (after mixing fresh feed and recycle)\n    # This is a weighted average based on flow rates\n    CA_in1 = (F0 * CA0 + R * CA2) / F_total\n    CB_in1 = (F0 * CB0 + R * CB2) / F_total\n\n    # Reaction rates\n    # Rate of consumption of A = k * CA\n    # Rate of formation of B = k * CA\n    rA1 = -k * CA1  # Rate of change of A due to reaction in R1\n    rB1 = k * CA1   # Rate of change of B due to reaction in R1\n    rA2 = -k * CA2  # Rate of change of A due to reaction in R2\n    rB2 = k * CA2   # Rate of change of B due to reaction in R2\n\n    # Differential equations for CSTR 1\n    # d(V*CA1)/dt = F_in * CA_in - F_out * CA1 + V * rA1\n    dCA1_dt = (F_total * CA_in1 - F_total * CA1 + V1 * rA1) / V1\n    dCB1_dt = (F_total * CB_in1 - F_total * CB1 + V1 * rB1) / V1\n\n    # Differential equations for CSTR 2\n    # Inlet concentrations to R2 are outlet concentrations from R1\n    # d(V*CA2)/dt = F_in * CA1 - F_out * CA2 + V * rA2\n    dCA2_dt = (F_total * CA1 - F_total * CA2 + V2 * rA2) / V2\n    dCB2_dt = (F_total * CB1 - F_total * CB2 + V2 * rB2) / V2\n\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the differential equations for two CSTRs in series\n    with recycle and a first-order reaction A -> B.\n\n    Assumptions:\n    1.  Constant liquid density, so volumetric flow rates are additive and constant\n        throughout the system (no volume change on mixing or reaction).\n    2.  Perfect mixing in both CSTRs, meaning outlet concentrations are uniform\n        and equal to the reactor's bulk concentration.\n    3.  Isothermal operation, so the rate constant 'k' is constant.\n    4.  Irreversible first-order reaction A -> B.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s).\n    y : array_like\n        State vector [CA1, CB1, CA2, CB2] (mol/m^3).\n        CA1, CB1: Concentrations in Reactor 1.\n        CA2, CB2: Concentrations in Reactor 2.\n    params : dict\n        Dictionary of parameters with the following keys:\n        F0 : float, volumetric flow rate of fresh feed (m^3/s)\n        R  : float, volumetric flow rate of recycle stream (m^3/s)\n        V1 : float, volume of Reactor 1 (m^3)\n        V2 : float, volume of Reactor 2 (m^3)\n        k  : float, first-order reaction rate constant (1/s)\n        CA0: float, inlet concentration of A in fresh feed (mol/m^3)\n        CB0: float, inlet concentration of B in fresh feed (mol/m^3)\n\n    Returns\n    -------\n    dydt : list\n        List of derivatives [dCA1/dt, dCB1/dt, dCA2/dt, dCB2/dt].\n    \"\"\"\n    # Unpack state variables\n    CA1, CB1, CA2, CB2 = y\n\n    # Unpack parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Calculate total flow rate into Reactor 1 (and subsequently Reactor 2)\n    F_total = F0 + R\n\n    # Calculate inlet concentrations to Reactor 1 (after mixing fresh feed and recycle)\n    # This is a weighted average based on flow rates\n    CA_in1 = (F0 * CA0 + R * CA2) / F_total\n    CB_in1 = (F0 * CB0 + R * CB2) / F_total\n\n    # Reaction rates\n    # Rate of consumption of A = k * CA\n    # Rate of formation of B = k * CA\n    rA1 = -k * CA1  # Rate of change of A due to reaction in R1\n    rB1 = k * CA1   # Rate of change of B due to reaction in R1\n    rA2 = -k * CA2  # Rate of change of A due to reaction in R2\n    rB2 = k * CA2   # Rate of change of B due to reaction in R2\n\n    # Differential equations for CSTR 1\n    # d(V*CA1)/dt = F_in * CA_in - F_out * CA1 + V * rA1\n    dCA1_dt = (F_total * CA_in1 - F_total * CA1 + V1 * rA1) / V1\n    dCB1_dt = (F_total * CB_in1 - F_total * CB1 + V1 * rB1) / V1\n\n    # Differential equations for CSTR 2\n    # Inlet concentrations to R2 are outlet concentrations from R1\n    # d(V*CA2)/dt = F_in * CA1 - F_out * CA2 + V * rA2\n    dCA2_dt = (F_total * CA1 - F_total * CA2 + V2 * rA2) / V2\n    dCB2_dt = (F_total * CB1 - F_total * CB2 + V2 * rB2) / V2\n\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n```"
+}

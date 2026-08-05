@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:30",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack state (mol/m^3): A and B concentrations in the well-mixed reactor\n    C_A, C_B = y\n\n    # Parameters (SI units)\n    F = params['F']        # volumetric flow rate [m^3/s]\n    V = params['V']        # constant liquid volume [m^3]\n    k = params['k']        # first-order rate constant [1/s]\n    CAin = params['CAin']  # inlet concentration of A [mol/m^3]\n    CBin = params['CBin']  # inlet concentration of B [mol/m^3]\n\n    # Assumptions:\n    # - Constant liquid volume V (inlet flow = outlet flow = F), constant density.\n    # - Perfectly mixed => outlet concentrations equal reactor concentrations.\n    # - Isothermal => k constant. Reaction A -> B is irreversible, first order in A.\n    # - Reaction rate r = k * C_A [mol/(m^3 s)]; A consumed, B produced 1:1.\n    # - tau = V / F is the mean residence time.\n\n    r = k * C_A  # reaction rate of A consumption\n\n    dCA_dt = F / V * (CAin - C_A) - r\n    dCB_dt = F / V * (CBin - C_B) + r\n\n    return [dCA_dt, dCB_dt]\n"
+}

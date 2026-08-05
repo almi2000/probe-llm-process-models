@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:32",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.80e-16)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State: y = [C_A, C_B, T]\n    CA, CB, T = y\n\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assumptions:\n    # - Perfectly mixed CSTR, constant volume V, constant volumetric flow F in/out.\n    # - Constant liquid density rho and heat capacity Cp (no dependence on\n    #   composition or temperature); rho and Cp apply to both feed and reactor content.\n    # - Single irreversible first-order reaction A -> B, rate r = k(T) * C_A,\n    #   with Arrhenius rate constant k(T) = k0 * exp(-Ea/(R*T)).\n    # - Reaction enthalpy dHr is defined per mole of A reacted (negative for\n    #   exothermic reaction); heat release rate = -dHr * r * V.\n    # - Jacket heat removal modeled as UA * (T - Tc) (positive when reactor\n    #   is hotter than coolant), i.e. Q_removed = UA * (T - Tc).\n    # - No volume change on reaction/mixing; no phase change; no heat of\n    #   mixing; negligible heat losses other than through the jacket.\n    # - T assumed strictly positive (Arrhenius term well-defined).\n\n    k = k0 * math.exp(-Ea / (R * T))\n    r = k * CA  # mol/(m^3 s), rate of consumption of A\n\n    dCA_dt = (F / V) * (CAin - CA) - r\n    dCB_dt = (F / V) * (CBin - CB) + r\n    dT_dt = (F / V) * (Tin - T) + (-dHr * r) / (rho * Cp) - (UA * (T - Tc)) / (V * rho * Cp)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n"
+}

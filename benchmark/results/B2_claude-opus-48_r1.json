@@ -1,9 +1,12 @@
 {
   "problem": "B2",
   "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
   "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
   "run": 1,
-  "timestamp": "2026-07-30T22:25:41",
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:33",
   "score": 5,
   "levels": [
     {
@@ -19,7 +22,7 @@
     {
       "name": "L3 structure",
       "status": "pass",
-      "detail": "field matches (max rel dev 7.87e-15)"
+      "detail": "field matches (max rel dev 0.00e+00)"
     },
     {
       "name": "L4 physics",
@@ -29,9 +32,9 @@
     {
       "name": "L5 numerics",
       "status": "pass",
-      "detail": "nRMSE 6.60e-14 <= 0.02"
+      "detail": "nRMSE 0.00e+00 <= 0.02"
     }
   ],
   "error_classes": [],
-  "code": "def rhs(t, y, params):\n    # State: y = [C_A, C_B, V]  (mol/m^3, mol/m^3, m^3)\n    C_A, C_B, V = y\n\n    Fin  = params['Fin']    # inlet volumetric flow rate [m^3/s]\n    k    = params['k']      # first-order rate constant [1/s]\n    CAin = params['CAin']   # inlet concentration of A [mol/m^3]\n    CBin = params['CBin']   # inlet concentration of B [mol/m^3]\n\n    # Assumptions:\n    # - Perfectly mixed, isothermal -> uniform C_A, C_B; k constant.\n    # - Constant liquid density and no outflow -> dV/dt = Fin (volumes additive).\n    # - Irreversible first-order reaction A -> B: r = k*C_A, consuming A and producing B 1:1.\n    # - V > 0 for t >= 0 (initial charge present).\n\n    dVdt = Fin\n\n    # Component mole balances d(C*V)/dt, expanded with dV/dt = Fin:\n    dC_A = Fin * (CAin - C_A) / V - k * C_A\n    dC_B = Fin * (CBin - C_B) / V + k * C_A\n\n    return [dC_A, dC_B, dVdt]\n"
+  "code": "def rhs(t, y, params):\n    # State: y = [C_A, C_B, V] with C in mol/m^3, V in m^3\n    C_A, C_B, V = y\n    Fin  = params['Fin']    # inlet volumetric flow rate [m^3/s]\n    k    = params['k']      # first-order rate constant [1/s]\n    CAin = params['CAin']   # inlet concentration of A [mol/m^3]\n    CBin = params['CBin']   # inlet concentration of B [mol/m^3]\n\n    # Assumptions:\n    # - Perfectly mixed, isothermal, constant liquid density.\n    # - No outflow -> volume grows: dV/dt = Fin (density constant, so\n    #   volumetric flows add directly; no volume change on mixing/reaction).\n    # - Irreversible first-order reaction A -> B, rate r = k*C_A [mol/(m^3 s)].\n    # - Species balance on a variable-volume (semi-batch) reactor:\n    #     d(V*C_i)/dt = Fin*Ci_in + V*(generation of i)\n    #   Expanding d(V*C_i)/dt = V*dCi/dt + C_i*dV/dt and using dV/dt = Fin:\n    #     dCi/dt = (Fin/V)*(Ci_in - C_i) + (generation of i)\n\n    dV_dt  = Fin\n    r      = k * C_A  # reaction rate [mol/(m^3 s)]\n\n    dCA_dt = (Fin / V) * (CAin - C_A) - r      # A consumed by reaction\n    dCB_dt = (Fin / V) * (CBin - C_B) + r      # B produced by reaction\n\n    return [dCA_dt, dCB_dt, dV_dt]\n"
 }

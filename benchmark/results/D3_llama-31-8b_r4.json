@@ -1,0 +1,43 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:56:40",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "unsolvable (base): The iteration is not making good progress, as measured by the \n improvement from the last ten iterations."
+    },
+    {
+      "name": "L4 physics",
+      "status": "skip",
+      "detail": "no solution"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "no solution"
+    }
+  ],
+  "error_classes": [
+    "numeric",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Assume psi, xA and yA are the vapour fraction, liquid mole fraction of A,\n    # and vapour mole fraction of A respectively\n    psi, x_A, y_A = u\n    \n    # Calculate liquid mole fraction of B (xB) and vapour mole fraction of B (yB)\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n\n    # Calculate K-values for each component using modified Raoult's law\n    G_AB = np.exp(-alpha*tau_AB)\n    G_BA = np.exp(-alpha*tau_BA)\n\n    K_A = (G_BA/(x_A + x_B*G_BA))**2 * tau_BA / Psat_A/P + G_AB/(x_B + x_A*G_AB)**2 * tau_AB\n    K_B = (G_AB/(x_B + x_A*G_AB))**2 * tau_AB / Psat_B/P + G_BA/(x_A + x_B*G_BA)**2 * tau_BA\n\n    # Calculate activity coefficients for each component using the NRTL model\n    ln_gamma_A = x_B**2 * (tau_BA*K_B**2 + tau_AB*K_A**2)\n    ln_gamma_B = x_A**2 * (tau_AB*K_A**2 + tau_BA*K_B**2)\n\n    # Calculate gamma values for each component from their activity coefficients\n    gamma_A = np.exp(ln_gamma_A)\n    gamma_B = np.exp(ln_gamma_B)\n\n    # Calculate K-values for each component using modified Raoult's law\n    K_A_calc = gamma_A * Psat_A / P\n    K_B_calc = gamma_B * Psat_B / P\n\n    # Calculate residuals (each residual should be zero at the solution)\n    residual_1 = y_A - psi*K_A_calc/(psi*K_A_calc + (1-psi)*K_B_calc)  # Component A material balance\n    residual_2 = x_A - zA/(zA/K_A + (1-zA)/K_B)  # Component A material balance in the liquid phase\n    residual_3 = K_A - K_A_calc  # Equilibrium relation for component A\n\n    return [residual_1, residual_2, residual_3]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Assume psi, xA and yA are the vapour fraction, liquid mole fraction of A,\n    # and vapour mole fraction of A respectively\n    psi, x_A, y_A = u\n    \n    # Calculate liquid mole fraction of B (xB) and vapour mole fraction of B (yB)\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n\n    # Calculate K-values for each component using modified Raoult's law\n    G_AB = np.exp(-alpha*tau_AB)\n    G_BA = np.exp(-alpha*tau_BA)\n\n    K_A = (G_BA/(x_A + x_B*G_BA))**2 * tau_BA / Psat_A/P + G_AB/(x_B + x_A*G_AB)**2 * tau_AB\n    K_B = (G_AB/(x_B + x_A*G_AB))**2 * tau_AB / Psat_B/P + G_BA/(x_A + x_B*G_BA)**2 * tau_BA\n\n    # Calculate activity coefficients for each component using the NRTL model\n    ln_gamma_A = x_B**2 * (tau_BA*K_B**2 + tau_AB*K_A**2)\n    ln_gamma_B = x_A**2 * (tau_AB*K_A**2 + tau_BA*K_B**2)\n\n    # Calculate gamma values for each component from their activity coefficients\n    gamma_A = np.exp(ln_gamma_A)\n    gamma_B = np.exp(ln_gamma_B)\n\n    # Calculate K-values for each component using modified Raoult's law\n    K_A_calc = gamma_A * Psat_A / P\n    K_B_calc = gamma_B * Psat_B / P\n\n    # Calculate residuals (each residual should be zero at the solution)\n    residual_1 = y_A - psi*K_A_calc/(psi*K_A_calc + (1-psi)*K_B_calc)  # Component A material balance\n    residual_2 = x_A - zA/(zA/K_A + (1-zA)/K_B)  # Component A material balance in the liquid phase\n    residual_3 = K_A - K_A_calc  # Equilibrium relation for component A\n\n    return [residual_1, residual_2, residual_3]\n```"
+}

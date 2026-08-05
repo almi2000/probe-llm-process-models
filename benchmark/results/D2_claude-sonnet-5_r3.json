@@ -1,0 +1,40 @@
+{
+  "problem": "D2",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:41",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.84e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State: y = [C_A, C_B, C_C, C_D] (mol/m^3)\n    # Assumptions:\n    # - Constant liquid volume V and constant density -> volumetric outflow = F (no net volume change).\n    # - Perfect mixing: outlet concentrations equal reactor (state) concentrations.\n    # - Single inlet stream with flow rate F carrying CAin, CBin, CCin, CDin.\n    # - Reaction rates (mol/(m^3 s)): r1 = k1*C_A (A->B), r2 = k2*C_B (B->C),\n    #   r3 = k3*C_A**2 (2A->D, consuming A at rate 2*r3, producing D at rate r3).\n    # - Reactions occur homogeneously in the liquid phase; k1, k2 have units 1/s,\n    #   k3 has units m^3/(mol*s).\n\n    C_A, C_B, C_C, C_D = y\n\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n\n    r1 = k1 * C_A\n    r2 = k2 * C_B\n    r3 = k3 * C_A**2\n\n    dCA_dt = (F / V) * (CAin - C_A) - r1 - 2.0 * r3\n    dCB_dt = (F / V) * (CBin - C_B) + r1 - r2\n    dCC_dt = (F / V) * (CCin - C_C) + r2\n    dCD_dt = (F / V) * (CDin - C_D) + r3\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n"
+}

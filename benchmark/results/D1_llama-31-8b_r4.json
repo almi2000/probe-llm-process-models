@@ -1,0 +1,45 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:55:36",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.13e+02 (e.g. at (0.727, [58.86407327450223, 106.13128025350998, 53.692132897009465, 17.152719055907724, 103.75760569637154, 69.79067167477125, 23.491601022161536, 30.440564055329276, 71.32213374008842, 35.49810128401778, 21.34779473918128, 36.09928210030314, 10.704709829606806, 80.0759329562087, 85.8982716839738, 30.598402004981065, 97.3615949439756, 109.56911540499213, 109.29263735447267, 79.73801943007254, 53.50358447162546, 6.78422472028041, 117.4940584733758, 96.5357961800504, 29.87437377659065, 95.99774821359065, 6.923858484709591, 118.30097255509688, 14.757958655005691, 12.388657067034643, 100.42207640173073, 8.309042611831554, 38.47361054237942, 26.463055980081847, 29.31310658033139, 44.49946292783875, 71.856433743761, 63.02427140892741, 118.00689386408934, 107.73151351059457], {'u': 0.231312989126435, 'L': 1.454429449593718, 'k': 0.39280304179912234, 'CAin': 66.06142675876636, 'CBin': 12.399657908211882}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A+B = inlet total at every node @SS=FAIL; non-negativity (all C>=0)=FAIL; limit k=0: outlet -> inlet=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 2.97e+02 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    u = params['u']  # m/s\n    L = params['L']  # m\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    N = len(y) // 2  # number of nodes\n\n    dz = L / N  # m, cell spacing\n    C_A = y[:N]  # mol/m^3, A concentrations at nodes\n    C_B = y[N:]  # mol/m^3, B concentrations at nodes\n\n    dCdt_A = np.zeros(N)  # time derivatives of A concentrations\n    dCdt_B = np.zeros(N)  # time derivatives of B concentrations\n\n    for i in range(1, N):  # skip node 0 (inlet)\n        dCdt_A[i] = -u * (C_A[i] - C_A[i-1]) / dz - k * C_A[i]\n        dCdt_B[i] = -u * (C_B[i] - C_B[i-1]) / dz + k * C_A[i]\n\n    # apply inlet boundary conditions for time derivatives at node 0\n    dCdt_A[0] = -k * CAin\n    dCdt_B[0] = k * CAin\n\n    return np.concatenate((dCdt_A, dCdt_B))",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    u = params['u']  # m/s\n    L = params['L']  # m\n    k = params['k']  # s^-1\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    N = len(y) // 2  # number of nodes\n\n    dz = L / N  # m, cell spacing\n    C_A = y[:N]  # mol/m^3, A concentrations at nodes\n    C_B = y[N:]  # mol/m^3, B concentrations at nodes\n\n    dCdt_A = np.zeros(N)  # time derivatives of A concentrations\n    dCdt_B = np.zeros(N)  # time derivatives of B concentrations\n\n    for i in range(1, N):  # skip node 0 (inlet)\n        dCdt_A[i] = -u * (C_A[i] - C_A[i-1]) / dz - k * C_A[i]\n        dCdt_B[i] = -u * (C_B[i] - C_B[i-1]) / dz + k * C_A[i]\n\n    # apply inlet boundary conditions for time derivatives at node 0\n    dCdt_A[0] = -k * CAin\n    dCdt_B[0] = k * CAin\n\n    return np.concatenate((dCdt_A, dCdt_B))\n```"
+}

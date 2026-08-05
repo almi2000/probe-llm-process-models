@@ -1,0 +1,43 @@
+{
+  "problem": "D3",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:50:50",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 1.14e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=FAIL; NRTL equilibrium y=K(x)*x (both)=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 1.14e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Assumption: x_B and y_B are derived from x_A and y_A\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Calculate G_AB and G_BA\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n    \n    # Calculate ln(gamma_A) and ln(gamma_B)\n    ln_gamma_A = x_B**2 * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2 + \n                          tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    ln_gamma_B = x_A**2 * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2 + \n                          tau_BA * G_BA / (x_A + x_B * G_BA)**2)\n    \n    # Calculate K-values\n    K_A = np.exp(ln_gamma_A) * Psat_A / P\n    K_B = np.exp(ln_gamma_B) * Psat_B / P\n    \n    # Equilibrium relations\n    residual1 = y_A - psi * x_A  # Vapour-liquid equilibrium for component A\n    residual2 = y_B - psi * x_B  # Vapour-liquid equilibrium for component B\n    \n    # Material balance (component A)\n    residual3 = zA - (x_A + psi * y_A)  # Material balance for component A\n    \n    return [residual1, residual2, residual3]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Assumption: x_B and y_B are derived from x_A and y_A\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Calculate G_AB and G_BA\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n    \n    # Calculate ln(gamma_A) and ln(gamma_B)\n    ln_gamma_A = x_B**2 * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2 + \n                          tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    ln_gamma_B = x_A**2 * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2 + \n                          tau_BA * G_BA / (x_A + x_B * G_BA)**2)\n    \n    # Calculate K-values\n    K_A = np.exp(ln_gamma_A) * Psat_A / P\n    K_B = np.exp(ln_gamma_B) * Psat_B / P\n    \n    # Equilibrium relations\n    residual1 = y_A - psi * x_A  # Vapour-liquid equilibrium for component A\n    residual2 = y_B - psi * x_B  # Vapour-liquid equilibrium for component B\n    \n    # Material balance (component A)\n    residual3 = zA - (x_A + psi * y_A)  # Material balance for component A\n    \n    return [residual1, residual2, residual3]\n```\n\n**Assumptions:**\n1. The feed is a binary mixture of components A and B.\n2. The system operates at constant temperature and pressure.\n3. The equilibrium relations are based on the modified Raoult's law using the NRTL model for activity coefficients.\n4. The vapour fraction `psi` is defined as the ratio of vapor moles to total feed moles.\n5. The mole fractions `x_A`, `y_A`, `x_B`, and `y_B` are related by `x_B = 1 - x_A` and `y_B = 1 - y_A`."
+}

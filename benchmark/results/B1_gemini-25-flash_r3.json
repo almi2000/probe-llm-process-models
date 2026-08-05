@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:51:27",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.80e-16)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # State variables\n    C_A = y[0]\n    C_B = y[1]\n    T = y[2]\n\n    # Parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assumptions:\n    # 1. Constant liquid volume V.\n    # 2. Perfectly mixed CSTR (outlet concentrations and temperature are the same as inside the reactor).\n    # 3. Constant liquid density rho and heat capacity Cp.\n    # 4. Irreversible first-order reaction A -> B.\n    # 5. Exothermic reaction with constant reaction enthalpy dHr (negative for exothermic).\n\n    # Calculate reaction rate constant using Arrhenius equation\n    k_T = k0 * np.exp(-Ea / (R * T))\n\n    # Calculate reaction rate (consumption of A, production of B)\n    # The rate is based on the concentration of A. Ensure C_A is non-negative for physical realism.\n    rate_A = k_T * max(0, C_A) \n\n    # Mass balance for species A\n    # dCA/dt = (In - Out)/V - Consumption_Rate\n    dCA_dt = (F / V) * (CAin - C_A) - rate_A\n\n    # Mass balance for species B\n    # dCB/dt = (In - Out)/V + Production_Rate\n    # Stoichiometry A -> B implies 1 mole of B produced for 1 mole of A consumed.\n    dCB_dt = (F / V) * (CBin - C_B) + rate_A\n\n    # Energy balance\n    # dT/dt = (In - Out)/V + (Heat_Generation_from_Reaction - Heat_Removal_to_Jacket) / (V * rho * Cp)\n    # Heat generation: V * (-dHr) * rate_A. Note: dHr is negative for exothermic, so -dHr is positive.\n    # Heat removal: UA * (T - Tc)\n    dT_dt = (F / V) * (Tin - T) + ((-dHr) * rate_A) / (rho * Cp) - (UA * (T - Tc)) / (V * rho * Cp)\n\n    return [dCA_dt, dCB_dt, dT_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # State variables\n    C_A = y[0]\n    C_B = y[1]\n    T = y[2]\n\n    # Parameters\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assumptions:\n    # 1. Constant liquid volume V.\n    # 2. Perfectly mixed CSTR (outlet concentrations and temperature are the same as inside the reactor).\n    # 3. Constant liquid density rho and heat capacity Cp.\n    # 4. Irreversible first-order reaction A -> B.\n    # 5. Exothermic reaction with constant reaction enthalpy dHr (negative for exothermic).\n\n    # Calculate reaction rate constant using Arrhenius equation\n    k_T = k0 * np.exp(-Ea / (R * T))\n\n    # Calculate reaction rate (consumption of A, production of B)\n    # The rate is based on the concentration of A. Ensure C_A is non-negative for physical realism.\n    rate_A = k_T * max(0, C_A) \n\n    # Mass balance for species A\n    # dCA/dt = (In - Out)/V - Consumption_Rate\n    dCA_dt = (F / V) * (CAin - C_A) - rate_A\n\n    # Mass balance for species B\n    # dCB/dt = (In - Out)/V + Production_Rate\n    # Stoichiometry A -> B implies 1 mole of B produced for 1 mole of A consumed.\n    dCB_dt = (F / V) * (CBin - C_B) + rate_A\n\n    # Energy balance\n    # dT/dt = (In - Out)/V + (Heat_Generation_from_Reaction - Heat_Removal_to_Jacket) / (V * rho * Cp)\n    # Heat generation: V * (-dHr) * rate_A. Note: dHr is negative for exothermic, so -dHr is positive.\n    # Heat removal: UA * (T - Tc)\n    dT_dt = (F / V) * (Tin - T) + ((-dHr) * rate_A) / (rho * Cp) - (UA * (T - Tc)) / (V * rho * Cp)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n```"
+}

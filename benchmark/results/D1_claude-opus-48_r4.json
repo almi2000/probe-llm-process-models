@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:37",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.02e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # - Constant, uniform interstitial velocity u > 0 in +z, so first-order\n    #   upwind (backward difference) is the correct/stable choice.\n    # - Cell-centered nodes 0..N-1; the inlet acts as the upwind neighbour of\n    #   node 0 (Dirichlet ghost): C_A[-1] = CAin, C_B[-1] = CBin (constant in t).\n    # - N is fixed at 20 as specified by the discretization; dz = L/N.\n    # - Isothermal, constant k; reaction A -> B with rate k*C_A (first order).\n    # - State ordering: y = [C_A[0..N-1], C_B[0..N-1]].\n    import numpy as np\n\n    N = 20\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    dz = L / N\n\n    CA = y[:N]\n    CB = y[N:]\n\n    # Upwind (backward) neighbour arrays: node 0 uses the inlet ghost value.\n    CA_up = np.empty(N)\n    CB_up = np.empty(N)\n    CA_up[0] = CAin\n    CA_up[1:] = CA[:-1]\n    CB_up[0] = CBin\n    CB_up[1:] = CB[:-1]\n\n    # Backward-difference convective derivative: (C_i - C_{i-1}) / dz\n    dCA_dz = (CA - CA_up) / dz\n    dCB_dz = (CB - CB_up) / dz\n\n    dCA_dt = -u * dCA_dz - k * CA\n    dCB_dt = -u * dCB_dz + k * CA\n\n    return np.concatenate((dCA_dt, dCB_dt))\n"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:36",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State layout: y = [C_A[0..N-1], C_B[0..N-1]], all in mol/m^3.\n    # First-order upwind (backward) FD for convection, with u>0 so the\n    # upwind neighbour is the node upstream (lower index); node 0 uses the\n    # inlet Dirichlet value as its upwind ghost neighbour.\n    # Assumptions:\n    #   - N is fixed at 20 cell-centered nodes (dz = L/N).\n    #   - u >= 0 (flow strictly in +z), so backward differencing is stable/correct.\n    #   - Isothermal, constant u, k; irreversible first-order A -> B.\n    #   - Inlet concentrations CAin, CBin are constant in time (Dirichlet ghost).\n    N = 20\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    dz = L / N\n\n    # Unpack state\n    C_A = y[0:N]\n    C_B = y[N:2*N]\n\n    # Allocate derivatives\n    dCA = [0.0] * N\n    dCB = [0.0] * N\n\n    for i in range(N):\n        # Upwind neighbour: inlet ghost value for node 0, else previous node.\n        CA_up = CAin if i == 0 else C_A[i - 1]\n        CB_up = CBin if i == 0 else C_B[i - 1]\n\n        conv_A = u * (C_A[i] - CA_up) / dz   # u * dC_A/dz (backward diff)\n        conv_B = u * (C_B[i] - CB_up) / dz   # u * dC_B/dz (backward diff)\n\n        reac = k * C_A[i]\n\n        dCA[i] = -conv_A - reac\n        dCB[i] = -conv_B + reac\n\n    return dCA + dCB\n"
+}

@@ -1,0 +1,45 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:55:30",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.72e+01 (e.g. at (0.418, [112.99002434449874, 67.7182539653545, 13.570977416421982, 50.96584384346785, 10.164542246421018, 74.95733404714649, 48.696143067549556, 78.01501611610729, 10.91373431094997, 99.50930733517052, 36.61729283422095, 108.36344279091432, 108.24649830095346, 67.73952374791567, 111.70752777105044, 114.91740361219595, 2.8756770558426137, 113.8170515594646, 77.9895590220706, 69.82146869424878, 90.64723106115726, 101.13882850510048, 38.82008303924154, 79.776444611151, 40.04458195623599, 64.32772962397338, 15.404010308312333, 45.33570799716723, 52.069697198703054, 59.37275475728961, 10.627015211386945, 100.96000812616613, 108.7437555867315, 44.378223853825624, 8.168682700984483, 66.86454298391226, 67.30210277560857, 47.42086181755957, 0.06600198506806265, 64.96035599092971], {'u': 0.09739115506880731, 'L': 1.248529958373288, 'k': 0.18923024196250693, 'CAin': 93.56787009752786, 'CBin': 19.073673665036335}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A+B = inlet total at every node @SS=FAIL; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.77e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # assume N=20 equal nodes in space with spacing dz=L/N\n    N = 20\n    \n    u, L, k, CAin, CBin = params.values()\n    \n    # calculate cell spacings\n    dz = L / (N - 1)\n    \n    # unpack state vector y into C_A and C_B arrays\n    C_A = np.array(y[:N])  # mol/m^3 at nodes 0..N-1\n    C_B = np.array(y[N:])  # mol/m^3 at nodes 0..N-1\n    \n    # create arrays for convective terms (using FIRST-ORDER UPWIND)\n    dC_A_dz = np.zeros(N)  # convective term at each node i\n    dC_B_dz = np.zeros(N)  # convective term at each node i\n    \n    # calculate convective terms at interior nodes (1..N-2)\n    dC_A_dz[1:-1] = (C_A[1:-1] - C_A[:-2]) / dz\n    dC_B_dz[1:-1] = (C_B[1:-1] - C_B[:-2]) / dz\n    \n    # handle convective term at node 0 using inlet values as upwind neighbours\n    dC_A_dz[0] = (C_A[0] - CAin) / dz\n    dC_B_dz[0] = (C_B[0] - CBin) / dz\n    \n    # calculate time derivatives of C_A and C_B at each node i\n    dC_A_dt = -u * dC_A_dz - k * C_A  # mol/m^3/s at nodes 0..N-1\n    dC_B_dt = -u * dC_B_dz + k * C_A  # mol/m^3/s at nodes 0..N-1\n    \n    # combine time derivatives into a single array\n    dydt = np.concatenate((dC_A_dt, dC_B_dt))\n    \n    return dydt",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # assume N=20 equal nodes in space with spacing dz=L/N\n    N = 20\n    \n    u, L, k, CAin, CBin = params.values()\n    \n    # calculate cell spacings\n    dz = L / (N - 1)\n    \n    # unpack state vector y into C_A and C_B arrays\n    C_A = np.array(y[:N])  # mol/m^3 at nodes 0..N-1\n    C_B = np.array(y[N:])  # mol/m^3 at nodes 0..N-1\n    \n    # create arrays for convective terms (using FIRST-ORDER UPWIND)\n    dC_A_dz = np.zeros(N)  # convective term at each node i\n    dC_B_dz = np.zeros(N)  # convective term at each node i\n    \n    # calculate convective terms at interior nodes (1..N-2)\n    dC_A_dz[1:-1] = (C_A[1:-1] - C_A[:-2]) / dz\n    dC_B_dz[1:-1] = (C_B[1:-1] - C_B[:-2]) / dz\n    \n    # handle convective term at node 0 using inlet values as upwind neighbours\n    dC_A_dz[0] = (C_A[0] - CAin) / dz\n    dC_B_dz[0] = (C_B[0] - CBin) / dz\n    \n    # calculate time derivatives of C_A and C_B at each node i\n    dC_A_dt = -u * dC_A_dz - k * C_A  # mol/m^3/s at nodes 0..N-1\n    dC_B_dt = -u * dC_B_dz + k * C_A  # mol/m^3/s at nodes 0..N-1\n    \n    # combine time derivatives into a single array\n    dydt = np.concatenate((dC_A_dt, dC_B_dt))\n    \n    return dydt\n```"
+}

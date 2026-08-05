@@ -1,0 +1,46 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:56:02",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second / meter ** 6' ([substance] / [length] ** 6 / [time]) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.94e+02 (e.g. at (0.89, [55.21587316062065, 50.37661048762904, 43.14754445407992, 23.27300545260164], {'F': 0.04627371865447899, 'V': 0.5351265482759329, 'k1': 0.2915371512244558, 'k2': 0.052090133306186184, 'k3': 2.2095137860829212e-05, 'CAin': 153.8892816496815, 'CBin': 16.005382033028337, 'CCin': 13.15969284292894, 'CDin': 9.80384066834985}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 2.55e+01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # assume constant liquid density (rho) and volumetric flow rate F\n    C_A, C_B, C_C, C_D = y\n    \n    # unpack parameters from dict\n    F, V, k1, k2, k3, CAin, CBin, CCin, CDin = params['F'], params['V'], params['k1'], params['k2'], params['k3'], params['CAin'], params['CBin'], params['CCin'], params['CDin']\n    \n    # calculate reaction rates\n    r1 = k1 * C_A  # first-order rate for A -> B\n    r2 = k2 * C_B  # first-order rate for B -> C\n    r3 = k3 * C_A**2  # second-order rate for 2A -> D\n    \n    # calculate reaction rates per unit volume (mol/m^3/s)\n    r1_vol = r1 / V  # A -> B\n    r2_vol = r2 / V  # B -> C\n    r3_vol = r3 / V  # 2A -> D\n    \n    # calculate net accumulation rates for each species\n    dC_A_dt = -r1_vol + (CAin * F) / V  # A: rate of change due to reaction and feed\n    dC_B_dt = r1_vol - r2_vol + (CBin * F) / V  # B: rate of change due to reaction, feed and product of A -> B\n    dC_C_dt = r2_vol + (CCin * F) / V  # C: rate of change due to reaction and feed\n    dC_D_dt = r3_vol + (CDin * F) / V  # D: rate of change due to reaction and feed\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # assume constant liquid density (rho) and volumetric flow rate F\n    C_A, C_B, C_C, C_D = y\n    \n    # unpack parameters from dict\n    F, V, k1, k2, k3, CAin, CBin, CCin, CDin = params['F'], params['V'], params['k1'], params['k2'], params['k3'], params['CAin'], params['CBin'], params['CCin'], params['CDin']\n    \n    # calculate reaction rates\n    r1 = k1 * C_A  # first-order rate for A -> B\n    r2 = k2 * C_B  # first-order rate for B -> C\n    r3 = k3 * C_A**2  # second-order rate for 2A -> D\n    \n    # calculate reaction rates per unit volume (mol/m^3/s)\n    r1_vol = r1 / V  # A -> B\n    r2_vol = r2 / V  # B -> C\n    r3_vol = r3 / V  # 2A -> D\n    \n    # calculate net accumulation rates for each species\n    dC_A_dt = -r1_vol + (CAin * F) / V  # A: rate of change due to reaction and feed\n    dC_B_dt = r1_vol - r2_vol + (CBin * F) / V  # B: rate of change due to reaction, feed and product of A -> B\n    dC_C_dt = r2_vol + (CCin * F) / V  # C: rate of change due to reaction and feed\n    dC_D_dt = r3_vol + (CDin * F) / V  # D: rate of change due to reaction and feed\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]\n```"
+}

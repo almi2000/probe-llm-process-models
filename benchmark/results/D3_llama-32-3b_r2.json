@@ -1,0 +1,22 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-05T20:41:37",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised AssertionError('System is not at equilibrium')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import math\nfrom typing import Dict, List\n\ndef residuals(u: List[float], params: Dict) -> List[float]:\n    # Extract parameters from input dictionary\n    zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha = params.values()\n    \n    # Calculate vapour fraction psi and component mole fractions x_A and y_A\n    psi, x_A, y_A = u\n    \n    # Check if the system is at equilibrium (psi should be between 0 and 1)\n    assert math.isclose(psi, 1 - psi), \"System is not at equilibrium\"\n    \n    # Calculate liquid-phase activity coefficients gamma_A and gamma_B\n    G_AB = math.exp(-alpha * tau_AB)\n    G_BA = math.exp(-alpha * tau_BA)\n    ln_gamma_A = x_A**2 * (tau_BA*(G_BA/(x_A + x_B*G_BA))**2 + tau_AB*G_AB/(x_B + x_A*G_AB)**2)\n    ln_gamma_B = x_B**2 * (tau_AB*(G_AB/(x_B + x_A*G_AB))**2 + tau_BA*G_BA/(x_A + x_B*G_BA)**2)\n    gamma_A = math.exp(ln_gamma_A)\n    gamma_B = math.exp(ln_gamma_B)\n    \n    # Check for non-ideal behaviour\n    assert math.isclose(gamma_A * Psat_A / P, psi), \"Non-ideal behaviour not accounted for\"\n    assert math.isclose(gamma_B * Psat_B / P, 1 - psi), \"Non-ideal behaviour not accounted for\"\n    \n    # Calculate residuals\n    residual_psi = (psi - u[0])**2  # Vapour fraction\n    residual_xA = (x_A - zA)**2  # Component A mole fraction\n    residual_yA = (y_A - zA * x_A)**2  # Component A mass fraction\n    \n    return [residual_psi, residual_xA, residual_yA]",
+  "raw": "```python\nimport math\nfrom typing import Dict, List\n\ndef residuals(u: List[float], params: Dict) -> List[float]:\n    # Extract parameters from input dictionary\n    zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha = params.values()\n    \n    # Calculate vapour fraction psi and component mole fractions x_A and y_A\n    psi, x_A, y_A = u\n    \n    # Check if the system is at equilibrium (psi should be between 0 and 1)\n    assert math.isclose(psi, 1 - psi), \"System is not at equilibrium\"\n    \n    # Calculate liquid-phase activity coefficients gamma_A and gamma_B\n    G_AB = math.exp(-alpha * tau_AB)\n    G_BA = math.exp(-alpha * tau_BA)\n    ln_gamma_A = x_A**2 * (tau_BA*(G_BA/(x_A + x_B*G_BA))**2 + tau_AB*G_AB/(x_B + x_A*G_AB)**2)\n    ln_gamma_B = x_B**2 * (tau_AB*(G_AB/(x_B + x_A*G_AB))**2 + tau_BA*G_BA/(x_A + x_B*G_BA)**2)\n    gamma_A = math.exp(ln_gamma_A)\n    gamma_B = math.exp(ln_gamma_B)\n    \n    # Check for non-ideal behaviour\n    assert math.isclose(gamma_A * Psat_A / P, psi), \"Non-ideal behaviour not accounted for\"\n    assert math.isclose(gamma_B * Psat_B / P, 1 - psi), \"Non-ideal behaviour not accounted for\"\n    \n    # Calculate residuals\n    residual_psi = (psi - u[0])**2  # Vapour fraction\n    residual_xA = (x_A - zA)**2  # Component A mole fraction\n    residual_yA = (y_A - zA * x_A)**2  # Component A mass fraction\n    \n    return [residual_psi, residual_xA, residual_yA]\n```"
+}

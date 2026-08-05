@@ -1,11 +1,15 @@
-% PROBE - manuscript draft v1 (2026-07-31). Target: ChemRxiv preprint.
-% Local-model C0 scores are mean +/- sd over 5 runs (temp=0.4); frontier scores are single runs.
+% PROBE - manuscript draft v2 (2026-08-04). Target: ChemRxiv preprint.
+% All models (frontier and local) are evaluated at n=5 under one protocol: a single prompt,
+% no tools, no iterative revision; scores are mean +/- sd. See Experimental Setup.
 % Compile on Overleaf: upload manuscript.tex + references.bib; compiler pdfLaTeX (BibTeX runs automatically).
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{hyperref}
 \usepackage{xcolor}
@@ -17,7 +21,8 @@
 Process Models?}\\[2pt]
 \large An Executable Physics-Validation Benchmark, and Where the Gap Lies}
 
-\author{\todo{Author name, ORCID, affiliation}}
+% TODO(author): fill in name, ORCID, and affiliation before submission.
+\author{Author Name\\ \small Affiliation \\ \small ORCID: 0000-0000-0000-0000}
 \date{Preprint --- \today}
 
 \begin{document}
@@ -33,15 +38,21 @@ correctness against a reference derivative field, physical invariants (mass/ener
 boundary and limit behavior), and numerical agreement with a reference simulation---with
 \emph{no LLM judges}. The benchmark spans ordinary-differential problems (reactors with mass and
 energy balances), a differential-algebraic problem (vapor--liquid flash / MESH equations), and a
-coupled multi-unit flowsheet with recycle. Two findings emerge. First, frontier models from three
-vendors (Claude Sonnet~5 and Opus~4.8, and Google Gemini~2.5~Flash) produce valid models across all
-problem types essentially without error, contradicting the prevailing narrative---and judge-based benchmarks---that process
-modeling is where LLMs most often fail. Second, the correctness gap is concentrated in smaller,
-locally deployable models (3--14\,B), whose outputs are moreover highly stochastic. While a
+coupled multi-unit flowsheet with recycle. The benchmark comprises nine problems: six canonical textbook unit operations and a harder tier---a
+method-of-lines plug-flow reactor (a distributed-parameter PDE), the Van de Vusse multiple-reaction
+network, and a non-ideal flash with NRTL activity coefficients. All models---frontier and local---are
+evaluated under one protocol: a single prompt, no tools, no iterative revision, five samples each.
+Two findings emerge. First, the Claude models (Opus~4.8 and Sonnet~5) produce valid models
+deterministically ($5.0{\pm}0.0$ on every one of the nine problems, standard deviation zero), with
+Google Gemini~2.5~Flash near-ceiling (a lone parameter-naming slip aside)---and this holds even on the
+harder tier, so the result is not an artifact of easy problems, contradicting the prevailing
+narrative---and judge-based benchmarks---that process modeling is where LLMs most often fail. We remain explicit that this concerns first-principles unit operations with a
+fixed input/output contract, not full industrial flowsheets. Second, the correctness gap is concentrated in smaller, locally
+deployable models (3--14\,B), whose outputs are moreover highly stochastic. While a
 physics-validation feedback loop can produce striking within-conversation repairs, at a matched
 generation budget it does \emph{not} outperform simply resampling and keeping the best-scoring
-candidate---a comparison made essential by that stochasticity, which also renders single-run
-evaluations of such loops misleading.
+candidate (Wilcoxon signed-rank $p{=}0.71$)---a comparison made essential by that stochasticity,
+which also renders single-run evaluations of such loops misleading.
 \end{abstract}
 
 \section{Introduction}
@@ -73,9 +84,10 @@ model by executing it. We use PROBE to ask three questions:
 
 Our contributions are: (i)~the PROBE benchmark spanning ODE/DAE/flowsheet unit operations;
 (ii)~an executable physics-validation pipeline, itself validated on deliberately mutated models;
-(iii)~an empirical study showing frontier LLMs are near-ceiling on process-model generation under
-objective checks, relocating the open problem to smaller/local models; and (iv)~a characterization
-of when validation feedback helps.
+(iii)~an empirical study showing frontier LLMs are near-ceiling on \emph{textbook-scale}
+process-model generation under objective checks, relocating the open problem to smaller/local models;
+and (iv)~a characterization of when validation feedback helps---and, at a matched budget, does not
+beat resampling.
 
 \section{Related Work}
 \textbf{Judge-based PSE benchmarks.} Benchmarks that evaluate LLMs across process-systems-engineering
@@ -84,10 +96,25 @@ modeling as the hardest domain~\citep{pse_bench}. We differ in method (objective
 reach the opposite conclusion for frontier models; the documented judge leniency is a plausible
 source of the discrepancy.
 
-\noindent\textbf{Equation discovery from data.} A line of work uses LLMs to propose equation
-skeletons that are then fit to \emph{data} (symbolic regression)~\citep{llmsr,llmsrbench}. Our task is complementary: we
-synthesize a model from a natural-language \emph{description} of the process (knowledge-driven,
-not data-driven), and score physical correctness rather than data fit.
+\noindent\textbf{Equation discovery from data.} A line of work recovers governing equations by
+fitting functional forms to \emph{data}: sparse regression over a candidate library
+(SINDy~\citep{brunton2016sindy}), genetic symbolic regression (e.g.\ PySR~\citep{cranmer2023pysr}),
+and, more recently, LLM-guided equation skeletons that are then fit to data~\citep{llmsr,llmsrbench}.
+Our task is complementary: we synthesize a model from a natural-language \emph{description} of the
+process (knowledge-driven, not data-driven), and score physical correctness rather than data fit.
+
+\noindent\textbf{Scientific machine learning.} A parallel strand embeds known physics directly into
+learned models---most prominently physics-informed neural networks, which penalize the residual of
+a governing PDE during training~\citep{raissi2019pinn}. That work makes a \emph{network} obey a
+\emph{given} equation; we instead test whether an LLM can \emph{write} the governing equations of a
+described process in the first place.
+
+\noindent\textbf{Executable code benchmarks.} Our methodology is closest in spirit to code-generation
+benchmarks that grade model output by execution rather than by a judge---HumanEval's unit
+tests~\citep{humaneval} and SWE-bench's real repository test suites~\citep{swebench}. PROBE brings
+the same execution-grounded philosophy to first-principles process models, where the ``tests'' are
+physical: dimensional consistency, a reference derivative field, conservation laws, and trajectory
+agreement.
 
 \noindent\textbf{Agentic flowsheet tools.} Other work couples LLM agents to an external flowsheet
 \emph{simulator} to explore designs~\citep{schaefer2026context}. We instead test whether the LLM produces correct
@@ -99,7 +126,9 @@ Each problem provides (a)~a natural-language description (the prompt), (b)~a han
 implementation, and (c)~a fixed I/O contract. The contract specifies the state-vector order and
 the parameter names, so that generated code is directly and automatically comparable; it reveals
 the \emph{ontology} (which quantities exist) but not the physics (which terms appear, their signs,
-or how they combine). Problems span three types:
+or how they combine). Problems span four groups; the first three are canonical textbook unit
+operations, and a fourth, harder tier deliberately targets the categories where saturation might be
+expected to break:
 
 \paragraph{Ordinary differential (reactors).}
 \emph{A1}~isothermal CSTR, first-order $A\to B$; \emph{B1}~non-isothermal CSTR with an Arrhenius
@@ -110,6 +139,14 @@ $2A\to B$ (a stoichiometric factor and a rate-constant unit trap). For A1 the re
 \frac{dC_A}{dt}=\frac{F}{V}\,(C_{A,\mathrm{in}}-C_A)-k\,C_A,\qquad
 \frac{dC_B}{dt}=\frac{F}{V}\,(C_{B,\mathrm{in}}-C_B)+k\,C_A .
 \end{equation}
+B3 shares the CSTR transport terms but tests the stoichiometry: with the volumetric rate defined as
+$r=k\,C_A^2$, two moles of $A$ are consumed per mole of $B$ formed, so
+\begin{equation}
+\frac{dC_A}{dt}=\frac{F}{V}\,(C_{A,\mathrm{in}}-C_A)-2\,k\,C_A^{2},\qquad
+\frac{dC_B}{dt}=\frac{F}{V}\,(C_{B,\mathrm{in}}-C_B)+k\,C_A^{2}.
+\end{equation}
+The common error---dropping the factor of two, or reading $k$ as first-order---changes the
+derivative field and is caught at L3.
 
 \paragraph{Differential-algebraic (flash).}
 \emph{C1}~isothermal binary vapor--liquid flash with constant $K$-values. The model is a set of
@@ -121,7 +158,49 @@ pipeline root-finds the candidate's residuals and compares the physical solution
 a mixing node ahead of the first. Correctness requires the recycle mass balance (throughput
 $F_0+R$ through both units, mixing-node composition, recycle stream composition).
 
+\paragraph{Harder tier (Stage D).}
+Three problems chosen to stress the categories a reviewer might suspect are missing from a textbook
+set. \emph{D1}~a \emph{distributed-parameter} unit: a dynamic plug-flow reactor whose
+convection--reaction PDEs are reduced to $2N$ ODEs by the method of lines on $N{=}20$ cell-centered
+nodes with a first-order upwind scheme and an inlet boundary condition (the state vector is the full
+spatial field, and the wrong difference stencil or a missing inlet ghost node is caught).
+\emph{D2}~a \emph{multiple-reaction} network: the Van de Vusse scheme $A\to B\to C$ with a parallel
+$2A\to D$, whose four coupled balances test reaction bookkeeping and a stoichiometric factor, with
+the reaction-invariant $C_A+C_B+C_C+2C_D$ as a conservation check. \emph{D3}~\emph{non-ideal
+thermodynamics}: the binary flash of C1 but with composition-dependent $K_i=\gamma_i(\mathbf{x})\,
+P^{\mathrm{sat}}_i/P$, the activity coefficients $\gamma_i$ given by the binary NRTL model, so the
+MESH residuals become nonlinear in the liquid composition. All three are hand-verified references and
+pass the mutant-based validation of the pipeline.
+
 \section{The Validation Pipeline}
+\begin{figure}[t]\centering
+\footnotesize
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners, draw=blue!50!black, fill=blue!5, thick,
+              minimum height=9mm, minimum width=12mm, align=center, inner sep=2pt},
+  endnode/.style={ellipse, draw=black!70, thick, minimum height=9mm, align=center, inner sep=1pt},
+  >=Latex, node distance=4.5mm]
+\node[endnode] (cand) {LLM\\code};
+\node[box, right=of cand] (l1) {L1\\runs};
+\node[box, right=of l1] (l2) {L2\\units};
+\node[box, right=of l2] (l3) {L3\\field};
+\node[box, right=of l3] (l4) {L4\\physics};
+\node[box, right=of l4] (l5) {L5\\traj.};
+\node[endnode, right=of l5, fill=green!10] (score) {$5/5$};
+\draw[->] (cand)--(l1); \draw[->] (l1)--(l2); \draw[->] (l2)--(l3);
+\draw[->] (l3)--(l4); \draw[->] (l4)--(l5); \draw[->] (l5)--(score);
+\node[below=1.5mm of l2, red!60!black, font=\scriptsize] {fail\,$\to$1};
+\node[below=1.5mm of l3, red!60!black, font=\scriptsize] {fail\,$\to$2};
+\node[below=1.5mm of l4, red!60!black, font=\scriptsize] {fail\,$\to$4};
+\node[below=1.5mm of l5, red!60!black, font=\scriptsize] {fail\,$\to$3};
+\end{tikzpicture}
+\caption{The PROBE pipeline. A candidate passes through five executable checks; the composite
+$0$--$5$ score is set by the crudest failing level (units$\to$1, structure$\to$2, numerics$\to$3,
+physics$\to$4, all pass$\to$5), so the ordering reflects severity, not execution order. Algebraic
+(DAE) problems follow a parallel path: the candidate's residuals are root-found and the physical
+solution is compared to the reference.}
+\label{fig:pipeline}
+\end{figure}
 A candidate is scored on five levels (Table~\ref{tab:levels}). Structural correctness (L3) is
 tested by a \emph{numerical field fingerprint}: the candidate and reference derivative functions
 are evaluated at many random $(t,y,\mathrm{params})$ points and compared, which detects sign
@@ -131,7 +210,23 @@ when the field matches the reference exactly, since that would be a tooling arti
 hard-coded gas constant inside an Arrhenius exponential). Physical invariants (L4)---conservation
 at steady state, non-negativity, and limiting cases---are problem-specific checks that primarily
 serve error \emph{classification}. Divergent candidates (common from weak models) are terminated
-early by a blow-up event so evaluation stays bounded.
+early by a blow-up event ($|y|>10^{12}$) so evaluation stays bounded.
+
+\paragraph{Reproducibility settings.} The L3 fingerprint draws $400$ points from a fixed seed,
+sampling states and parameters uniformly over physically sensible ranges declared per problem, and
+flags a mismatch when the maximum relative deviation from the reference field exceeds $10^{-3}$
+(a $10^{-9}$ floor guards against division by zero). L5 integrates every scenario with
+\texttt{scipy.integrate.solve\_ivp} using the stiff-capable LSODA method (\texttt{rtol}$=10^{-8}$,
+\texttt{atol}$=10^{-10}$, $300$ output points) and compares candidate and reference trajectories by
+per-state normalized RMSE, with a pass threshold of $0.02$. For the algebraic (DAE) path the
+candidate's residuals are solved with \texttt{scipy.optimize.fsolve} from a fixed initial guess and
+accepted only if the residual norm falls below $10^{-6}$; the recovered physical solution is then
+compared to the reference to within a $10^{-4}$ relative deviation. Dimensional analysis (L2) uses
+\texttt{pint}, which normalizes prefixed and derived units (e.g.\ $\mathrm{kJ}$ vs $\mathrm{J}$)
+before comparison. The composite $0$--$5$ score is ordinal: $1$ marks a units failure, $2$ a
+structural (derivative-field) failure, $3$ a numerical mismatch, $4$ a failed physical invariant,
+and $5$ all levels passing; we report means of this ordinal score as a compact summary and also give
+the full per-run distributions.
 
 \begin{table}[t]\centering
 \begin{tabular}{cll}
@@ -156,62 +251,145 @@ stoichiometric factors, wrong flowsheet throughput---and verified that each is c
 correct error class, while the reference implementations score $5/5$ against themselves.
 
 \section{Experimental Setup}
-We evaluate three frontier models (Claude Sonnet~5 and Opus~4.8 via an agent harness, and Google
-Gemini~2.5~Flash via the API) and four locally deployable models runnable on a single consumer
-GPU: Qwen2.5-Coder-14B-Instruct, Qwen3-VL-8B, Llama-3.1-8B-Instruct, and Llama-3.2-3B-Instruct
-(served via LM Studio). Each model receives the
-same prompt and produces a single Python function; we extract the code and score it. Condition
-\textbf{C0} is a single-shot generation; condition \textbf{C2} adds a validation-feedback loop of
-up to three rounds, where after each failing attempt the model is given \emph{only} the executable
-checks' findings (e.g.\ ``conservation $A+B=C_{A,\mathrm{in}}$ violated'') and asked to revise---
-never the reference equations. Local models are run $n{=}5$ times at temperature~0.4 (we report
-mean$\pm$sd). \todo{Frontier generations used the Claude Code agent harness (single, near-deterministic
-run); redo via pinned API model IDs with $n{=}5$ for the camera-ready version.}
+We evaluate three frontier models---Claude Sonnet~5 (\texttt{claude-sonnet-5}), Claude Opus~4.8
+(\texttt{claude-opus-4-8}), and Google Gemini~2.5~Flash (\texttt{gemini-2.5-flash})---and four
+locally deployable models runnable on a single consumer GPU: Qwen2.5-Coder-14B-Instruct, Qwen3-VL-8B,
+Llama-3.1-8B-Instruct, and Llama-3.2-3B-Instruct (served via LM Studio, 4-bit GGUF quantization).
+
+\paragraph{Unified protocol.} Every model is queried identically: a single prompt containing the
+problem description and the I/O contract, no tools, and no iterative revision; each returns one
+Python function, which we extract and score. We draw $n{=}5$ independent samples per model and
+problem and report mean$\pm$sd. Local and Gemini models are sampled at temperature~0.4 through an
+OpenAI-compatible API; the Claude models are sampled through the Claude Code agent interface
+constrained to the same single-turn, no-tool regime (default decoding), so that no model benefits
+from a hidden agentic correction loop. This harmonized design replaces an earlier draft in which
+frontier models were run once through an agent harness---a comparison we no longer make, because it
+confounded model capability with harness iteration.
+
+\paragraph{Conditions.} Condition \textbf{C0} is the single-shot generation above; condition
+\textbf{C2} adds a validation-feedback loop of up to three rounds, where after each failing attempt
+the model is given \emph{only} the executable checks' findings (e.g.\ ``conservation
+$A+B=C_{A,\mathrm{in}}$ violated'') and asked to revise---never the reference equations.
+
+\paragraph{Free-tier quota.} The Gemini API free tier caps daily requests per model, which
+exhausted before the $C1$/$C2$ cells for Gemini~2.5~Flash reached $n{=}5$; those two cells are
+reported at $n{=}1$ and marked accordingly. The Claude and local results are unaffected. We also ran
+the preview model Gemini~3~Flash (\texttt{gemini-3-flash-preview}); its data are partial for the
+same reason and are discussed rather than tabulated.
 
 \section{Results}
 \subsection{Frontier vs.\ local (RQ1)}
-Under objective checks, frontier models solve every problem type; local models degrade sharply on
-the harder physics. Table~\ref{tab:c0} reports the C0 scores (frontier: single run; local:
-mean$\pm$sd over five runs at temperature~0.4).
+Under objective checks, and with all models sampled identically ($n{=}5$, single prompt, no tools),
+the frontier models solve every problem type deterministically while local models degrade sharply on
+the harder physics. Table~\ref{tab:c0} reports the C0 scores as mean$\pm$sd over five runs.
 
 \begin{table}[t]\centering
 {\footnotesize
 \begin{tabular}{lccccccc}
 \toprule
 & Sonnet 5 & Opus 4.8 & Gemini 2.5 Flash & Qwen2.5-Coder & Qwen3-VL-8B & Llama-3.1-8B & Llama-3.2-3B\\
-& {\scriptsize $n{=}1$} & {\scriptsize $n{=}1$} & {\scriptsize $n{=}1$} & {\scriptsize $n{=}5$} & {\scriptsize $n{=}5$} & {\scriptsize $n{=}5$} & {\scriptsize $n{=}5$}\\
 \midrule
-A1 & 5 & 5 & 5 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $3.0{\pm}1.7$ & $1.4{\pm}0.5$\\
-B1 & 5 & 5 & 5 & $1.2{\pm}0.4$ & $1.6{\pm}0.5$ & $1.2{\pm}0.4$ & $0.8{\pm}1.0$\\
-B2 & 5 & 5 & 5 & $2.2{\pm}1.5$ & $2.0{\pm}0.0$ & $1.0{\pm}0.0$ & $1.4{\pm}0.8$\\
-B3 & 5 & 5 & 5 & $2.0{\pm}0.0$ & $2.0{\pm}0.0$ & $1.8{\pm}1.6$ & $1.4{\pm}0.5$\\
-C1 & 5 & 5 & 5 & $3.2{\pm}1.5$ & $4.0{\pm}2.0$ & $2.0{\pm}0.0$ & $2.0{\pm}0.0$\\
-C2 & 5 & 5 & 5 & $1.4{\pm}0.5$ & $2.6{\pm}1.2$ & $1.2{\pm}0.7$ & $0.6{\pm}0.5$\\
+\multicolumn{8}{l}{\emph{Textbook tier}}\\
+A1 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $3.0{\pm}1.7$ & $1.4{\pm}0.5$\\
+B1 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $1.2{\pm}0.4$ & $1.6{\pm}0.5$ & $1.2{\pm}0.4$ & $0.8{\pm}1.0$\\
+B2 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $2.2{\pm}1.5$ & $2.0{\pm}0.0$ & $1.0{\pm}0.0$ & $1.4{\pm}0.8$\\
+B3 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $2.0{\pm}0.0$ & $2.0{\pm}0.0$ & $1.8{\pm}1.6$ & $1.4{\pm}0.5$\\
+C1 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $4.0{\pm}2.0$ & $3.2{\pm}1.5$ & $4.0{\pm}2.0$ & $2.0{\pm}0.0$ & $2.0{\pm}0.0$\\
+C2 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $1.4{\pm}0.5$ & $2.6{\pm}1.2$ & $1.2{\pm}0.7$ & $0.6{\pm}0.5$\\
+\midrule
+\multicolumn{8}{l}{\emph{Harder tier}}\\
+D1 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $1.6{\pm}0.8$ & $1.2{\pm}1.0$\\
+D2 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0^{\ddagger}$ & $5.0{\pm}0.0$ & $3.8{\pm}1.5$ & $2.0{\pm}1.5$ & $1.2{\pm}0.4$\\
+D3 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & ---$^{\ddagger}$ & $2.0{\pm}0.0$ & $2.0{\pm}2.4$ & $0.8{\pm}1.0$ & $0.8{\pm}1.0$\\
 \bottomrule
 \end{tabular}}
-\caption{C0 scores (0--5). Frontier (Sonnet~5, Opus~4.8, Gemini~2.5~Flash): single,
-near-deterministic run with an adequate token budget. Local: mean$\pm$sd over $n{=}5$ runs at
-temperature~0.4. Frontier B3 uses the convention-pinned prompt.}
+\caption{C0 scores (0--5), mean$\pm$sd over $n{=}5$ samples per cell under the unified protocol
+(single prompt, no tools, no revision; temperature~0.4 for local/Gemini, default decoding for Claude).
+The Claude models are a deterministic $5.0{\pm}0.0$ on all nine problems; Gemini~2.5~Flash matches
+them except for an occasional parameter-naming slip on C1 (writing \texttt{KA} for \texttt{K\_A}),
+which the strict harness scores $0$. $^{\ddagger}$Gemini~2.5~Flash is partial on the harder tier due
+to the free-tier daily quota (D2 at $n{=}2$; D3 not run); all other cells are $n{=}5$.}
 \label{tab:c0}
 \end{table}
 
-Four observations. (1)~The frontier--local difference is a step, not a gradient: frontier scores
-are a perfect and \emph{deterministic} $5$---and this holds across three vendors (Anthropic
-Claude Sonnet~5 and Opus~4.8, Google Gemini~2.5~Flash), so it is not model-family-specific---while
-local models fall to $0$--$2$ on the hard problems. (2)~Model family dominates size locally: the Qwen models reliably solve A1, whereas both
-Llama models fail even that. (3)~Code specialization does not imply physics skill: the 14\,B
-\emph{coder} is no better than the 8\,B model on the balances (worse on B1). (4)~\textbf{Local
-correctness is highly stochastic}: standard deviations reach $\pm2.0$; e.g.\ Qwen2.5-Coder solves
-the flash (C1) in only about 40\% of runs ($3.2\pm1.5$), and Qwen3-VL-8B occasionally collapses on
-a problem it usually solves ($4.0\pm2.0$). Reliability, not merely mean accuracy, is the deficiency;
-single-shot scoring---common in the literature---is therefore misleading for these models.
+Four observations. (1)~The frontier--local difference is a step, not a gradient. The Claude models
+(Opus~4.8 and Sonnet~5) score a perfect and \emph{deterministic} $5.0{\pm}0.0$ on every problem, with
+zero variance across all five samples; Gemini~2.5~Flash matches them except for a single
+parameter-naming slip on C1 ($4.0{\pm}2.0$), so the near-ceiling behavior spans three vendors and is
+not model-family-specific. Local models, by contrast, fall to $0$--$2$ on the hard problems. (2)~Model
+family dominates size locally: the Qwen models reliably solve A1, whereas both Llama models fail even
+that. (3)~Code specialization does not imply physics skill: the 14\,B \emph{coder} is no better than
+the 8\,B model on the balances (worse on B1). (4)~\textbf{Local correctness is highly stochastic}:
+standard deviations reach $\pm2.0$; e.g.\ Qwen2.5-Coder solves the flash (C1) in only about 40\% of
+runs ($3.2\pm1.5$), and Qwen3-VL-8B occasionally collapses on a problem it usually solves
+($4.0\pm2.0$, one sample scoring $0$). Reliability, not merely mean accuracy, is the deficiency;
+single-shot scoring---common in the literature---is therefore misleading for these models, and is
+precisely why we sample every model five times.
+
+\smallskip\noindent\textbf{The harder tier does not break frontier saturation, but it discriminates
+local models.} On D1--D3 (Table~\ref{tab:c0}), Claude Opus~4.8 and Sonnet~5 again score a
+deterministic $5.0{\pm}0.0$ on every problem: a method-of-lines PDE, a four-species reaction network,
+and a nonlinear NRTL flash do not expose them, so the saturation of the textbook tier is not merely
+an artifact of easy problems. The tier is far from trivial, though---it cleanly separates the
+mid-capability local models. Qwen2.5-Coder-14B solves the discretized PFR ($5.0{\pm}0.0$) and the
+Van de Vusse network ($5.0{\pm}0.0$) perfectly, yet collapses on the non-ideal flash
+($2.0{\pm}0.0$): it can implement a specified numerical scheme and track multi-reaction
+stoichiometry, but not the coupled activity-coefficient thermodynamics. Qwen3-VL-8B shows the same
+NRTL wall with high variance ($2.0{\pm}2.4$ on D3), and the Llama models fail the tier broadly. Thus
+the benchmark retains discriminating power exactly where it matters---non-ideal thermodynamics is a
+concrete competence frontier for capable local models---while confirming that the frontier gap on
+first-principles modeling is, for now, closed.
 
 \subsection{Failure modes (RQ2)}
-The checks localize errors. Representative failures include: a missing dilution term
-($dC_A/dt=-kC_A$ with no $\tfrac{F}{V}(C_{A,\mathrm{in}}-C_A)$); a reference to undefined variables
-(a model using $C_{A,\mathrm{in}}$, $UA$, $T_c$ without reading them from the parameters, raising a
-\texttt{NameError}); dimensionally inconsistent terms; and, on the flowsheet, a generation collapse
-into a repetition loop. \todo{frequency table of error classes by model.}
+Because each level attaches an error class, we can aggregate failure modes across all $323$ scored
+runs (Table~\ref{tab:errors}). The distribution is stark. Frontier runs are essentially error-free:
+just two flagged classes in $143$ runs---both the same Gemini C1 parameter-naming slip (the Claude
+models flag nothing at all). All other failures come from local models, and they cluster at the
+\emph{structural} level---a wrong derivative field (115), a violated conservation law (89), and a
+wrong or misread parameter (82)---rather than at the level of syntax (20) or numerics (10). In other
+words, small models usually produce code that runs and is even dimensionally plausible, but encodes
+the wrong physics.
+
+\begin{table}[t]\centering
+{\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Error class & All runs & Frontier & Local\\
+\midrule
+structure (wrong derivative field) & 115 & 0 & 115\\
+conservation-violation             &  89 & 0 &  89\\
+wrong-parameter                    &  82 & 0 &  82\\
+boundary/limit                     &  66 & 0 &  66\\
+units                              &  44 & 0 &  44\\
+syntax                             &  22 & 2 &  20\\
+missing-term                       &  12 & 0 &  12\\
+numeric                            &  10 & 0 &  10\\
+\bottomrule
+\end{tabular}}
+\caption{Error-class frequency (number of runs flagging each class; a run may flag several) over all
+$323$ scored generations---$143$ frontier (Claude Opus~4.8, Sonnet~5, Gemini~2.5/3~Flash) and $180$
+local. The only two frontier flags are the Gemini C1 naming slip; local failures concentrate on
+structural physics.}
+\label{tab:errors}
+\end{table}
+
+Representative failures include: a missing dilution term ($dC_A/dt=-kC_A$ with no
+$\tfrac{F}{V}(C_{A,\mathrm{in}}-C_A)$); a reference to undefined variables (a model using
+$C_{A,\mathrm{in}}$, $UA$, $T_c$ without reading them from the parameters, raising a
+\texttt{NameError}, counted as syntax); dimensionally inconsistent terms; and, on the flowsheet, a
+generation collapse into a repetition loop. Figure~\ref{fig:l5} shows how the numerical check (L5)
+separates a correct model from a structurally wrong one that nonetheless runs and is dimensionally
+consistent.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.86\textwidth]{figures/l5_trajectory.pdf}
+\caption{An L5 trajectory comparison for B3 ($2A\to B$). A mutant that drops the stoichiometric
+factor of two (using $-k C_A^2$ instead of $-2k C_A^2$) executes without error and passes the units
+check, but its simulated trajectory departs from the reference---normalized RMSE $0.21$ ($C_A$) and
+$0.41$ ($C_B$), far above the $0.02$ pass threshold---so the numerical check flags it. This is the
+kind of physically wrong but superficially plausible output that dominates local-model failures.}
+\label{fig:l5}
+\end{figure}
 
 \subsection{Does feedback close the gap? (RQ3)}
 \begin{table}[t]\centering
@@ -241,22 +419,45 @@ against a best-of-three resampling baseline at a \emph{matched} budget of three 
 independent C0 samples, the validator selecting the best). Over the three models with complete data
 ($18$ model--problem cells) the two are statistically indistinguishable---mean best score $3.2$ for
 resampling versus $3.0$ for feedback, with resampling ahead in four cells, feedback in three, and
-eleven ties. The large single-run swings ($2{\to}5$) are therefore largely stochasticity, not a
+eleven ties (Wilcoxon signed-rank test on the paired scores: $W{=}12$, $p{=}0.71$; seven non-tied
+pairs). The large single-run swings ($2{\to}5$) are therefore largely stochasticity, not a
 systematic feedback effect. The within-conversation repair remains genuine and causal---the model
 added the missing term in direct response to the conservation-violation message---but at the
 population level the loop does \emph{not} beat simply resampling. This makes single-run evaluations
 of feedback loops (common in the literature) unreliable for stochastic models.
 
 \section{Discussion}
-Under objective, executable checks, frontier LLMs from three vendors solve first-principles process
-modeling across ODE, DAE, and flowsheet unit operations essentially without error. This contrasts
-with judge-based benchmarks that rank process modeling as the hardest domain; a documented judge
-leniency, and the difference between grading prose and executing code, likely explain the gap.
-Saturation is near-total but not absolute: Gemini~2.5~Flash matches the Claude models at $5/5$,
-whereas Gemini~3~Flash (preview) produced physically correct flash equations yet violated the
-parameter-naming contract (reading \texttt{KA} instead of \texttt{K\_A}), which the strict harness
-scores as a failure---illustrating that the benchmark also surfaces instruction-following slips, not
-only physics errors.
+Under objective, executable checks, and sampled five times each, frontier LLMs from three vendors
+solve these nine first-principles problems---six textbook unit operations and a harder tier spanning
+a distributed-parameter PDE, a multiple-reaction network, and a non-ideal NRTL flash---deterministically
+and essentially without error. This contrasts with judge-based benchmarks that rank process modeling
+as the hardest domain; a documented judge leniency, and the difference between grading prose and
+executing code, likely explain the gap. Saturation is near-total but not absolute, and the exception is instructive. On the flash (C1),
+Gemini~2.5~Flash produced physically correct residuals in four of five samples but once read the
+parameter \texttt{KA} instead of the contract's \texttt{K\_A} (a \texttt{KeyError}, scored $0$); the
+preview Gemini~3~Flash made the identical slip. The Claude models never do. This is a physics-correct,
+instruction-following failure---a specific, reproducible fragility of the Gemini family on this
+contract---and it is exactly the kind of error a judge grading prose would overlook but an executable
+harness catches. Notably, it is also why single-run scoring misleads even for a frontier model:
+Gemini~2.5's C1 is $4.0{\pm}2.0$, not a flat~$5$.
+
+We are deliberately narrow about what this shows. The fixed I/O contract removes the
+ontology-formation step (which quantities to introduce and name), leaving the physics (which terms
+appear, their signs, and how they combine); a perfect score is evidence that frontier models command
+first-principles \emph{unit-operation} modeling under a helpful contract. Importantly, the harder
+tier shows this competence extends beyond textbook staples: the frontier models handled a
+method-of-lines discretization with an upwind stencil and boundary condition, a four-species reaction
+network with a stoichiometric trap, and a flash whose $K$-values are nonlinear in composition through
+NRTL activity coefficients---the very non-idealities one might expect to expose them. What remains
+untested is scale and coupling, not category: multi-stage distillation columns solved as full MESH
+cascades, heterogeneous-catalysis or transport-limited kinetics, and tightly coupled control logic,
+which we did not include. Training-data contamination is a plausible contributor to frontier success
+on the textbook tier; the benchmark is designed to be robust to memorized \emph{final answers}---the
+contract fixes only names and ordering, grading is by executable physics rather than string match,
+and D1/D3 supply the governing equations (the upwind scheme, the NRTL formulae) in the prompt so that
+success reflects correct \emph{implementation} rather than recall of a derivation. Still, we cannot
+rule out that textbook derivations were seen in training, and regard extending PROBE to novel,
+larger-scale units as the natural way to further separate competence from recall.
 
 The open problem is therefore relocated to smaller, locally deployable models---the regime relevant
 to cost-sensitive or on-premise industrial deployment. There, three effects stand out. Model family
@@ -274,24 +475,37 @@ wrapper buys little over the far simpler strategy of sampling a few times and ke
 that passes the checks.
 
 \section{Limitations}
-The problem set is small (six problems) and the study uses a fixed I/O contract (a documented
-simplification). Frontier generations used an agent harness rather than pinned API calls
-(\todo{redo for camera-ready}). \todo{variance: $n{=}5$, temperature 0.4.} Some small models exhibit
-repetition collapse; results depend on decoding settings. An inadequate output-token budget can
-truncate a reasoning model's answer and masquerade as a failure---we use an 8000-token budget and
-re-ran affected cases (e.g.\ two Gemini~2.5~Flash problems that were truncated at a smaller budget
-and are correct with more tokens).
+The problem set is modest (nine problems). It spans ODE, DAE, distributed-parameter (PDE), and
+non-ideal-thermodynamic units, but each is a single unit operation or a two-unit flowsheet; it does
+not yet include multi-stage separations solved as full MESH cascades, heterogeneous or
+transport-limited kinetics, or embedded control logic, and extending it to those larger, coupled
+systems is the priority for future work. The study uses a fixed
+I/O contract (a documented simplification) that removes ontology formation and so measures physics
+skill given the correct variable set; a free-form variant without name pinning would additionally
+test naming, and we expect it to be harder. Scores are an ordinal $0$--$5$ composite; we summarize
+with means for compactness but report full per-run distributions, and the feedback comparison uses a
+rank-based (Wilcoxon) test that does not assume interval spacing. Coverage is limited by the
+Gemini free-tier daily quota (a few Gemini~2.5~Flash cells and the Gemini~3~Flash preview are partial
+and marked); the Claude models, which anchor the frontier claim, are complete at $n{=}5$ on all nine
+problems, as are all four local models. Some small models exhibit
+repetition collapse, and results depend on decoding settings and 4-bit quantization. An inadequate
+output-token budget can truncate a reasoning model's answer and masquerade as a failure---we use an
+8000-token budget (16000 for reasoning-heavy Gemini models) and re-ran affected cases.
 
 \section{Conclusion}
-An objective, executable benchmark reframes the LLM-process-modeling question. Frontier models are
-already reliable across ODE, DAE, and flowsheet unit operations; the open problem lives in smaller,
-locally deployable models, whose correctness is not only lower but highly stochastic. A
+An objective, executable benchmark reframes the LLM-process-modeling question. On canonical textbook
+ODE, DAE, and flowsheet unit operations, frontier models are already reliable---deterministically so
+across five samples---while the open problem lives in smaller, locally deployable models, whose
+correctness is not only lower but highly stochastic. A
 validation-feedback loop yields real within-conversation repairs yet, at a matched budget, does not
 beat best-of-$N$ resampling---so for these tasks the simplest reliable recipe is a capable model,
 sampled a few times, and filtered by executable checks.
 
 \section*{Data and code availability}
-\todo{link to repository with the benchmark, pipeline, and all generated candidates.}
+The benchmark problems, the L1--L5 validation pipeline, the mutant tests that validate it, and every
+generated candidate with its full per-level record are collected in a repository
+(\url{https://github.com/almi2000/probe-benchmark}), currently private for peer review and to be
+made public upon publication; it is available to reviewers and editors on request.
 
 \section*{AI-use disclosure}
 The authors used large language models (Anthropic Claude, via the Claude Code environment) to

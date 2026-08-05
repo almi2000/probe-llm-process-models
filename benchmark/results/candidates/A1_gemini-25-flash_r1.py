@@ -1,60 +1,59 @@
 def rhs(t, y, params):
     """
-    Calculates the time derivatives of concentrations in a continuous stirred-tank reactor (CSTR).
+    Calculates the time derivatives of concentrations in a CSTR for species A and B.
 
     Assumptions:
-    1.  Perfectly mixed: Reactor concentrations are uniform and equal to outlet concentrations.
-    2.  Constant liquid volume V: Simplifies mass balance, accumulation is dC/dt.
-    3.  Isothermal: Rate constant k is constant.
-    4.  Constant liquid density: Volumetric flow rates are additive and constant.
-    5.  Irreversible first-order reaction A -> B: Rate = k * C_A.
-    6.  Stoichiometry 1:1 for A -> B.
+    1.  Perfectly mixed reactor: Concentrations inside the reactor are uniform.
+    2.  Constant liquid volume V: Inlet and outlet volumetric flow rates are equal.
+    3.  Isothermal operation: Reaction rate constant k is constant.
+    4.  Constant liquid density: Volumetric flow rates can be used directly in mass balances.
+    5.  Irreversible first-order reaction: A -> B, with rate = k * C_A.
 
-    Parameters
-    ----------
+    Parameters:
     t : float
-        Current time (not explicitly used in this time-invariant ODE system, but required by solve_ivp).
-    y : list or numpy.ndarray
-        Current state vector [C_A, C_B] in mol/m^3.
-        C_A = y[0]
-        C_B = y[1]
+        Current time (not explicitly used in this autonomous system).
+    y : array_like
+        State vector [C_A, C_B] in mol/m^3.
+        C_A = y[0] (concentration of species A in the reactor)
+        C_B = y[1] (concentration of species B in the reactor)
     params : dict
-        Dictionary of parameters with the following keys (SI units):
-        F : Volumetric flow rate (m^3/s)
-        V : Reactor volume (m^3)
-        k : Reaction rate constant (1/s)
-        CAin : Inlet concentration of species A (mol/m^3)
-        CBin : Inlet concentration of species B (mol/m^3)
+        Dictionary of parameters:
+        F (float): Volumetric flow rate (m^3/s)
+        V (float): Reactor volume (m^3)
+        k (float): Reaction rate constant (1/s)
+        CAin (float): Inlet concentration of A (mol/m^3)
+        CBin (float): Inlet concentration of B (mol/m^3)
 
-    Returns
-    -------
+    Returns:
     list
-        Time derivatives of the concentrations [dC_A/dt, dC_B/dt] in mol/(m^3*s).
+        List of time derivatives [dC_A/dt, dC_B/dt] in mol/(m^3*s).
     """
-    # Extract state variables
+    # Unpack state variables
     C_A = y[0]
     C_B = y[1]
 
-    # Extract parameters
+    # Unpack parameters
     F = params['F']
     V = params['V']
     k = params['k']
     CAin = params['CAin']
     CBin = params['CBin']
 
-    # Calculate reaction rate (consumption of A, production of B)
-    # Assumption 5: Irreversible first-order reaction A -> B
-    reaction_rate_A = k * C_A
+    # Calculate the dilution rate (inverse of space time)
+    dilution_rate = F / V  # units: 1/s
 
-    # Mass balance for species A: Accumulation = In - Out - Consumption
-    # d(V*C_A)/dt = F*CAin - F*C_A - V*k*C_A
-    # Assumption 2: V is constant, so V*dC_A/dt = F*CAin - F*C_A - V*k*C_A
-    dCA_dt = (F / V) * (CAin - C_A) - reaction_rate_A
+    # Rate of reaction for A (consumption)
+    # For A -> B, rate of consumption of A = k * C_A
+    r_A = -k * C_A  # units: mol/(m^3*s)
 
-    # Mass balance for species B: Accumulation = In - Out + Production
-    # d(V*C_B)/dt = F*CBin - F*C_B + V*k*C_A
-    # Assumption 2: V is constant, so V*dC_B/dt = F*CBin - F*C_B + V*k*C_A
-    # Assumption 6: Stoichiometry 1:1, so production rate of B is equal to consumption rate of A
-    dCB_dt = (F / V) * (CBin - C_B) + reaction_rate_A
+    # Rate of reaction for B (formation)
+    # For A -> B (1:1 stoichiometry), rate of formation of B = k * C_A
+    r_B = k * C_A  # units: mol/(m^3*s)
 
-    return [dCA_dt, dCB_dt]
+    # Mass balance for species A: dC_A/dt = (F/V)*(CAin - C_A) + r_A
+    dC_A_dt = dilution_rate * (CAin - C_A) + r_A
+
+    # Mass balance for species B: dC_B/dt = (F/V)*(CBin - C_B) + r_B
+    dC_B_dt = dilution_rate * (CBin - C_B) + r_B
+
+    return [dC_A_dt, dC_B_dt]

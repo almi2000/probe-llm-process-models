@@ -1,0 +1,43 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:55:23",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 7.15e+03 (e.g. at (0.341, [42.281476816727036, 29.92759355995596, 56.022917276812905, 111.27766521114697, 27.637776778081736, 9.785834234793068, 114.39136982990033, 76.45503280480526, 44.4364400877004, 60.349085108123944, 11.627008880463382, 37.330874385869166, 4.635591731182163, 18.009941751907892, 56.92002395680732, 9.900331890918203, 38.81183285013096, 71.06155473522409, 103.4605758532291, 27.423891482038933, 43.54122474983314, 33.27198443276465, 34.36046171135911, 115.21781949659535, 51.9701553894362, 97.13103560202784, 17.971369769570895, 55.367175185876725, 56.10908414416887, 74.67948407062929, 80.7284498236112, 47.08157347101993, 23.79436683897199, 113.36872294690022, 44.451622494688344, 14.993817450312928, 65.00562242896316, 24.8276831152602, 96.09051774567783, 82.88599020047509], {'u': 0.3199692132783907, 'L': 0.5231933797482125, 'k': 0.24014877774232202, 'CAin': 132.82436808836133, 'CBin': 15.276514795726708}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.71e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    u = params['u']  # m/s\n    L = params['L']  # m\n    N = len(y) // 2  # number of nodes\n    k = params['k']  # 1/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    dz = L / N  # m, spacing between nodes\n    dC_A_dt = np.zeros(N)\n    dC_B_dt = np.zeros(N)\n\n    for i in range(N):\n        C_A_i = y[i]\n        C_A_ip1 = y[i+1] if i < N-1 else CAin  # upwind neighbour of node i\n        C_B_i = y[N+i]\n        C_B_ip1 = y[N+i+1] if i < N-1 else CBin\n\n        dC_A_dt[i] = -u * (C_A_i - C_A_ip1) / dz - k * C_A_i  # convective-reaction term\n        dC_B_dt[i] = -u * (C_B_i - C_B_ip1) / dz + k * C_A_i\n\n    return np.concatenate((dC_A_dt, dC_B_dt))",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    u = params['u']  # m/s\n    L = params['L']  # m\n    N = len(y) // 2  # number of nodes\n    k = params['k']  # 1/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    dz = L / N  # m, spacing between nodes\n    dC_A_dt = np.zeros(N)\n    dC_B_dt = np.zeros(N)\n\n    for i in range(N):\n        C_A_i = y[i]\n        C_A_ip1 = y[i+1] if i < N-1 else CAin  # upwind neighbour of node i\n        C_B_i = y[N+i]\n        C_B_ip1 = y[N+i+1] if i < N-1 else CBin\n\n        dC_A_dt[i] = -u * (C_A_i - C_A_ip1) / dz - k * C_A_i  # convective-reaction term\n        dC_B_dt[i] = -u * (C_B_i - C_B_ip1) / dz + k * C_A_i\n\n    return np.concatenate((dC_A_dt, dC_B_dt))\n```"
+}

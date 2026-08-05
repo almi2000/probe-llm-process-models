@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:32",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    import math\n\n    CA, CB, T = y\n\n    F = params[\"F\"]\n    V = params[\"V\"]\n    k0 = params[\"k0\"]\n    Ea = params[\"Ea\"]\n    R = params[\"R\"]\n    dHr = params[\"dHr\"]\n    rho = params[\"rho\"]\n    Cp = params[\"Cp\"]\n    UA = params[\"UA\"]\n    Tin = params[\"Tin\"]\n    Tc = params[\"Tc\"]\n    CAin = params[\"CAin\"]\n    CBin = params[\"CBin\"]\n\n    # Assumptions:\n    # - Single perfectly mixed CSTR, constant volume V (F_in = F_out = F).\n    # - Constant liquid density rho and heat capacity Cp (no dependence on\n    #   composition or temperature); feed and reactor contents share rho, Cp.\n    # - Irreversible first-order reaction A -> B, rate r = k(T) * CA\n    #   (mol / (m^3 s)), consuming A and producing B at the same molar rate.\n    # - Arrhenius rate constant k(T) = k0 * exp(-Ea / (R * T)), T in Kelvin.\n    # - dHr is the reaction enthalpy per mole of A reacted (negative for\n    #   exothermic reactions); heat release rate = -dHr * r * V.\n    # - Jacket heat removal follows Q = UA * (T - Tc) (positive when reactor\n    #   is hotter than coolant), with UA constant.\n    # - No heat of mixing, no volume change on reaction, no phase change.\n    # - Perfect mixing: outlet concentrations/temperature equal in-tank values.\n\n    k = k0 * math.exp(-Ea / (R * T))\n    r = k * CA  # mol/(m^3 s)\n\n    dCA_dt = (F / V) * (CAin - CA) - r\n    dCB_dt = (F / V) * (CBin - CB) + r\n    dT_dt = (F / V) * (Tin - T) + (-dHr) * r / (rho * Cp) - UA * (T - Tc) / (rho * Cp * V)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n"
+}

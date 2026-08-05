@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:30",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # - Constant liquid volume V (F_in = F_out = F, no volume change on reaction)\n    # - Perfectly mixed CSTR: outlet concentrations equal reactor (bulk) concentrations\n    # - Isothermal operation, constant density, constant physical properties\n    # - Single irreversible first-order reaction A -> B, rate r = k * C_A (mol/(m^3 s))\n    # - No other reactions, no mass transfer other than convective in/out flow\n    # - Parameters F, V, k, CAin, CBin are constant in time (time-invariant, but\n    #   function signature keeps them accessible via params dict for generality)\n\n    C_A, C_B = y\n\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    r = k * C_A  # reaction rate of A -> B, mol/(m^3 s)\n\n    dCA_dt = (F / V) * (CAin - C_A) - r\n    dCB_dt = (F / V) * (CBin - C_B) + r\n\n    return [dCA_dt, dCB_dt]\n"
+}

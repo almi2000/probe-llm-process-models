@@ -1,0 +1,22 @@
+{
+  "problem": "D3",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:54:03",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'exp' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Assumption: Feed is 1 mol basis, so F = 1, V = psi, L = 1 - psi\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Compute G_AB and G_BA\n    G_AB = exp(-alpha * tau_AB)\n    G_BA = exp(-alpha * tau_BA)\n    \n    # Compute gamma_A and gamma_B using NRTL model\n    def gamma_i(x_A, x_B, tau_AB, tau_BA, G_AB, G_BA):\n        # Ensure x_A and x_B are positive to avoid division by zero\n        if x_A <= 0 or x_B <= 0:\n            return float('inf')  # Avoid division by zero; this will not be the solution\n        # Compute gamma_A\n        if i == 'A':\n            term1 = tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n            term2 = tau_AB * G_AB / (x_B + x_A * G_AB)**2\n            ln_gamma_A = x_B**2 * (term1 + term2)\n            gamma_A = exp(ln_gamma_A)\n        else:  # i == 'B'\n            term1 = tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n            term2 = tau_BA * G_BA / (x_A + x_B * G_BA)**2\n            ln_gamma_B = x_A**2 * (term1 + term2)\n            gamma_B = exp(ln_gamma_B)\n        return gamma_A if i == 'A' else gamma_B\n    \n    # Compute K_A and K_B using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Residual 1: Component A material balance\n    # zA = psi * y_A + (1 - psi) * x_A\n    R1 = psi * y_A + (1 - psi) * x_A - zA\n    \n    # Residual 2: Component B material balance (equivalent to R1 since sum=1)\n    # zB = psi * y_B + (1 - psi) * x_B\n    # But since y_B = 1 - y_A and x_B = 1 - x_A, we can use:\n    R2 = psi * (1 - y_A) + (1 - psi) * (1 - x_A) - (1 - zA)\n    \n    # Residual 3: Vapour-liquid equilibrium for component A: y_A = K_A * x_A\n    R3 = y_A - K_A * x_A\n    \n    # Return residuals\n    return [R1, R2, R3]",
+  "raw": "```python\ndef residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Assumption: Feed is 1 mol basis, so F = 1, V = psi, L = 1 - psi\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Compute G_AB and G_BA\n    G_AB = exp(-alpha * tau_AB)\n    G_BA = exp(-alpha * tau_BA)\n    \n    # Compute gamma_A and gamma_B using NRTL model\n    def gamma_i(x_A, x_B, tau_AB, tau_BA, G_AB, G_BA):\n        # Ensure x_A and x_B are positive to avoid division by zero\n        if x_A <= 0 or x_B <= 0:\n            return float('inf')  # Avoid division by zero; this will not be the solution\n        # Compute gamma_A\n        if i == 'A':\n            term1 = tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n            term2 = tau_AB * G_AB / (x_B + x_A * G_AB)**2\n            ln_gamma_A = x_B**2 * (term1 + term2)\n            gamma_A = exp(ln_gamma_A)\n        else:  # i == 'B'\n            term1 = tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n            term2 = tau_BA * G_BA / (x_A + x_B * G_BA)**2\n            ln_gamma_B = x_A**2 * (term1 + term2)\n            gamma_B = exp(ln_gamma_B)\n        return gamma_A if i == 'A' else gamma_B\n    \n    # Compute K_A and K_B using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Residual 1: Component A material balance\n    # zA = psi * y_A + (1 - psi) * x_A\n    R1 = psi * y_A + (1 - psi) * x_A - zA\n    \n    # Residual 2: Component B material balance (equivalent to R1 since sum=1)\n    # zB = psi * y_B + (1 - psi) * x_B\n    # But since y_B = 1 - y_A and x_B = 1 - x_A, we can use:\n    R2 = psi * (1 - y_A) + (1 - psi) * (1 - x_A) - (1 - zA)\n    \n    # Residual 3: Vapour-liquid equilibrium for component A: y_A = K_A * x_A\n    R3 = y_A - K_A * x_A\n    \n    # Return residuals\n    return [R1, R2, R3]\n```"
+}

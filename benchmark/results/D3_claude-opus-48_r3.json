@@ -1,0 +1,40 @@
+{
+  "problem": "D3",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:41",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 0.00e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 0.00e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    # u = [psi, x_A, y_A]; psi = V/F (vapour fraction), F = 1 mol feed basis\n    psi, x_A, y_A = u\n\n    # Read parameters\n    zA     = params['zA']       # feed mole fraction of A\n    Psat_A = params['Psat_A']   # pure-component saturation pressure of A\n    Psat_B = params['Psat_B']   # pure-component saturation pressure of B\n    P      = params['P']        # drum pressure\n    tau_AB = params['tau_AB']   # NRTL binary interaction parameter A-B\n    tau_BA = params['tau_BA']   # NRTL binary interaction parameter B-A\n    alpha  = params['alpha']    # NRTL non-randomness parameter\n\n    # Complementary mole fractions (binary system)\n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n\n    # Import math (self-contained assumption: no external globals guaranteed)\n    from math import exp\n\n    # NRTL G parameters\n    G_AB = exp(-alpha * tau_AB)\n    G_BA = exp(-alpha * tau_BA)\n\n    # NRTL liquid-phase activity coefficients (composition from LIQUID phase x_A, x_B)\n    ln_gamma_A = x_B**2 * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n                           + tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    ln_gamma_B = x_A**2 * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n                           + tau_BA * G_BA / (x_A + x_B * G_BA)**2)\n    gamma_A = exp(ln_gamma_A)\n    gamma_B = exp(ln_gamma_B)\n\n    # Modified Raoult's law K-values\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    # Residuals:\n    # 1) Equilibrium for A: y_A = K_A * x_A\n    r1 = y_A - K_A * x_A\n    # 2) Equilibrium for B: y_B = K_B * x_B  (written with complementary fractions)\n    r2 = y_B - K_B * x_B\n    # 3) Component-A material balance: zA = psi*y_A + (1-psi)*x_A\n    r3 = zA - (psi * y_A + (1.0 - psi) * x_A)\n\n    return [r1, r2, r3]\n"
+}

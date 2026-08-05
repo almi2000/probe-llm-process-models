@@ -1,0 +1,40 @@
+{
+  "problem": "B3",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T00:07:10",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for a CSTR.\n    \n    Assumptions:\n    1. Perfect mixing (C_A, C_B inside reactor = C_A, C_B in exit stream).\n    2. Constant liquid volume (V) and constant density.\n    3. Isothermal operation (k is constant).\n    4. Reaction stoichiometry 2A -> B implies dCA/dt_rxn = -2*r and dCB/dt_rxn = +r.\n    \"\"\"\n    CA, CB = y\n    \n    # Extract parameters from dict\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Reaction rate: r = k * CA^2 (mol of reaction per m^3 per s)\n    r = k * (CA**2)\n    \n    # Mass balances: Accumulation = In - Out + Generation\n    # dCA/dt = (F/V)*(CAin - CA) - 2*r\n    # dCB/dt = (F/V)*(CBin - CB) + r\n    \n    tau_inv = F / V\n    dcadt = tau_inv * (CAin - CA) - 2.0 * r\n    dcbdt = tau_inv * (CBin - CB) + r\n    \n    return [dcadt, dcbdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for a CSTR.\n    \n    Assumptions:\n    1. Perfect mixing (C_A, C_B inside reactor = C_A, C_B in exit stream).\n    2. Constant liquid volume (V) and constant density.\n    3. Isothermal operation (k is constant).\n    4. Reaction stoichiometry 2A -> B implies dCA/dt_rxn = -2*r and dCB/dt_rxn = +r.\n    \"\"\"\n    CA, CB = y\n    \n    # Extract parameters from dict\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Reaction rate: r = k * CA^2 (mol of reaction per m^3 per s)\n    r = k * (CA**2)\n    \n    # Mass balances: Accumulation = In - Out + Generation\n    # dCA/dt = (F/V)*(CAin - CA) - 2*r\n    # dCB/dt = (F/V)*(CBin - CB) + r\n    \n    tau_inv = F / V\n    dcadt = tau_inv * (CAin - CA) - 2.0 * r\n    dcbdt = tau_inv * (CBin - CB) + r\n    \n    return [dcadt, dcbdt]\n```"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:57:49",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.02e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 2.46e-13 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Dynamic model of a CSTR with an exothermic first-order reaction A -> B.\n    \n    Assumptions:\n    1. Perfectly mixed reactor (CSTR) with constant liquid volume V.\n    2. Constant liquid density (rho) and heat capacity (Cp).\n    3. Irreversible first-order reaction kinetics (Arrhenius).\n    4. Negligible shaft work, potential/kinetic energy changes, and heat of mixing.\n    5. Constant overall heat transfer coefficient (UA) and coolant temperature (Tc).\n    \"\"\"\n    # Unpack state vector\n    CA, CB, T = y\n    \n    # Extract parameters from dict\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Arrhenius rate constant calculation\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Reaction rate per unit volume: r = k * CA\n    # Component mass balances\n    dCAdt = (F / V) * (CAin - CA) - k * CA\n    dCBdt = (F / V) * (CBin - CB) + k * CA\n    \n    # Energy balance\n    # Accumulation = Flow_In - Flow_Out + Generation_by_Reaction - Removal_by_Cooling\n    # rho*Cp*V * dT/dt = F*rho*Cp*(Tin - T) + (-dHr)*V*k*CA - UA*(T - Tc)\n    dTdt = (F / V) * (Tin - T) \\\n           - (dHr * k * CA) / (rho * Cp) \\\n           - (UA * (T - Tc)) / (V * rho * Cp)\n    \n    return [dCAdt, dCBdt, dTdt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Dynamic model of a CSTR with an exothermic first-order reaction A -> B.\n    \n    Assumptions:\n    1. Perfectly mixed reactor (CSTR) with constant liquid volume V.\n    2. Constant liquid density (rho) and heat capacity (Cp).\n    3. Irreversible first-order reaction kinetics (Arrhenius).\n    4. Negligible shaft work, potential/kinetic energy changes, and heat of mixing.\n    5. Constant overall heat transfer coefficient (UA) and coolant temperature (Tc).\n    \"\"\"\n    # Unpack state vector\n    CA, CB, T = y\n    \n    # Extract parameters from dict\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Arrhenius rate constant calculation\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Reaction rate per unit volume: r = k * CA\n    # Component mass balances\n    dCAdt = (F / V) * (CAin - CA) - k * CA\n    dCBdt = (F / V) * (CBin - CB) + k * CA\n    \n    # Energy balance\n    # Accumulation = Flow_In - Flow_Out + Generation_by_Reaction - Removal_by_Cooling\n    # rho*Cp*V * dT/dt = F*rho*Cp*(Tin - T) + (-dHr)*V*k*CA - UA*(T - Tc)\n    dTdt = (F / V) * (Tin - T) \\\n           - (dHr * k * CA) / (rho * Cp) \\\n           - (UA * (T - Tc)) / (V * rho * Cp)\n    \n    return [dCAdt, dCBdt, dTdt]\n```"
+}

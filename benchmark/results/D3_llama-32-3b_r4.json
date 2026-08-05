@@ -1,0 +1,22 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-05T20:41:43",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'G_AB' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import math\n\ndef residuals(u, params):\n    # Extract parameters from input dictionary\n    zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha = params['zA'], params['Psat_A'], params['Psat_B'], params['P'], params['tau_AB'], params['tau_BA'], params['alpha']\n    \n    # Define the vapour and liquid phases\n    x_A, y_A = u[1], u[2]\n    \n    # Calculate K values using modified Raoult's law\n    gamma_A = math.exp(tau_AB * (G_AB / (x_A + x_B * G_BA))**2) / (x_A + x_B * G_BA)\n    gamma_B = math.exp(tau_BA * (G_BA / (x_B + x_A * G_AB))**2) / (x_B + x_A * G_AB)\n    \n    # Calculate vapour and liquid phases\n    psi = y_A / (y_A + y_B)\n    y_B = 1 - psi\n    \n    # Define the residual functions\n    def resid_psi(u, params):\n        return u[0] - psi\n    \n    def resid_xA(u, params):\n        K_A = gamma_A * Psat_A / P\n        x_A_eqn = (K_A * y_A) / ((1 + K_A) * (y_A + y_B)) - x_A  # Material balance for A\n        return x_A_eqn\n    \n    def resid_yA(u, params):\n        K_B = gamma_B * Psat_B / P\n        y_A_eqn = (K_B * y_B) / ((1 + K_B) * (y_A + y_B)) - y_A  # Material balance for B\n        return y_A_eqn\n    \n    # Calculate residuals\n    resid_u = [resid_psi(u, params), resid_xA(u, params), resid_yA(u, params)]\n    \n    return resid_u",
+  "raw": "```python\nimport math\n\ndef residuals(u, params):\n    # Extract parameters from input dictionary\n    zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha = params['zA'], params['Psat_A'], params['Psat_B'], params['P'], params['tau_AB'], params['tau_BA'], params['alpha']\n    \n    # Define the vapour and liquid phases\n    x_A, y_A = u[1], u[2]\n    \n    # Calculate K values using modified Raoult's law\n    gamma_A = math.exp(tau_AB * (G_AB / (x_A + x_B * G_BA))**2) / (x_A + x_B * G_BA)\n    gamma_B = math.exp(tau_BA * (G_BA / (x_B + x_A * G_AB))**2) / (x_B + x_A * G_AB)\n    \n    # Calculate vapour and liquid phases\n    psi = y_A / (y_A + y_B)\n    y_B = 1 - psi\n    \n    # Define the residual functions\n    def resid_psi(u, params):\n        return u[0] - psi\n    \n    def resid_xA(u, params):\n        K_A = gamma_A * Psat_A / P\n        x_A_eqn = (K_A * y_A) / ((1 + K_A) * (y_A + y_B)) - x_A  # Material balance for A\n        return x_A_eqn\n    \n    def resid_yA(u, params):\n        K_B = gamma_B * Psat_B / P\n        y_A_eqn = (K_B * y_B) / ((1 + K_B) * (y_A + y_B)) - y_A  # Material balance for B\n        return y_A_eqn\n    \n    # Calculate residuals\n    resid_u = [resid_psi(u, params), resid_xA(u, params), resid_yA(u, params)]\n    \n    return resid_u\n```"
+}

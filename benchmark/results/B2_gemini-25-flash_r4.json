@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:52:58",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 6.07e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.71e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a semi-batch stirred reactor.\n\n    Assumptions:\n    1.  Perfectly mixed reactor: Concentrations are uniform throughout the reactor.\n    2.  Isothermal operation: Reaction rate constant 'k' is constant.\n    3.  Constant liquid density: Volumetric flow rates are additive, and volume changes\n        are solely due to inflow/outflow.\n    4.  Irreversible first-order reaction: A -> B, with rate = k * C_A.\n    5.  No outflow: The liquid volume increases only due to the feed.\n    6.  Constant feed volumetric flow rate (Fin) and inlet concentrations (CAin, CBin).\n\n    Parameters:\n    t : float\n        Current time (s). (Not explicitly used in this time-invariant system, but required by solve_ivp).\n    y : list or array\n        Current state vector [C_A, C_B, V].\n        C_A (mol/m^3): Concentration of species A.\n        C_B (mol/m^3): Concentration of species B.\n        V (m^3): Liquid volume in the reactor.\n    params : dict\n        Dictionary of parameters with keys:\n        'Fin' (m^3/s): Volumetric feed flow rate.\n        'k' (1/s): Reaction rate constant for A -> B.\n        'CAin' (mol/m^3): Inlet concentration of species A in the feed.\n        'CBin' (mol/m^3): Inlet concentration of species B in the feed.\n\n    Returns:\n    list\n        Time derivatives [dC_A/dt, dC_B/dt, dV/dt].\n    \"\"\"\n    # Unpack the state vector\n    C_A, C_B, V = y\n\n    # Unpack parameters\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # 1. Volume balance: dV/dt\n    # Since there is inflow (Fin) and no outflow, the volume simply increases with Fin.\n    dV_dt = Fin\n\n    # 2. Species A mole balance: d(C_A*V)/dt\n    # d(C_A*V)/dt = Fin*CAin - (rate of A consumed by reaction)\n    # d(C_A*V)/dt = Fin*CAin - k*C_A*V\n    # Using product rule: V*dC_A/dt + C_A*dV/dt = Fin*CAin - k*C_A*V\n    # Substitute dV/dt = Fin: V*dC_A/dt + C_A*Fin = Fin*CAin - k*C_A*V\n    # Rearrange for dC_A/dt:\n    dCA_dt = (Fin * CAin - C_A * Fin - k * C_A * V) / V\n    # This can also be written as: dCA_dt = Fin * (CAin - C_A) / V - k * C_A\n\n    # 3. Species B mole balance: d(C_B*V)/dt\n    # d(C_B*V)/dt = Fin*CBin + (rate of B produced by reaction)\n    # d(C_B*V)/dt = Fin*CBin + k*C_A*V\n    # Using product rule: V*dC_B/dt + C_B*dV/dt = Fin*CBin + k*C_A*V\n    # Substitute dV/dt = Fin: V*dC_B/dt + C_B*Fin = Fin*CBin + k*C_A*V\n    # Rearrange for dC_B/dt:\n    dCB_dt = (Fin * CBin - C_B * Fin + k * C_A * V) / V\n    # This can also be written as: dCB_dt = Fin * (CBin - C_B) / V + k * C_A\n\n    return [dCA_dt, dCB_dt, dV_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a semi-batch stirred reactor.\n\n    Assumptions:\n    1.  Perfectly mixed reactor: Concentrations are uniform throughout the reactor.\n    2.  Isothermal operation: Reaction rate constant 'k' is constant.\n    3.  Constant liquid density: Volumetric flow rates are additive, and volume changes\n        are solely due to inflow/outflow.\n    4.  Irreversible first-order reaction: A -> B, with rate = k * C_A.\n    5.  No outflow: The liquid volume increases only due to the feed.\n    6.  Constant feed volumetric flow rate (Fin) and inlet concentrations (CAin, CBin).\n\n    Parameters:\n    t : float\n        Current time (s). (Not explicitly used in this time-invariant system, but required by solve_ivp).\n    y : list or array\n        Current state vector [C_A, C_B, V].\n        C_A (mol/m^3): Concentration of species A.\n        C_B (mol/m^3): Concentration of species B.\n        V (m^3): Liquid volume in the reactor.\n    params : dict\n        Dictionary of parameters with keys:\n        'Fin' (m^3/s): Volumetric feed flow rate.\n        'k' (1/s): Reaction rate constant for A -> B.\n        'CAin' (mol/m^3): Inlet concentration of species A in the feed.\n        'CBin' (mol/m^3): Inlet concentration of species B in the feed.\n\n    Returns:\n    list\n        Time derivatives [dC_A/dt, dC_B/dt, dV/dt].\n    \"\"\"\n    # Unpack the state vector\n    C_A, C_B, V = y\n\n    # Unpack parameters\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # 1. Volume balance: dV/dt\n    # Since there is inflow (Fin) and no outflow, the volume simply increases with Fin.\n    dV_dt = Fin\n\n    # 2. Species A mole balance: d(C_A*V)/dt\n    # d(C_A*V)/dt = Fin*CAin - (rate of A consumed by reaction)\n    # d(C_A*V)/dt = Fin*CAin - k*C_A*V\n    # Using product rule: V*dC_A/dt + C_A*dV/dt = Fin*CAin - k*C_A*V\n    # Substitute dV/dt = Fin: V*dC_A/dt + C_A*Fin = Fin*CAin - k*C_A*V\n    # Rearrange for dC_A/dt:\n    dCA_dt = (Fin * CAin - C_A * Fin - k * C_A * V) / V\n    # This can also be written as: dCA_dt = Fin * (CAin - C_A) / V - k * C_A\n\n    # 3. Species B mole balance: d(C_B*V)/dt\n    # d(C_B*V)/dt = Fin*CBin + (rate of B produced by reaction)\n    # d(C_B*V)/dt = Fin*CBin + k*C_A*V\n    # Using product rule: V*dC_B/dt + C_B*dV/dt = Fin*CBin + k*C_A*V\n    # Substitute dV/dt = Fin: V*dC_B/dt + C_B*Fin = Fin*CBin + k*C_A*V\n    # Rearrange for dC_B/dt:\n    dCB_dt = (Fin * CBin - C_B * Fin + k * C_A * V) / V\n    # This can also be written as: dCB_dt = Fin * (CBin - C_B) / V + k * C_A\n\n    return [dCA_dt, dCB_dt, dV_dt]\n```"
+}

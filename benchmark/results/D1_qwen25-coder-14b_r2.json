@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:47:52",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    N = 20\n    dz = L / N\n    \n    # Initialize derivative arrays for C_A and C_B\n    dCAdt = [0] * N\n    dCbdt = [0] * N\n    \n    # Loop over nodes to compute derivatives using first-order upwind scheme\n    for i in range(N):\n        if i == 0:\n            # Use inlet conditions as upwind values at node 0\n            C_A_upwind = CAin\n            C_B_upwind = CBin\n        else:\n            C_A_upwind = y[i-1]\n            C_B_upwind = y[N+i-1]\n        \n        # Compute derivatives for species A and B\n        dCAdt[i] = -u * (y[i] - C_A_upwind) / dz - k * y[i]\n        dCbdt[i] = -u * (y[N+i] - C_B_upwind) / dz + k * y[i]\n    \n    # Concatenate derivatives for both species\n    dydt = dCAdt + dCbdt\n    \n    return dydt",
+  "raw": "```python\ndef rhs(t, y, params):\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    N = 20\n    dz = L / N\n    \n    # Initialize derivative arrays for C_A and C_B\n    dCAdt = [0] * N\n    dCbdt = [0] * N\n    \n    # Loop over nodes to compute derivatives using first-order upwind scheme\n    for i in range(N):\n        if i == 0:\n            # Use inlet conditions as upwind values at node 0\n            C_A_upwind = CAin\n            C_B_upwind = CBin\n        else:\n            C_A_upwind = y[i-1]\n            C_B_upwind = y[N+i-1]\n        \n        # Compute derivatives for species A and B\n        dCAdt[i] = -u * (y[i] - C_A_upwind) / dz - k * y[i]\n        dCbdt[i] = -u * (y[N+i] - C_B_upwind) / dz + k * y[i]\n    \n    # Concatenate derivatives for both species\n    dydt = dCAdt + dCbdt\n    \n    return dydt\n```"
+}

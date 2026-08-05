@@ -1,0 +1,46 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:57:29",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3) to 'mole / second ** 2 / meter ** 3' ([substance] / [time] ** 2 / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.17e+03 (e.g. at (0.281, [13.927150568257062, 92.49449897368734, 48.91371803253022, 45.661598634535245], {'F': 0.0439272229511632, 'V': 1.0301054764575144, 'k1': 0.22411554027271452, 'k2': 0.26682755426032756, 'k3': 4.9948164987028736e-05, 'CAin': 88.00787845792776, 'CBin': 15.779695146854003, 'CCin': 7.740610534413452, 'CDin': 1.3609442859029341}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.96e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Inertial effects neglected due to constant liquid volume V.\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # constant liquid volume (m^3)\n\n    # Concentrations of species A, B, C and D\n    CA = y[0]  # mol/m^3\n    CB = y[1]  # mol/m^3\n    CC = y[2]  # mol/m^3\n    CD = y[3]  # mol/m^3\n\n    k1 = params['k1']  # rate constant for A -> B reaction (s^-1)\n    k2 = params['k2']  # rate constant for B -> C reaction (s^-1)\n    k3 = params['k3']  # rate constant for 2A -> D reaction (m^3/s)\n\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # inlet concentration of D (mol/m^3)\n\n    dCAdt = -k1 * CA + k2 * CB - k3 * CA**2 * F / V  # rate of change of A\n    dBdt = k1 * CA - k2 * CB + CDin * F / V  # rate of change of B\n    dCBdt = k2 * CB - k3 * CDin * F / V  # rate of change of C\n    dCDdt = k3 * CA**2 * F / V  # rate of change of D\n\n    return [dCAdt, dBdt, dCBdt, dCDdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Inertial effects neglected due to constant liquid volume V.\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # constant liquid volume (m^3)\n\n    # Concentrations of species A, B, C and D\n    CA = y[0]  # mol/m^3\n    CB = y[1]  # mol/m^3\n    CC = y[2]  # mol/m^3\n    CD = y[3]  # mol/m^3\n\n    k1 = params['k1']  # rate constant for A -> B reaction (s^-1)\n    k2 = params['k2']  # rate constant for B -> C reaction (s^-1)\n    k3 = params['k3']  # rate constant for 2A -> D reaction (m^3/s)\n\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # inlet concentration of D (mol/m^3)\n\n    dCAdt = -k1 * CA + k2 * CB - k3 * CA**2 * F / V  # rate of change of A\n    dBdt = k1 * CA - k2 * CB + CDin * F / V  # rate of change of B\n    dCBdt = k2 * CB - k3 * CDin * F / V  # rate of change of C\n    dCDdt = k3 * CA**2 * F / V  # rate of change of D\n\n    return [dCAdt, dBdt, dCBdt, dCDdt]\n```"
+}

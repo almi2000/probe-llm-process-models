@@ -1,0 +1,22 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:55:17",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised KeyError('dz')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    u = params['u']  # m/s\n    L = params['L']  # m\n    k = params['k']  # 1/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    N = int(L / (params['dz']))  # number of nodes\n    dz = L / N  # m\n    C_A = y[:N]  # mol/m^3\n    C_B = y[N:]  # mol/m^3\n\n    dCdt_A = np.zeros(N)\n    dCdt_B = np.zeros(N)\n\n    for i in range(N):\n        if i == 0:  # inlet boundary condition\n            dCdt_A[i] = -u * (CAin - C_A[0]) / dz - k * C_A[0]\n            dCdt_B[i] = -u * (CBin - C_B[0]) / dz + k * C_A[0]\n        else:\n            dCdt_A[i] = -u * (C_A[i] - C_A[i-1]) / dz - k * C_A[i]\n            dCdt_B[i] = -u * (C_B[i] - C_B[i-1]) / dz + k * C_A[i]\n\n    return np.concatenate((dCdt_A, dCdt_B))",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    u = params['u']  # m/s\n    L = params['L']  # m\n    k = params['k']  # 1/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n\n    N = int(L / (params['dz']))  # number of nodes\n    dz = L / N  # m\n    C_A = y[:N]  # mol/m^3\n    C_B = y[N:]  # mol/m^3\n\n    dCdt_A = np.zeros(N)\n    dCdt_B = np.zeros(N)\n\n    for i in range(N):\n        if i == 0:  # inlet boundary condition\n            dCdt_A[i] = -u * (CAin - C_A[0]) / dz - k * C_A[0]\n            dCdt_B[i] = -u * (CBin - C_B[0]) / dz + k * C_A[0]\n        else:\n            dCdt_A[i] = -u * (C_A[i] - C_A[i-1]) / dz - k * C_A[i]\n            dCdt_B[i] = -u * (C_B[i] - C_B[i-1]) / dz + k * C_A[i]\n\n    return np.concatenate((dCdt_A, dCdt_B))\n```"
+}

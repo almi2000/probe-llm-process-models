@@ -1,0 +1,22 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-05T20:41:34",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised UnboundLocalError(\"cannot access local variable 'gamma_A' where it is not associated with a value\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import math\n\ndef residuals(u, params):\n    # Extract parameters from input dictionary\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Calculate K values using modified Raoult's law\n    def K_A(x_A, x_B):\n        gamma_A = math.exp(math.log(gamma_A) + x_B**2 * (tau_BA*(G_BA/(x_A + x_B*G_BA))**2 + tau_AB*G_AB/(x_B + x_A*G_AB)**2))\n        return gamma_A * Psat_A / P\n\n    def K_B(x_A, x_B):\n        gamma_B = math.exp(math.log(gamma_B) + x_A**2 * (tau_AB*(G_AB/(x_B + x_A*G_AB))**2 + tau_BA*G_BA/(x_A + x_B*G_BA)**2))\n        return gamma_B * Psat_B / P\n\n    # Equilibrium relations\n    def eq1(x_A, y_A):\n        return K_A(x_A, 1-x_A) - y_A\n\n    def eq2(y_A, x_A):\n        return K_B(x_A, 1-x_A) - y_A\n\n    # Material balance for component A\n    def mb_A(y_A, x_A):\n        return y_A - x_A\n\n    # Calculate vapour fraction psi = V/F\n    u[0] = (K_A(u[1], u[2]) * u[2] + K_B(u[1], u[2])) / (K_A(u[1], u[2]) + K_B(u[1], u[2]))\n\n    # Calculate residuals\n    r1 = eq1(u[1], u[2])\n    r2 = eq2(u[2], u[1])\n    r3 = mb_A(u[2], u[1])\n\n    return [r1, r2, r3]",
+  "raw": "```python\nimport math\n\ndef residuals(u, params):\n    # Extract parameters from input dictionary\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Calculate K values using modified Raoult's law\n    def K_A(x_A, x_B):\n        gamma_A = math.exp(math.log(gamma_A) + x_B**2 * (tau_BA*(G_BA/(x_A + x_B*G_BA))**2 + tau_AB*G_AB/(x_B + x_A*G_AB)**2))\n        return gamma_A * Psat_A / P\n\n    def K_B(x_A, x_B):\n        gamma_B = math.exp(math.log(gamma_B) + x_A**2 * (tau_AB*(G_AB/(x_B + x_A*G_AB))**2 + tau_BA*G_BA/(x_A + x_B*G_BA)**2))\n        return gamma_B * Psat_B / P\n\n    # Equilibrium relations\n    def eq1(x_A, y_A):\n        return K_A(x_A, 1-x_A) - y_A\n\n    def eq2(y_A, x_A):\n        return K_B(x_A, 1-x_A) - y_A\n\n    # Material balance for component A\n    def mb_A(y_A, x_A):\n        return y_A - x_A\n\n    # Calculate vapour fraction psi = V/F\n    u[0] = (K_A(u[1], u[2]) * u[2] + K_B(u[1], u[2])) / (K_A(u[1], u[2]) + K_B(u[1], u[2]))\n\n    # Calculate residuals\n    r1 = eq1(u[1], u[2])\n    r2 = eq2(u[2], u[1])\n    r3 = mb_A(u[2], u[1])\n\n    return [r1, r2, r3]\n```"
+}

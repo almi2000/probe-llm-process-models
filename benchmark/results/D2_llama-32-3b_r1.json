@@ -1,0 +1,46 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:57:25",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.36e+02 (e.g. at (0.281, [13.927150568257062, 92.49449897368734, 48.91371803253022, 45.661598634535245], {'F': 0.0439272229511632, 'V': 1.0301054764575144, 'k1': 0.22411554027271452, 'k2': 0.26682755426032756, 'k3': 4.9948164987028736e-05, 'CAin': 88.00787845792776, 'CBin': 15.779695146854003, 'CCin': 7.740610534413452, 'CDin': 1.3609442859029341}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.58e+05 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Constants and input parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n\n    # Density is assumed to be constant and equal to 1000 kg/m^3 (water at room temperature)\n    rho = 1000\n\n    # Inlet flow rates\n    FA = F * CAin / rho\n    FB = F * CBin / rho\n    FC = F * CCin / rho\n    FD = F * CDin / rho\n\n    # Volume of the reactor is constant and equal to V m^3\n    dV_dt = 0\n\n    # Concentrations in mol/m^3\n    CA, CB, CC, CD = y\n\n    # Rates of reaction\n    r1 = k1 * CA\n    r2 = k2 * CB\n    r3 = k3 * (CA ** 2)\n\n    # Material balances\n    dCA_dt = FA - F * CA / V + r1 - r3\n    dB_dt = FB - F * CB / V + r2\n    dCC_dt = FC - F * CC / V\n    dCD_dt = FD + 0.5 * k3 * (CA ** 2) - F * CD / V\n\n    # Return the rates of change as a vector\n    return [dCA_dt, dB_dt, dCC_dt, dCD_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Constants and input parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n\n    # Density is assumed to be constant and equal to 1000 kg/m^3 (water at room temperature)\n    rho = 1000\n\n    # Inlet flow rates\n    FA = F * CAin / rho\n    FB = F * CBin / rho\n    FC = F * CCin / rho\n    FD = F * CDin / rho\n\n    # Volume of the reactor is constant and equal to V m^3\n    dV_dt = 0\n\n    # Concentrations in mol/m^3\n    CA, CB, CC, CD = y\n\n    # Rates of reaction\n    r1 = k1 * CA\n    r2 = k2 * CB\n    r3 = k3 * (CA ** 2)\n\n    # Material balances\n    dCA_dt = FA - F * CA / V + r1 - r3\n    dB_dt = FB - F * CB / V + r2\n    dCC_dt = FC - F * CC / V\n    dCD_dt = FD + 0.5 * k3 * (CA ** 2) - F * CD / V\n\n    # Return the rates of change as a vector\n    return [dCA_dt, dB_dt, dCC_dt, dCD_dt]\n```"
+}

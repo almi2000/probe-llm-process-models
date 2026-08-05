@@ -1,0 +1,40 @@
+{
+  "problem": "D3",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:41",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 0.00e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 0.00e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    from math import exp\n\n    # Assumptions:\n    # - Isothermal, isobaric flash on a 1-mol feed basis (F = 1), so V = psi and L = 1 - psi.\n    # - Modified Raoult's law: K_i = gamma_i * Psat_i / P, with gamma_i from binary NRTL.\n    # - NRTL is symmetric in G_AB = exp(-alpha*tau_AB), G_BA = exp(-alpha*tau_BA).\n    # - Equilibrium written as y_i = K_i * x_i for both components (this pair of\n    #   equilibrium relations also enforces the summation constraints on x and y,\n    #   so an explicit sum equation is not needed).\n    # - Third residual is the component-A overall material balance.\n    # - gamma depends on the LIQUID composition x_A (x_B = 1 - x_A).\n\n    psi, x_A, y_A = u\n\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n\n    # NRTL activity coefficients (liquid phase)\n    G_AB = exp(-alpha * tau_AB)\n    G_BA = exp(-alpha * tau_BA)\n\n    ln_gamma_A = x_B**2 * (\n        tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n        + tau_AB * G_AB / (x_B + x_A * G_AB)**2\n    )\n    ln_gamma_B = x_A**2 * (\n        tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n        + tau_BA * G_BA / (x_A + x_B * G_BA)**2\n    )\n\n    gamma_A = exp(ln_gamma_A)\n    gamma_B = exp(ln_gamma_B)\n\n    # K-values via modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    # Residuals\n    r1 = y_A - K_A * x_A          # equilibrium, component A\n    r2 = y_B - K_B * x_B          # equilibrium, component B\n    r3 = zA - (psi * y_A + (1.0 - psi) * x_A)  # component-A material balance\n\n    return [r1, r2, r3]\n"
+}

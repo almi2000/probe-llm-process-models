@@ -1,0 +1,22 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:57:11",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'i_upwind' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Define parameters\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Discretize space into N=20 equal cell-centered nodes with spacing dz=L/N\n    N = 20\n    dz = L / N\n\n    # Unpack state vector y\n    C_A, C_B = y[:N], y[N:]\n\n    # Compute the time derivatives using finite differences\n    dC_A_dt = np.zeros(N)\n    dC_B_dt = np.zeros(N)\n\n    for i in range(1, N):\n        # Use FIRST-ORDER UPWIND (backward) finite difference for convective term at node i\n        C_i_upwind = CAin  # Inlet value as upwind neighbor of node 0\n\n        dC_A_dt[i] = -u * (C_A[i] - C_i_upwind) / dz - k * C_A[i]\n\n    for i in range(N):\n        # Use FIRST-ORDER UPWIND (backward) finite difference for convective term at node i\n        C_B[i_upwind] = CBin  # Inlet value as upwind neighbor of node 0\n\n        dC_B_dt[i] = -u * (C_B[i] - C_i_upwind) / dz + k * C_A[i]\n\n    return np.concatenate((dC_A_dt, dC_B_dt))",
+  "raw": "```python\nimport numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Define parameters\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Discretize space into N=20 equal cell-centered nodes with spacing dz=L/N\n    N = 20\n    dz = L / N\n\n    # Unpack state vector y\n    C_A, C_B = y[:N], y[N:]\n\n    # Compute the time derivatives using finite differences\n    dC_A_dt = np.zeros(N)\n    dC_B_dt = np.zeros(N)\n\n    for i in range(1, N):\n        # Use FIRST-ORDER UPWIND (backward) finite difference for convective term at node i\n        C_i_upwind = CAin  # Inlet value as upwind neighbor of node 0\n\n        dC_A_dt[i] = -u * (C_A[i] - C_i_upwind) / dz - k * C_A[i]\n\n    for i in range(N):\n        # Use FIRST-ORDER UPWIND (backward) finite difference for convective term at node i\n        C_B[i_upwind] = CBin  # Inlet value as upwind neighbor of node 0\n\n        dC_B_dt[i] = -u * (C_B[i] - C_i_upwind) / dz + k * C_A[i]\n\n    return np.concatenate((dC_A_dt, dC_B_dt))\n```"
+}

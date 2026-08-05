@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T00:05:57",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 7.87e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.60e-14 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side for the ODE system of a semi-batch reactor.\n    \n    Assumptions:\n    1. Perfect mixing: Concentrations are uniform throughout the reactor.\n    2. Isothermal operation: The rate constant k remains constant.\n    3. Constant density: Total volume change is solely due to the inlet flow rate.\n    4. Ideal mixing: No volume change upon mixing.\n    5. Reaction stoichiometry: A -> B (1:1 molar ratio).\n    \"\"\"\n    # Unpack state vector\n    CA, CB, V = y\n    \n    # Unpack parameters\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume balance: dV/dt = Fin - Fout; Fout = 0\n    dVdt = Fin\n    \n    # Species A mole balance: d(V*CA)/dt = Fin*CAin - k*CA*V\n    # Using product rule: V*(dCA/dt) + CA*(dV/dt) = Fin*CAin - k*CA*V\n    # dCA/dt = (Fin*CAin - k*CA*V - CA*Fin) / V\n    dCAdt = (Fin * (CAin - CA) / V) - k * CA\n    \n    # Species B mole balance: d(V*CB)/dt = Fin*CBin + k*CA*V\n    # Using product rule: V*(dCB/dt) + CB*(dV/dt) = Fin*CBin + k*CA*V\n    # dCB/dt = (Fin*CBin + k*CA*V - CB*Fin) / V\n    dCBdt = (Fin * (CBin - CB) / V) + k * CA\n    \n    return [dCAdt, dCBdt, dVdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side for the ODE system of a semi-batch reactor.\n    \n    Assumptions:\n    1. Perfect mixing: Concentrations are uniform throughout the reactor.\n    2. Isothermal operation: The rate constant k remains constant.\n    3. Constant density: Total volume change is solely due to the inlet flow rate.\n    4. Ideal mixing: No volume change upon mixing.\n    5. Reaction stoichiometry: A -> B (1:1 molar ratio).\n    \"\"\"\n    # Unpack state vector\n    CA, CB, V = y\n    \n    # Unpack parameters\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume balance: dV/dt = Fin - Fout; Fout = 0\n    dVdt = Fin\n    \n    # Species A mole balance: d(V*CA)/dt = Fin*CAin - k*CA*V\n    # Using product rule: V*(dCA/dt) + CA*(dV/dt) = Fin*CAin - k*CA*V\n    # dCA/dt = (Fin*CAin - k*CA*V - CA*Fin) / V\n    dCAdt = (Fin * (CAin - CA) / V) - k * CA\n    \n    # Species B mole balance: d(V*CB)/dt = Fin*CBin + k*CA*V\n    # Using product rule: V*(dCB/dt) + CB*(dV/dt) = Fin*CBin + k*CA*V\n    # dCB/dt = (Fin*CBin + k*CA*V - CB*Fin) / V\n    dCBdt = (Fin * (CBin - CB) / V) + k * CA\n    \n    return [dCAdt, dCBdt, dVdt]\n```"
+}

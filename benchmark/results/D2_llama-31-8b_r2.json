@@ -1,0 +1,46 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:55:56",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3) to 'mole / second / meter ** 6' ([substance] / [length] ** 6 / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.67e+02 (e.g. at (0.281, [13.927150568257062, 92.49449897368734, 48.91371803253022, 45.661598634535245], {'F': 0.0439272229511632, 'V': 1.0301054764575144, 'k1': 0.22411554027271452, 'k2': 0.26682755426032756, 'k3': 4.9948164987028736e-05, 'CAin': 88.00787845792776, 'CBin': 15.779695146854003, 'CCin': 7.740610534413452, 'CDin': 1.3609442859029341}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.96e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and no change in total volume of the tank\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k1 = params['k1']  # s^-1\n    k2 = params['k2']  # s^-1\n    k3 = params['k3']  # m^3/mol/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    CCin = params['CCin']  # mol/m^3\n    CDin = params['CDin']  # mol/m^3\n    \n    # Calculate the reaction rates (r1, r2, r3) in mol/s\n    r1 = k1 * y[0]\n    r2 = k2 * y[1]\n    r3 = 2 * k3 * y[0]**2\n    \n    # Calculate the accumulation terms for each species (dC/dt)\n    dCA_dt = (-r1 - r3) / V\n    dCB_dt = r1 - k2 * y[1] / V\n    dCC_dt = k2 * y[1] / V\n    dCD_dt = r3 / V\n    \n    # Calculate the outlet concentrations using the volumetric flow rate and inlet concentrations\n    CA_out = (F/V) * CAin + (1 - F/V) * y[0]\n    CB_out = (F/V) * CBin + (1 - F/V) * y[1]\n    CC_out = (F/V) * CCin + (1 - F/V) * y[2]\n    CD_out = (F/V) * CDin + (1 - F/V) * y[3]\n    \n    # Calculate the outlet concentrations as a function of time\n    CA_out_func = lambda t: CA_out\n    CB_out_func = lambda t: CB_out\n    CC_out_func = lambda t: CC_out\n    CD_out_func = lambda t: CD_out\n    \n    # Return the derivatives of the state vector (dC/dt)\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and no change in total volume of the tank\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k1 = params['k1']  # s^-1\n    k2 = params['k2']  # s^-1\n    k3 = params['k3']  # m^3/mol/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    CCin = params['CCin']  # mol/m^3\n    CDin = params['CDin']  # mol/m^3\n    \n    # Calculate the reaction rates (r1, r2, r3) in mol/s\n    r1 = k1 * y[0]\n    r2 = k2 * y[1]\n    r3 = 2 * k3 * y[0]**2\n    \n    # Calculate the accumulation terms for each species (dC/dt)\n    dCA_dt = (-r1 - r3) / V\n    dCB_dt = r1 - k2 * y[1] / V\n    dCC_dt = k2 * y[1] / V\n    dCD_dt = r3 / V\n    \n    # Calculate the outlet concentrations using the volumetric flow rate and inlet concentrations\n    CA_out = (F/V) * CAin + (1 - F/V) * y[0]\n    CB_out = (F/V) * CBin + (1 - F/V) * y[1]\n    CC_out = (F/V) * CCin + (1 - F/V) * y[2]\n    CD_out = (F/V) * CDin + (1 - F/V) * y[3]\n    \n    # Calculate the outlet concentrations as a function of time\n    CA_out_func = lambda t: CA_out\n    CB_out_func = lambda t: CB_out\n    CC_out_func = lambda t: CC_out\n    CD_out_func = lambda t: CD_out\n    \n    # Return the derivatives of the state vector (dC/dt)\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```"
+}

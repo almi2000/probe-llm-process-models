@@ -122,8 +122,10 @@ def _l3_structure(cand, mod, n=400) -> tuple[Level, str | None]:
         p = {k: float(rng.uniform(*R["params"][k])) for k in mod.PARAM_UNITS}
         t = float(rng.uniform(0.0, R.get("t_max", 1.0)))
         try:
-            a = np.asarray(cand(t, list(y), dict(p)), float)
-            b = np.asarray(ref(t, list(y), dict(p)), float)
+            # Pass y as an ndarray, matching how scipy.integrate.solve_ivp calls rhs
+            # (the documented target). A list would be stricter than the real solver.
+            a = np.asarray(cand(t, np.asarray(y, dtype=float), dict(p)), float)
+            b = np.asarray(ref(t, np.asarray(y, dtype=float), dict(p)), float)
         except Exception as e:
             return Level("L3 structure", "fail", f"candidate raised: {e!r}"), "structure"
         if a.shape != b.shape:
@@ -297,7 +299,8 @@ def evaluate(candidate, mod) -> Result:
         return res
     s0 = mod.SCENARIOS[0]
     try:
-        rhs(float(s0["t_span"][0]), list(map(float, s0["y0"])), dict(s0["params"]))
+        # Call rhs the way scipy.integrate.solve_ivp does: y as an ndarray.
+        rhs(float(s0["t_span"][0]), np.asarray(s0["y0"], dtype=float), dict(s0["params"]))
     except Exception as e:
         res.levels.append(Level("L1 syntax", "fail", f"call raised {e!r}"))
         res.error_classes.append("syntax")

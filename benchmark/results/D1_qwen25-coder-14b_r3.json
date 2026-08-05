@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:48:05",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    u = params['u']  # Velocity in m/s\n    L = params['L']  # Length of reactor in meters\n    k = params['k']  # Reaction rate constant in 1/s\n    CAin = params['CAin']  # Inlet concentration of A in mol/m^3\n    CBin = params['CBin']  # Inlet concentration of B in mol/m^3\n    \n    N = len(y) // 2  # Number of nodes for each species\n    dz = L / N  # Node spacing\n    \n    dCAdt = [0] * N\n    dCbdt = [0] * N\n    \n    # Boundary conditions\n    CA_upwind = CAin\n    CB_upwind = CBin\n    \n    # Loop over all nodes for species A and B\n    for i in range(N):\n        if i == 0:\n            # Use inlet concentration as upwind value at node 0\n            dCAdt[i] = -u * (y[i] - CA_upwind) / dz - k * y[i]\n            dCbdt[i] = -u * (y[N + i] - CB_upwind) / dz + k * y[i]\n        else:\n            # Use previous node as upwind value for interior nodes\n            dCAdt[i] = -u * (y[i] - y[i-1]) / dz - k * y[i]\n            dCbdt[i] = -u * (y[N + i] - y[N + i-1]) / dz + k * y[i]\n    \n    # Concatenate derivatives for A and B\n    dydt = dCAdt + dCbdt\n    \n    return dydt",
+  "raw": "```python\ndef rhs(t, y, params):\n    u = params['u']  # Velocity in m/s\n    L = params['L']  # Length of reactor in meters\n    k = params['k']  # Reaction rate constant in 1/s\n    CAin = params['CAin']  # Inlet concentration of A in mol/m^3\n    CBin = params['CBin']  # Inlet concentration of B in mol/m^3\n    \n    N = len(y) // 2  # Number of nodes for each species\n    dz = L / N  # Node spacing\n    \n    dCAdt = [0] * N\n    dCbdt = [0] * N\n    \n    # Boundary conditions\n    CA_upwind = CAin\n    CB_upwind = CBin\n    \n    # Loop over all nodes for species A and B\n    for i in range(N):\n        if i == 0:\n            # Use inlet concentration as upwind value at node 0\n            dCAdt[i] = -u * (y[i] - CA_upwind) / dz - k * y[i]\n            dCbdt[i] = -u * (y[N + i] - CB_upwind) / dz + k * y[i]\n        else:\n            # Use previous node as upwind value for interior nodes\n            dCAdt[i] = -u * (y[i] - y[i-1]) / dz - k * y[i]\n            dCbdt[i] = -u * (y[N + i] - y[N + i-1]) / dz + k * y[i]\n    \n    # Concatenate derivatives for A and B\n    dydt = dCAdt + dCbdt\n    \n    return dydt\n```"
+}

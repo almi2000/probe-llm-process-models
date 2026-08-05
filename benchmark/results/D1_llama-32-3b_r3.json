@@ -1,0 +1,45 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:57:14",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.13e+04 (e.g. at (0.747, [75.7469154773841, 88.96704820979507, 66.58644170121536, 0.8498017389995294, 80.16283605076715, 63.34792737202173, 82.83331632640105, 114.92014587392914, 58.925819160757925, 3.12170547904306, 63.961486836675675, 31.538450700103787, 60.159588752327984, 111.33568142658312, 88.25263902350551, 15.607869244039048, 83.60932274840083, 102.61553028729699, 2.408805781783312, 78.15285551491063, 5.799490146137378, 69.32916749212207, 30.121649594187435, 93.6604789464235, 47.09675701928264, 63.74863305391965, 36.03997467757852, 70.48419553138572, 35.20932340248625, 23.227532526466717, 45.9226573867212, 21.946377110628532, 33.75702210308939, 19.27673547612324, 66.06611473081279, 27.03491435514956, 27.777849935674546, 15.055655400543998, 25.63098805679273, 28.818388145655295], {'u': 0.4931372996123405, 'L': 1.4931091111646877, 'k': 0.058223699639982314, 'CAin': 124.94569379773101, 'CBin': 17.24293925471907}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A+B = inlet total at every node @SS=FAIL; non-negativity (all C>=0)=FAIL; limit k=0: outlet -> inlet=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (40, 18) vs (40, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure"
+  ],
+  "code": "import numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Unpack parameters and state vector\n    u, L, k, CAin, CBin = params['u'], params['L'], params['k'], params['CAin'], params['CBin']\n    \n    # Discretize space into N=20 equal cell-centered nodes with spacing dz=L/N\n    N = 20\n    dz = L / N\n    \n    # Calculate the time derivatives of C_A and C_B at each node i\n    dC_A_dt = np.zeros(N)\n    dC_B_dt = np.zeros(N)\n    \n    for i in range(N):\n        if i == 0:  # Inlet boundary condition, use upwind value from node -1\n            dC_A_dt[i] = -u * (CAin - y[-2]) / dz - k * y[0]\n        else:\n            dC_A_dt[i] = -u * (y[i-1] - y[i]) / dz - k * y[i]\n        \n        if i == 0:  # Inlet boundary condition, use upwind value from node -1\n            dC_B_dt[i] = u * (CBin - y[-2]) / dz + k * y[0]\n        else:\n            dC_B_dt[i] = u * (y[i-1] - y[i]) / dz + k * y[i]\n    \n    # Return the time derivatives as a vector\n    return np.concatenate((dC_A_dt, dC_B_dt))",
+  "raw": "```python\nimport numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Unpack parameters and state vector\n    u, L, k, CAin, CBin = params['u'], params['L'], params['k'], params['CAin'], params['CBin']\n    \n    # Discretize space into N=20 equal cell-centered nodes with spacing dz=L/N\n    N = 20\n    dz = L / N\n    \n    # Calculate the time derivatives of C_A and C_B at each node i\n    dC_A_dt = np.zeros(N)\n    dC_B_dt = np.zeros(N)\n    \n    for i in range(N):\n        if i == 0:  # Inlet boundary condition, use upwind value from node -1\n            dC_A_dt[i] = -u * (CAin - y[-2]) / dz - k * y[0]\n        else:\n            dC_A_dt[i] = -u * (y[i-1] - y[i]) / dz - k * y[i]\n        \n        if i == 0:  # Inlet boundary condition, use upwind value from node -1\n            dC_B_dt[i] = u * (CBin - y[-2]) / dz + k * y[0]\n        else:\n            dC_B_dt[i] = u * (y[i-1] - y[i]) / dz + k * y[i]\n    \n    # Return the time derivatives as a vector\n    return np.concatenate((dC_A_dt, dC_B_dt))\n```"
+}

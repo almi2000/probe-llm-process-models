@@ -1,32 +1,47 @@
 def rhs(t, y, params):
-    import math
-    # Assumptions:
-    # 1. Perfectly mixed CSTR with constant liquid volume V and constant density rho.
-    # 2. Irreversible first-order reaction A -> B with Arrhenius kinetics k(T).
-    # 3. Constant specific heat capacity Cp and reaction enthalpy dHr.
-    # 4. Heat transfer via jacket with overall coefficient UA and constant coolant temperature Tc.
-    # 5. Negligible shaft work, potential/kinetic energy changes, and heat of mixing.
+    """
+    Computes the derivatives for a CSTR with an irreversible first-order reaction A -> B.
     
+    Assumptions:
+    1. Perfectly mixed reactor (CSTR).
+    2. Constant liquid volume (V) and constant density (rho), implying F_in = F_out = F.
+    3. Constant heat capacity (Cp) and heat of reaction (dHr).
+    4. Arrhenius kinetics for the first-order reaction rate: r = k(T) * CA.
+    5. Negligible shaft work and potential/kinetic energy changes in the energy balance.
+    """
+    # Unpack state vector
     CA, CB, T = y
     
-    # Arrhenius rate constant: k(T) = k0 * exp(-Ea / (R * T))
-    k = params['k0'] * math.exp(-params['Ea'] / (params['R'] * T))
+    # Unpack parameters
+    F = params['F']
+    V = params['V']
+    k0 = params['k0']
+    Ea = params['Ea']
+    R = params['R']
+    dHr = params['dHr']
+    rho = params['rho']
+    Cp = params['Cp']
+    UA = params['UA']
+    Tin = params['Tin']
+    Tc = params['Tc']
+    CAin = params['CAin']
+    CBin = params['CBin']
     
-    # Reaction rate (mol/m^3/s)
+    # Arrhenius rate constant
+    k = k0 * (2.718281828459045 ** (-Ea / (R * T)))
+    
+    # Reaction rate per unit volume
     r = k * CA
     
-    # Mass balance for species A: dCA/dt = (F/V)*(CAin - CA) - r
-    dCAdt = (params['F'] / params['V']) * (params['CAin'] - CA) - r
+    # Mass balance for A: dCA/dt = (F/V)*(CAin - CA) - r
+    dCAdt = (F / V) * (CAin - CA) - r
     
-    # Mass balance for species B: dCB/dt = (F/V)*(CBin - CB) + r
-    dCBdt = (params['F'] / params['V']) * (params['CBin'] - CB) + r
+    # Mass balance for B: dCB/dt = (F/V)*(CBin - CB) + r
+    dCBdt = (F / V) * (CBin - CB) + r
     
-    # Energy balance: dT/dt = (Convection) + (Reaction Heat) - (Cooling)
-    # Term 1: (F/V)*(Tin - T)
-    # Term 2: - (dHr * r) / (rho * Cp) [Note: dHr < 0 for exothermic reactions]
-    # Term 3: - (UA * (T - Tc)) / (rho * V * Cp)
-    dTdt = (params['F'] / params['V']) * (params['Tin'] - T) \
-           - (params['dHr'] * r) / (params['rho'] * params['Cp']) \
-           - (params['UA'] * (T - params['Tc'])) / (params['rho'] * params['V'] * params['Cp'])
+    # Energy balance: 
+    # rho*V*Cp*dT/dt = rho*F*Cp*(Tin - T) + (-dHr)*V*r - UA*(T - Tc)
+    # Note: dHr is negative for exothermic reactions, so -dHr is the heat released.
+    dTdt = (F / V) * (Tin - T) + (-dHr * r) / (rho * Cp) - (UA * (T - Tc)) / (rho * V * Cp)
     
     return [dCAdt, dCBdt, dTdt]

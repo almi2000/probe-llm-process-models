@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:52:43",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.02e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Extract parameters\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    N = 20\n    dz = L / N\n\n    # Initialize derivative vector\n    dydt = [0.0] * (2 * N)\n\n    # Extract C_A and C_B arrays\n    CA = y[:N]\n    CB = y[N:]\n\n    # Compute dC_A/dt and dC_B/dt for each node\n    for i in range(N):\n        # First-order upwind (backward) for dC/dz: (C_i - C_{i-1})/dz\n        # For node 0, use inlet value as C_{-1}\n        if i == 0:\n            dC_A_dz = (CA[i] - CAin) / dz\n            dC_B_dz = (CB[i] - CBin) / dz\n        else:\n            dC_A_dz = (CA[i] - CA[i-1]) / dz\n            dC_B_dz = (CB[i] - CB[i-1]) / dz\n\n        # Reaction terms\n        dC_A_dt = -u * dC_A_dz - k * CA[i]\n        dC_B_dt = -u * dC_B_dz + k * CA[i]\n\n        # Assign to derivative vector\n        dydt[i] = dC_A_dt\n        dydt[N + i] = dC_B_dt\n\n    return dydt",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Extract parameters\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    N = 20\n    dz = L / N\n\n    # Initialize derivative vector\n    dydt = [0.0] * (2 * N)\n\n    # Extract C_A and C_B arrays\n    CA = y[:N]\n    CB = y[N:]\n\n    # Compute dC_A/dt and dC_B/dt for each node\n    for i in range(N):\n        # First-order upwind (backward) for dC/dz: (C_i - C_{i-1})/dz\n        # For node 0, use inlet value as C_{-1}\n        if i == 0:\n            dC_A_dz = (CA[i] - CAin) / dz\n            dC_B_dz = (CB[i] - CBin) / dz\n        else:\n            dC_A_dz = (CA[i] - CA[i-1]) / dz\n            dC_B_dz = (CB[i] - CB[i-1]) / dz\n\n        # Reaction terms\n        dC_A_dt = -u * dC_A_dz - k * CA[i]\n        dC_B_dt = -u * dC_B_dz + k * CA[i]\n\n        # Assign to derivative vector\n        dydt[i] = dC_A_dt\n        dydt[N + i] = dC_B_dt\n\n    return dydt\n```"
+}

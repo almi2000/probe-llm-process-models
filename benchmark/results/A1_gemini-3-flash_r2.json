@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:51:58",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Computes the time derivatives for a CSTR with an irreversible A -> B reaction.\n    \n    Assumptions:\n    1. Perfectly mixed reactor (CSTR).\n    2. Constant liquid volume (V) and constant density.\n    3. Isothermal operation (rate constant k is constant).\n    4. First-order reaction kinetics: r = k * CA.\n    5. Stoichiometry: 1 mole of A consumed produces 1 mole of B.\n    \"\"\"\n    # Unpack state vector\n    CA, CB = y\n    \n    # Unpack parameters\n    F = params['F']        # Volumetric flow rate (m^3/s)\n    V = params['V']        # Reactor volume (m^3)\n    k = params['k']        # First-order rate constant (1/s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    # Mass balance for Species A: Accumulation = In - Out + Generation\n    # V*dCA/dt = F*CAin - F*CA - V*k*CA\n    dCAdt = (F / V) * (CAin - CA) - k * CA\n    \n    # Mass balance for Species B: Accumulation = In - Out + Generation\n    # V*dCB/dt = F*CBin - F*CB + V*k*CA\n    dCBdt = (F / V) * (CBin - CB) + k * CA\n    \n    return [dCAdt, dCBdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Computes the time derivatives for a CSTR with an irreversible A -> B reaction.\n    \n    Assumptions:\n    1. Perfectly mixed reactor (CSTR).\n    2. Constant liquid volume (V) and constant density.\n    3. Isothermal operation (rate constant k is constant).\n    4. First-order reaction kinetics: r = k * CA.\n    5. Stoichiometry: 1 mole of A consumed produces 1 mole of B.\n    \"\"\"\n    # Unpack state vector\n    CA, CB = y\n    \n    # Unpack parameters\n    F = params['F']        # Volumetric flow rate (m^3/s)\n    V = params['V']        # Reactor volume (m^3)\n    k = params['k']        # First-order rate constant (1/s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    # Mass balance for Species A: Accumulation = In - Out + Generation\n    # V*dCA/dt = F*CAin - F*CA - V*k*CA\n    dCAdt = (F / V) * (CAin - CA) - k * CA\n    \n    # Mass balance for Species B: Accumulation = In - Out + Generation\n    # V*dCB/dt = F*CBin - F*CB + V*k*CA\n    dCBdt = (F / V) * (CBin - CB) + k * CA\n    \n    return [dCAdt, dCBdt]\n```"
+}

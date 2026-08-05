@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:37",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.02e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # First-order irreversible reaction A -> B in an isothermal PFR,\n    # discretized with N cell-centered nodes and first-order upwind\n    # (backward) finite differences for the convective term.\n    # Assumptions:\n    #   - Flow is strictly in +z with u >= 0, so the upwind neighbour of\n    #     node i is node i-1 (backward difference); this matches the\n    #     stated inlet/upwind BC without needing to check the sign of u.\n    #   - Inlet (Dirichlet) BC is imposed as the upwind ghost value of\n    #     node 0: C_A[-1] = CAin, C_B[-1] = CBin (constant in time).\n    #   - N is fixed at 20 as specified; dz = L / N (uniform spacing).\n    #   - The reaction is first order in C_A with rate k*C_A (mol/m^3/s);\n    #     it consumes A and produces B stoichiometrically 1:1.\n    #   - State ordering: y = [C_A[0..N-1], C_B[0..N-1]] (mol/m^3).\n    #   - No axial diffusion/dispersion (pure convection-reaction).\n    import numpy as np\n\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    N = 20\n    dz = L / N\n\n    y = np.asarray(y, dtype=float)\n    CA = y[:N]\n    CB = y[N:2 * N]\n\n    # Upwind (backward) neighbour values: node i uses node i-1,\n    # with the inlet value acting as the ghost neighbour of node 0.\n    CA_up = np.empty(N)\n    CB_up = np.empty(N)\n    CA_up[0] = CAin\n    CB_up[0] = CBin\n    CA_up[1:] = CA[:-1]\n    CB_up[1:] = CB[:-1]\n\n    # Convective term dC/dz ~ (C_i - C_{i-1}) / dz\n    dCA_dz = (CA - CA_up) / dz\n    dCB_dz = (CB - CB_up) / dz\n\n    # Reaction rate at each node\n    r = k * CA\n\n    dCA_dt = -u * dCA_dz - r\n    dCB_dt = -u * dCB_dz + r\n\n    dydt = np.empty(2 * N)\n    dydt[:N] = dCA_dt\n    dydt[N:2 * N] = dCB_dt\n    return dydt\n"
+}

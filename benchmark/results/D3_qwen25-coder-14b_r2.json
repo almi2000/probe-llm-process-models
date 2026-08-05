@@ -1,0 +1,42 @@
+{
+  "problem": "D3",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:50:31",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 7.31e-01"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 7.31e-01 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    psi, x_A, y_A = u  # Unpack variables: vapour fraction, liquid mole fraction of A, and vapour mole fraction of A\n    zA = params['zA']  # Feed mole fraction of A\n    Psat_A = params['Psat_A']  # Pure-component saturation pressure of A\n    Psat_B = params['Psat_B']  # Pure-component saturation pressure of B\n    P = params['P']  # Drum pressure\n    tau_AB = params['tau_AB']  # Binary interaction parameter between A and B\n    tau_BA = params['tau_BA']  # Binary interaction parameter between B and A\n    alpha = params['alpha']  # Non-randomness parameter\n\n    x_B = 1 - x_A  # Liquid mole fraction of B (assumption: total liquid mole fraction is 1)\n    y_B = 1 - y_A  # Vapour mole fraction of B (assumption: total vapour mole fraction is 1)\n\n    G_AB = np.exp(-alpha * tau_AB)  # Calculate G_AB\n    G_BA = np.exp(-alpha * tau_BA)  # Calculate G_BA\n\n    # Calculate ln(gamma_A) using the NRTL model\n    ln_gamma_A = x_B**2 * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2 + tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    \n    # Calculate ln(gamma_B) using the NRTL model\n    ln_gamma_B = x_A**2 * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2 + tau_BA * G_BA / (x_A + x_B * G_AB)**2)\n\n    # Calculate K-values for A and B using modified Raoult's law\n    K_A = np.exp(ln_gamma_A) * Psat_A / P\n    K_B = np.exp(ln_gamma_B) * Psat_B / P\n\n    # Equilibrium relation for component A: y_A = psi * x_A / (psi * x_A + (1 - psi) * zA)\n    residual1 = y_A - psi * x_A / (psi * x_A + (1 - psi) * zA)\n\n    # Equilibrium relation for component B: y_B = psi * x_B / (psi * x_B + (1 - psi) * (1 - zA))\n    residual2 = y_B - psi * x_B / (psi * x_B + (1 - psi) * (1 - zA))\n\n    # Material balance for component A: F*zA = V*y_A + L*x_A\n    # Since F = 1, V = psi, and L = 1 - psi, this simplifies to:\n    residual3 = zA - y_A * psi - x_A * (1 - psi)\n\n    return [residual1, residual2, residual3]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    psi, x_A, y_A = u  # Unpack variables: vapour fraction, liquid mole fraction of A, and vapour mole fraction of A\n    zA = params['zA']  # Feed mole fraction of A\n    Psat_A = params['Psat_A']  # Pure-component saturation pressure of A\n    Psat_B = params['Psat_B']  # Pure-component saturation pressure of B\n    P = params['P']  # Drum pressure\n    tau_AB = params['tau_AB']  # Binary interaction parameter between A and B\n    tau_BA = params['tau_BA']  # Binary interaction parameter between B and A\n    alpha = params['alpha']  # Non-randomness parameter\n\n    x_B = 1 - x_A  # Liquid mole fraction of B (assumption: total liquid mole fraction is 1)\n    y_B = 1 - y_A  # Vapour mole fraction of B (assumption: total vapour mole fraction is 1)\n\n    G_AB = np.exp(-alpha * tau_AB)  # Calculate G_AB\n    G_BA = np.exp(-alpha * tau_BA)  # Calculate G_BA\n\n    # Calculate ln(gamma_A) using the NRTL model\n    ln_gamma_A = x_B**2 * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2 + tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    \n    # Calculate ln(gamma_B) using the NRTL model\n    ln_gamma_B = x_A**2 * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2 + tau_BA * G_BA / (x_A + x_B * G_AB)**2)\n\n    # Calculate K-values for A and B using modified Raoult's law\n    K_A = np.exp(ln_gamma_A) * Psat_A / P\n    K_B = np.exp(ln_gamma_B) * Psat_B / P\n\n    # Equilibrium relation for component A: y_A = psi * x_A / (psi * x_A + (1 - psi) * zA)\n    residual1 = y_A - psi * x_A / (psi * x_A + (1 - psi) * zA)\n\n    # Equilibrium relation for component B: y_B = psi * x_B / (psi * x_B + (1 - psi) * (1 - zA))\n    residual2 = y_B - psi * x_B / (psi * x_B + (1 - psi) * (1 - zA))\n\n    # Material balance for component A: F*zA = V*y_A + L*x_A\n    # Since F = 1, V = psi, and L = 1 - psi, this simplifies to:\n    residual3 = zA - y_A * psi - x_A * (1 - psi)\n\n    return [residual1, residual2, residual3]\n```"
+}

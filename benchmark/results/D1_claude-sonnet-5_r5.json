@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:39",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    import numpy as np\n\n    # --- Assumptions ---\n    # 1) y = [CA_0..CA_{N-1], CB_0..CB_{N-1}] with N inferred from len(y)//2\n    #    (N=20 per problem statement; cell-centered nodes, dz = L/N).\n    # 2) First-order upwind (backward) FD for convection: dC/dz|_i ~= (C_i - C_{i-1})/dz.\n    # 3) Node 0's upstream neighbour is the inlet boundary value (ghost node),\n    #    i.e. C_A[-1] = CAin, C_B[-1] = CBin (Dirichlet inlet BC).\n    # 4) u, k are constant (isothermal, incompressible liquid, first-order\n    #    homogeneous reaction A -> B), no axial dispersion/diffusion term.\n    # 5) params supplies SI-consistent values.\n\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    y = np.asarray(y, dtype=float)\n    N = y.size // 2\n    dz = L / N\n\n    CA = y[:N]\n    CB = y[N:]\n\n    # Upwind (upstream) neighbour arrays, inlet BC feeds node 0's ghost value\n    CA_up = np.empty(N)\n    CA_up[0] = CAin\n    CA_up[1:] = CA[:-1]\n\n    CB_up = np.empty(N)\n    CB_up[0] = CBin\n    CB_up[1:] = CB[:-1]\n\n    dCA_dt = -u * (CA - CA_up) / dz - k * CA\n    dCB_dt = -u * (CB - CB_up) / dz + k * CA\n\n    return np.concatenate([dCA_dt, dCB_dt])\n"
+}

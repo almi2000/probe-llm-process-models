@@ -1,0 +1,40 @@
+{
+  "problem": "D3",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 1,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:41",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.12e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.12e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    # u = [psi, x_A, y_A], psi = V/F (vapor fraction on 1-mol feed basis)\n    #\n    # Assumptions:\n    # - Ideal vapor phase (fugacity coefficients = 1), so K_i = gamma_i*Psat_i/P\n    #   (modified Raoult's law) is applicable as given.\n    # - Isothermal/isobaric operation: T and P are fixed and consistent with the\n    #   supplied Psat_A, Psat_B (already evaluated at the flash temperature) and\n    #   with tau_AB, tau_BA, alpha (NRTL parameters assumed T-independent here).\n    # - Feed, vapor and liquid are all binary (A+B only), F = 1 mol total feed.\n    # - Single vapor-liquid equilibrium stage (no entrainment, instantaneous\n    #   equilibrium between the two exiting streams).\n    # - x_A, x_B, y_A, y_B are physically in [0,1]; this is enforced by the\n    #   solver's initial guess / bounds, not inside the residuals themselves.\n\n    psi, x_A, y_A = u\n\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n\n    G_AB = math.exp(-alpha * tau_AB)\n    G_BA = math.exp(-alpha * tau_BA)\n\n    ln_gamma_A = x_B**2 * (\n        tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n        + tau_AB * G_AB / (x_B + x_A * G_AB)**2\n    )\n    ln_gamma_B = x_A**2 * (\n        tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n        + tau_BA * G_BA / (x_A + x_B * G_BA)**2\n    )\n\n    gamma_A = math.exp(ln_gamma_A)\n    gamma_B = math.exp(ln_gamma_B)\n\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    r1 = y_A - K_A * x_A                     # VLE relation for A\n    r2 = y_B - K_B * x_B                     # VLE relation for B\n    r3 = zA - psi * y_A - (1.0 - psi) * x_A  # component-A material balance\n\n    return [r1, r2, r3]\n"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:48:16",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    u = params['u']  # Interstitial velocity (m/s)\n    L = params['L']  # Length of the reactor (m)\n    k = params['k']  # Reaction rate constant (1/s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    N = 20  # Number of nodes\n    dz = L / N  # Spatial discretization step\n    \n    dCAdt = [0] * N\n    dCbdt = [0] * N\n    \n    for i in range(N):\n        if i == 0:\n            # Use inlet value as upwind neighbor for node 0\n            CA_i_minus_1 = CAin\n            CB_i_minus_1 = CBin\n        else:\n            CA_i_minus_1 = y[i-1]\n            CB_i_minus_1 = y[N + i-1]\n        \n        dCAdt[i] = -u * (y[i] - CA_i_minus_1) / dz - k * y[i]\n        dCbdt[i] = -u * (y[N + i] - CB_i_minus_1) / dz + k * y[i]\n    \n    return dCAdt + dCbdt",
+  "raw": "```python\ndef rhs(t, y, params):\n    u = params['u']  # Interstitial velocity (m/s)\n    L = params['L']  # Length of the reactor (m)\n    k = params['k']  # Reaction rate constant (1/s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    N = 20  # Number of nodes\n    dz = L / N  # Spatial discretization step\n    \n    dCAdt = [0] * N\n    dCbdt = [0] * N\n    \n    for i in range(N):\n        if i == 0:\n            # Use inlet value as upwind neighbor for node 0\n            CA_i_minus_1 = CAin\n            CB_i_minus_1 = CBin\n        else:\n            CA_i_minus_1 = y[i-1]\n            CB_i_minus_1 = y[N + i-1]\n        \n        dCAdt[i] = -u * (y[i] - CA_i_minus_1) / dz - k * y[i]\n        dCbdt[i] = -u * (y[N + i] - CB_i_minus_1) / dz + k * y[i]\n    \n    return dCAdt + dCbdt\n```"
+}

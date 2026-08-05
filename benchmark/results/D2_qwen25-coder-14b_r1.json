@@ -1,0 +1,40 @@
+{
+  "problem": "D2",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:48:49",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.84e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Volume of the reactor (m^3)\n    k1 = params['k1']  # Rate constant for A -> B (1/s)\n    k2 = params['k2']  # Rate constant for B -> C (1/s)\n    k3 = params['k3']  # Rate constant for 2A -> D (m^3/mol/s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # Inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # Inlet concentration of D (mol/m^3)\n\n    # Unpack the state vector\n    CA, CB, CC, CD = y\n\n    # Calculate reaction rates\n    r1 = k1 * CA  # Rate of A -> B\n    r2 = k2 * CB  # Rate of B -> C\n    r3 = k3 * CA**2  # Rate of 2A -> D\n\n    # Material balance equations for each species\n    dCA_dt = (F / V) * (CAin - CA) - r1 - 2 * r3  # Change in concentration of A\n    dCB_dt = (F / V) * (CBin - CB) + r1 - r2  # Change in concentration of B\n    dCC_dt = (F / V) * (CCin - CC) + r2  # Change in concentration of C\n    dCD_dt = (F / V) * (CDin - CD) + r3  # Change in concentration of D\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters from the dictionary\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Volume of the reactor (m^3)\n    k1 = params['k1']  # Rate constant for A -> B (1/s)\n    k2 = params['k2']  # Rate constant for B -> C (1/s)\n    k3 = params['k3']  # Rate constant for 2A -> D (m^3/mol/s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # Inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # Inlet concentration of D (mol/m^3)\n\n    # Unpack the state vector\n    CA, CB, CC, CD = y\n\n    # Calculate reaction rates\n    r1 = k1 * CA  # Rate of A -> B\n    r2 = k2 * CB  # Rate of B -> C\n    r3 = k3 * CA**2  # Rate of 2A -> D\n\n    # Material balance equations for each species\n    dCA_dt = (F / V) * (CAin - CA) - r1 - 2 * r3  # Change in concentration of A\n    dCB_dt = (F / V) * (CBin - CB) + r1 - r2  # Change in concentration of B\n    dCC_dt = (F / V) * (CCin - CC) + r2  # Change in concentration of C\n    dCD_dt = (F / V) * (CDin - CD) + r3  # Change in concentration of D\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```\n\n**Assumptions:**\n- The reactor is perfectly mixed and operates under isothermal conditions.\n- The liquid density is constant.\n- The reactions are irreversible and follow first-order kinetics for A -> B and B -> C, with a second-order reaction for 2A -> D.\n- The state vector `y` is ordered as [C_A, C_B, C_C, C_D]."
+}

@@ -1,9 +1,12 @@
 {
   "problem": "C2",
   "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
   "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
   "run": 1,
-  "timestamp": "2026-07-30T22:45:52",
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:34",
   "score": 5,
   "levels": [
     {
@@ -19,7 +22,7 @@
     {
       "name": "L3 structure",
       "status": "pass",
-      "detail": "field matches (max rel dev 0.00e+00)"
+      "detail": "field matches (max rel dev 4.09e-14)"
     },
     {
       "name": "L4 physics",
@@ -29,9 +32,9 @@
     {
       "name": "L5 numerics",
       "status": "pass",
-      "detail": "nRMSE 0.00e+00 <= 0.02"
+      "detail": "nRMSE 8.31e-11 <= 0.02"
     }
   ],
   "error_classes": [],
-  "code": "def rhs(t, y, params):\n    CA1, CB1, CA2, CB2 = y\n\n    F0  = params['F0']    # fresh feed volumetric flow [m^3/s]\n    R   = params['R']     # recycle volumetric flow [m^3/s]\n    V1  = params['V1']    # reactor 1 liquid volume [m^3]\n    V2  = params['V2']    # reactor 2 liquid volume [m^3]\n    k   = params['k']     # first-order rate constant [1/s]\n    CA0 = params['CA0']   # fresh feed conc. of A [mol/m^3]\n    CB0 = params['CB0']   # fresh feed conc. of B [mol/m^3]\n\n    # Assumptions:\n    # - Perfectly mixed, isothermal, constant volume/density -> flow conserved at nodes.\n    # - Mixing point: F0 + R enter reactor 1, so flow through both reactors is F = F0 + R;\n    #   product draw = (F0 + R) - R = F0.\n    # - First-order A -> B (rate = k*CA), equal k in both reactors.\n    # - Recycle carries reactor-2 composition (CA2, CB2), no transport delay.\n\n    F = F0 + R\n\n    dCA1 = (F0 * CA0 + R * CA2 - F * CA1) / V1 - k * CA1\n    dCB1 = (F0 * CB0 + R * CB2 - F * CB1) / V1 + k * CA1\n    dCA2 = F * (CA1 - CA2) / V2 - k * CA2\n    dCB2 = F * (CB1 - CB2) / V2 + k * CA2\n\n    return [dCA1, dCB1, dCA2, dCB2]\n"
+  "code": "def rhs(t, y, params):\n    # State: y = [CA1, CB1, CA2, CB2], concentrations (mol/m^3) in reactor 1 then 2.\n    #\n    # Assumptions:\n    #  - Constant liquid density and constant reactor volumes V1, V2 => volumetric\n    #    flows are conserved at every junction (no volume change on mixing/reaction).\n    #  - Steady-state (algebraic) treatment of the flow network for the flow rates:\n    #    the mixing point receives fresh feed F0 and recycle R, so the feed to\n    #    reactor 1 is F1 = F0 + R. With constant volumes, the outflow of reactor 1\n    #    equals its inflow (F1), and the outflow of reactor 2 also equals F1 = F0 + R.\n    #    Of reactor 2's outlet, R is recycled and the remaining F0 leaves as product.\n    #    (Overall mass balance: what enters fresh, F0, must leave as product, F0.)\n    #  - Perfectly mixed, isothermal CSTRs: outlet concentration = tank concentration.\n    #  - Irreversible first-order reaction A -> B, rate r = k * CA (mol/m^3/s);\n    #    each mole of A consumed produces one mole of B (equal stoichiometry).\n    #  - k is a first-order rate constant in 1/s; all quantities in SI units.\n    #\n    CA1, CB1, CA2, CB2 = y\n    F0 = params['F0']\n    R  = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k  = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Flow into reactor 1 (fresh feed + recycle)\n    F1 = F0 + R  # = flow through both reactors (constant density, constant volumes)\n\n    # Mixed inlet concentrations to reactor 1 (fresh feed mixed with recycle from R2)\n    CA_in1 = (F0 * CA0 + R * CA2) / F1\n    CB_in1 = (F0 * CB0 + R * CB2) / F1\n\n    # Reactor 1 balances\n    dCA1 = (F1 * (CA_in1 - CA1)) / V1 - k * CA1\n    dCB1 = (F1 * (CB_in1 - CB1)) / V1 + k * CA1\n\n    # Reactor 2 balances (inlet = reactor 1 outlet, flow F1)\n    dCA2 = (F1 * (CA1 - CA2)) / V2 - k * CA2\n    dCB2 = (F1 * (CB1 - CB2)) / V2 + k * CA2\n\n    return [dCA1, dCB1, dCA2, dCB2]\n"
 }

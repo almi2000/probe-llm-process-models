@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:33",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State vector y = [C_A, C_B, V]\n    C_A, C_B, V = y\n\n    # Parameters (SI units)\n    Fin = params['Fin']    # inlet volumetric flow rate [m^3/s]\n    k = params['k']        # first-order rate constant [1/s]\n    CAin = params['CAin']  # inlet concentration of A [mol/m^3]\n    CBin = params['CBin']  # inlet concentration of B [mol/m^3]\n\n    # Assumptions:\n    # - Perfectly mixed, isothermal -> k constant, concentrations uniform.\n    # - Constant liquid density and constant partial molar volumes, so\n    #   volumes are additive and dV/dt = Fin (no outflow, semi-batch).\n    # - Irreversible first-order reaction A -> B: r = k*C_A [mol/(m^3 s)],\n    #   consuming A and producing B stoichiometrically 1:1.\n    # - Reaction causes no net volume change (constant density assumption).\n    #\n    # Species mole balance on a variable-volume CSTR-type vessel:\n    #   d(V*C_i)/dt = Fin*C_i,in + V*(generation_i)\n    # Expanding d(V*C_i)/dt = V*dC_i/dt + C_i*dV/dt with dV/dt = Fin gives:\n    #   dC_i/dt = (Fin/V)*(C_i,in - C_i) + generation_i\n\n    dV_dt = Fin\n\n    dCA_dt = (Fin / V) * (CAin - C_A) - k * C_A\n    dCB_dt = (Fin / V) * (CBin - C_B) + k * C_A\n\n    return [dCA_dt, dCB_dt, dV_dt]\n"
+}

@@ -1,9 +1,12 @@
 {
   "problem": "C2",
   "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
   "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
   "run": 1,
-  "timestamp": "2026-07-30T22:45:50",
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:35",
   "score": 5,
   "levels": [
     {
@@ -33,5 +36,5 @@
     }
   ],
   "error_classes": [],
-  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # - Constant liquid density -> volumetric flows add/subtract linearly.\n    # - V1, V2 constant -> Q1 = F0+R through reactor 1; Q2 = Q1 through reactor 2;\n    #   product stream = Q2 - R = F0.\n    # - Perfect mixing: reactor outlet concentration equals bulk concentration.\n    # - Recycle drawn from reactor 2 outlet: recycle concentrations equal CA2, CB2.\n    # - Single irreversible first-order reaction A -> B, rate = k*CA in each reactor.\n    # - Isothermal (k constant); mixing point has negligible holdup.\n\n    CA1, CB1, CA2, CB2 = y\n\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    Q1 = F0 + R\n    Q2 = Q1\n\n    CA1_in = (F0 * CA0 + R * CA2) / Q1\n    CB1_in = (F0 * CB0 + R * CB2) / Q1\n\n    rate1 = k * CA1\n    rate2 = k * CA2\n\n    dCA1_dt = (Q1 * (CA1_in - CA1)) / V1 - rate1\n    dCB1_dt = (Q1 * (CB1_in - CB1)) / V1 + rate1\n    dCA2_dt = (Q2 * (CA1 - CA2)) / V2 - rate2\n    dCB2_dt = (Q2 * (CB1 - CB2)) / V2 + rate2\n\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n"
+  "code": "def rhs(t, y, params):\n    # State: y = [CA1, CB1, CA2, CB2] (mol/m^3), reactor 1 then reactor 2.\n    #\n    # Assumptions:\n    # - Constant liquid density => volumetric flows add linearly, no volume change on mixing/reaction.\n    # - Steady-state (constant) volumes V1, V2; perfectly mixed, isothermal CSTRs.\n    # - Reaction A -> B, irreversible, first order in A, rate = k*CA (same k, same T in both reactors).\n    # - Recycle stream is drawn from reactor 2's outlet (concentration CA2, CB2) at flow rate R\n    #   and mixed with fresh feed (F0, CA0, CB0) before entering reactor 1.\n    # - Overall flow balance: stream entering reactor 1 has flow rate (F0 + R).\n    #   Since total volumetric flow is conserved through each reactor (constant density,\n    #   no accumulation of total volume), the flow leaving reactor 1 into reactor 2 is\n    #   also (F0 + R), and the flow leaving reactor 2 (split into recycle R and product\n    #   F0) is also (F0 + R) = R + (F0), consistent with overall mass balance.\n    # - No reaction volume change, no separate purge stream (recycle + product = reactor 2 outlet).\n    # - B is inert with respect to further reaction (only produced from A).\n\n    CA1, CB1, CA2, CB2 = y\n\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    Fin1 = F0 + R  # total flow into reactor 1 (fresh feed + recycle)\n\n    # Mixing point ahead of reactor 1: combine fresh feed (F0, CA0, CB0)\n    # with recycle stream (R, CA2, CB2) drawn from reactor 2 outlet.\n    CA_mix = (F0 * CA0 + R * CA2) / Fin1\n    CB_mix = (F0 * CB0 + R * CB2) / Fin1\n\n    # Reactor 1 mole balances (CSTR, first-order consumption of A, production of B)\n    rA1 = k * CA1\n    dCA1_dt = (Fin1 * (CA_mix - CA1)) / V1 - rA1\n    dCB1_dt = (Fin1 * (CB_mix - CB1)) / V1 + rA1\n\n    # Flow from reactor 1 to reactor 2 equals Fin1 (F0 + R), no accumulation of total flow\n    Fin2 = Fin1\n\n    # Reactor 2 mole balances\n    rA2 = k * CA2\n    dCA2_dt = (Fin2 * (CA1 - CA2)) / V2 - rA2\n    dCB2_dt = (Fin2 * (CB1 - CB2)) / V2 + rA2\n\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n"
 }

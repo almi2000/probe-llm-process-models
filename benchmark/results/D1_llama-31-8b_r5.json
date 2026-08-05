@@ -1,0 +1,45 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:55:41",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.18e+04 (e.g. at (0.842, [104.63738173239454, 107.12644738653138, 70.34368226043684, 53.336461872378614, 15.484948564578618, 12.867290479605984, 56.06162811563977, 57.182111807869816, 111.52155293741805, 2.5235063131776725, 118.81005727618911, 41.33045728653785, 74.72986731687529, 6.797752743416177, 115.04224593771187, 6.485588909747699, 102.32725655453584, 39.33677689978569, 111.74909199991194, 90.15515757619845, 13.206593883890836, 15.898786049799218, 113.85771331244982, 104.13548325792353, 21.591332342813295, 83.56308081519065, 61.27870318195494, 44.483192095671036, 31.0086607373089, 67.65162274441005, 2.7560315189870765, 81.81338402256263, 58.67281472364737, 90.12746736438291, 55.243756640580244, 39.001245535173965, 38.10312554139402, 9.474939115007794, 5.530140565013593, 4.759037215753188], {'u': 0.22170630129445623, 'L': 1.8515682831177422, 'k': 0.48593941643184513, 'CAin': 101.0857913070652, 'CBin': 11.494440585542145}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A+B = inlet total at every node @SS=FAIL; non-negativity (all C>=0)=FAIL; limit k=0: outlet -> inlet=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 2.99e+02 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    N = int(len(y)/2)  # number of nodes in PFR\n    u, L, k, CAin, CBin = params['u'], params['L'], params['k'], params['CAin'], params['CBin']\n    \n    # discretize space into N equal cell-centered nodes with spacing dz=L/N\n    dz = L / N\n    \n    # initialize arrays to store derivatives of C_A and C_B at each node\n    dC_Adz = np.zeros(N)\n    dC_Bdz = np.zeros(N)\n    \n    for i in range(1, N):  # loop over nodes 1..N-1 (skip inlet node)\n        dC_Adz[i] = -u * (y[N+i] - y[N+i-1]) / dz  # first-order upwind finite difference\n        dC_Bdz[i] = u * (y[N+i] - y[N+i-1]) / dz\n    \n    # add reaction term to derivatives at each node\n    for i in range(N):\n        dC_Adz[i] -= k * y[N+i]\n        dC_Bdz[i] += k * y[N+i]\n    \n    # set inlet boundary conditions (upwind neighbours of node 0)\n    dC_Adz[0] = -u * CAin / dz\n    dC_Bdz[0] = u * CBin / dz\n    \n    # assemble derivatives into output vector dydt\n    dydt = np.concatenate((dC_Adz, dC_Bdz))\n    \n    return dydt",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    N = int(len(y)/2)  # number of nodes in PFR\n    u, L, k, CAin, CBin = params['u'], params['L'], params['k'], params['CAin'], params['CBin']\n    \n    # discretize space into N equal cell-centered nodes with spacing dz=L/N\n    dz = L / N\n    \n    # initialize arrays to store derivatives of C_A and C_B at each node\n    dC_Adz = np.zeros(N)\n    dC_Bdz = np.zeros(N)\n    \n    for i in range(1, N):  # loop over nodes 1..N-1 (skip inlet node)\n        dC_Adz[i] = -u * (y[N+i] - y[N+i-1]) / dz  # first-order upwind finite difference\n        dC_Bdz[i] = u * (y[N+i] - y[N+i-1]) / dz\n    \n    # add reaction term to derivatives at each node\n    for i in range(N):\n        dC_Adz[i] -= k * y[N+i]\n        dC_Bdz[i] += k * y[N+i]\n    \n    # set inlet boundary conditions (upwind neighbours of node 0)\n    dC_Adz[0] = -u * CAin / dz\n    dC_Bdz[0] = u * CBin / dz\n    \n    # assemble derivatives into output vector dydt\n    dydt = np.concatenate((dC_Adz, dC_Bdz))\n    \n    return dydt\n```"
+}

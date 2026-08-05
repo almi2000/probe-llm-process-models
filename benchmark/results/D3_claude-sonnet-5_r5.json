@@ -1,0 +1,40 @@
+{
+  "problem": "D3",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:41",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.12e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.12e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    import math\n\n    psi, xA, yA = u  # psi = V/F (vapor fraction), xA = liquid mole frac A, yA = vapor mole frac A\n\n    zA = params[\"zA\"]\n    Psat_A = params[\"Psat_A\"]\n    Psat_B = params[\"Psat_B\"]\n    P = params[\"P\"]\n    tau_AB = params[\"tau_AB\"]\n    tau_BA = params[\"tau_BA\"]\n    alpha = params[\"alpha\"]\n\n    # Assumptions:\n    # - Binary system, isothermal/isobaric flash; F = 1 mol basis.\n    # - NRTL binary parameters (tau_AB, tau_BA, alpha) are given directly (dimensionless).\n    # - Vapor phase is ideal (modified Raoult's law): K_i = gamma_i * Psat_i / P.\n    # - Both liquid and vapor phases are present (0 < psi < 1) at the solution.\n\n    xB = 1.0 - xA\n    yB = 1.0 - yA\n\n    GAB = math.exp(-alpha * tau_AB)\n    GBA = math.exp(-alpha * tau_BA)\n\n    ln_gammaA = xB**2 * (\n        tau_BA * (GBA / (xA + xB * GBA))**2\n        + tau_AB * GAB / (xB + xA * GAB)**2\n    )\n    ln_gammaB = xA**2 * (\n        tau_AB * (GAB / (xB + xA * GAB))**2\n        + tau_BA * GBA / (xA + xB * GBA)**2\n    )\n\n    gammaA = math.exp(ln_gammaA)\n    gammaB = math.exp(ln_gammaB)\n\n    K_A = gammaA * Psat_A / P\n    K_B = gammaB * Psat_B / P\n\n    # Equilibrium relations\n    r1 = yA - K_A * xA\n    r2 = yB - K_B * xB\n\n    # Component-A material balance (F = 1 mol): zA = psi*yA + (1-psi)*xA\n    r3 = zA - psi * yA - (1.0 - psi) * xA\n\n    return [r1, r2, r3]\n"
+}

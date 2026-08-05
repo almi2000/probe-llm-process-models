@@ -1,0 +1,22 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:56:20",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised ValueError('too many values to unpack (expected 2)')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Calculate liquid and vapour phase mole fractions\n    x_A, y_A = u\n\n    # Calculate K-values using modified Raoult's law\n    G_AB = np.exp(-alpha*tau_AB)\n    G_BA = np.exp(-alpha*tau_BA)\n\n    K_A = (G_BA/(x_A + (1-x_A)*G_BA))**2 * tau_BA / Psat_A / P + G_AB / (1 - x_A + x_A*G_AB)**2 * tau_AB\n    K_B = (G_AB/(1 - x_A + x_A*G_AB))**2 * tau_AB / Psat_B / P + G_BA / (x_A + (1-x_A)*G_BA)**2 * tau_BA\n\n    # Calculate vapour and liquid phase mole fractions\n    y_B = 1 - y_A\n    x_B = 1 - x_A\n\n    # Equilibrium relations\n    residual_1 = K_A*y_A - x_A  # Component A equilibrium relation\n    residual_2 = K_B*y_B - x_B  # Component B equilibrium relation\n    residual_3 = (y_A + y_B) - u[0]  # Vapour phase mole fraction constraint\n\n    return [residual_1, residual_2, residual_3]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Calculate liquid and vapour phase mole fractions\n    x_A, y_A = u\n\n    # Calculate K-values using modified Raoult's law\n    G_AB = np.exp(-alpha*tau_AB)\n    G_BA = np.exp(-alpha*tau_BA)\n\n    K_A = (G_BA/(x_A + (1-x_A)*G_BA))**2 * tau_BA / Psat_A / P + G_AB / (1 - x_A + x_A*G_AB)**2 * tau_AB\n    K_B = (G_AB/(1 - x_A + x_A*G_AB))**2 * tau_AB / Psat_B / P + G_BA / (x_A + (1-x_A)*G_BA)**2 * tau_BA\n\n    # Calculate vapour and liquid phase mole fractions\n    y_B = 1 - y_A\n    x_B = 1 - x_A\n\n    # Equilibrium relations\n    residual_1 = K_A*y_A - x_A  # Component A equilibrium relation\n    residual_2 = K_B*y_B - x_B  # Component B equilibrium relation\n    residual_3 = (y_A + y_B) - u[0]  # Vapour phase mole fraction constraint\n\n    return [residual_1, residual_2, residual_3]\n```"
+}

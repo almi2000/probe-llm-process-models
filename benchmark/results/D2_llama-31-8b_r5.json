@@ -1,0 +1,40 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:56:11",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.56e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and isothermal conditions\n    CA, CB, CC, CD = y\n    \n    F, V, k1, k2, k3, CAin, CBin, CCin, CDin = params.values()\n    \n    # Calculate reaction rates\n    r1 = k1 * CA  # First-order rate for A -> B\n    r2 = k2 * CB  # First-order rate for B -> C\n    r3 = k3 * np.power(CA, 2)  # Second-order rate for 2A -> D\n    \n    # Calculate net reaction rates\n    dCA_dt = -r1 - 2*r3 + (F/V)*(CAin - CA)  # Species A balance equation\n    dCB_dt = r1 - r2 + (F/V)*(CBin - CB)  # Species B balance equation\n    dCC_dt = r2 + (F/V)*(CCin - CC)  # Species C balance equation\n    dCD_dt = r3 + (F/V)*(CDin - CD)  # Species D balance equation\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant density and isothermal conditions\n    CA, CB, CC, CD = y\n    \n    F, V, k1, k2, k3, CAin, CBin, CCin, CDin = params.values()\n    \n    # Calculate reaction rates\n    r1 = k1 * CA  # First-order rate for A -> B\n    r2 = k2 * CB  # First-order rate for B -> C\n    r3 = k3 * np.power(CA, 2)  # Second-order rate for 2A -> D\n    \n    # Calculate net reaction rates\n    dCA_dt = -r1 - 2*r3 + (F/V)*(CAin - CA)  # Species A balance equation\n    dCB_dt = r1 - r2 + (F/V)*(CBin - CB)  # Species B balance equation\n    dCC_dt = r2 + (F/V)*(CCin - CC)  # Species C balance equation\n    dCD_dt = r3 + (F/V)*(CDin - CD)  # Species D balance equation\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```"
+}

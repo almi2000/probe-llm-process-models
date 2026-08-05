@@ -1,0 +1,43 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-05T20:41:45",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "unsolvable (base): The iteration is not making good progress, as measured by the \n improvement from the last ten iterations."
+    },
+    {
+      "name": "L4 physics",
+      "status": "skip",
+      "detail": "no solution"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "no solution"
+    }
+  ],
+  "error_classes": [
+    "numeric",
+    "structure"
+  ],
+  "code": "import math\n\ndef residuals(u, params):\n    # Extract parameters from input dictionary\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Calculate K-values\n    gamma_A = math.exp(-alpha*tau_AB) * (Psat_A/P)\n    gamma_B = math.exp(-alpha*tau_BA) * (Psat_B/P)\n\n    # Equilibrium relations\n    eq1 = gamma_A - u[0]*zA  # Vapour-liquid equilibrium for component A\n    eq2 = gamma_B - u[0]*(1-zA)  # Vapour-liquid equilibrium for component B\n\n    # Component-A material balance\n    xB = 1 - u[1]\n    yA = u[1]/(u[0]*zA + u[1]*xB)\n    eq3 = yA - zA  # Material balance for component A\n\n    return [eq1, eq2, eq3]  # Return list of residuals",
+  "raw": "```python\nimport math\n\ndef residuals(u, params):\n    # Extract parameters from input dictionary\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # Calculate K-values\n    gamma_A = math.exp(-alpha*tau_AB) * (Psat_A/P)\n    gamma_B = math.exp(-alpha*tau_BA) * (Psat_B/P)\n\n    # Equilibrium relations\n    eq1 = gamma_A - u[0]*zA  # Vapour-liquid equilibrium for component A\n    eq2 = gamma_B - u[0]*(1-zA)  # Vapour-liquid equilibrium for component B\n\n    # Component-A material balance\n    xB = 1 - u[1]\n    yA = u[1]/(u[0]*zA + u[1]*xB)\n    eq3 = yA - zA  # Material balance for component A\n\n    return [eq1, eq2, eq3]  # Return list of residuals\n```"
+}

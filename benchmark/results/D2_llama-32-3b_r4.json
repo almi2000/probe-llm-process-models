@@ -1,0 +1,46 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:57:34",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / meter ** 3' ([substance] / [length] ** 3) to 'mole / second / meter ** 3' ([substance] / [time] / [length] ** 3)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.96e+04 (e.g. at (0.624, [69.33732252022125, 71.64208319157031, 12.03412532748901, 37.16974227055276], {'F': 0.009889579937161073, 'V': 1.6961107891732912, 'k1': 0.20500615335478364, 'k2': 0.08685460837075706, 'k3': 2.8907777174839833e-05, 'CAin': 187.95546358595365, 'CBin': 0.9997258208178805, 'CCin': 14.242716870761923, 'CDin': 13.548696448134017}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=FAIL; non-negativity (all C>=0)=FAIL; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (4, 3) vs (4, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure",
+    "units"
+  ],
+  "code": "import numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side of the differential equations for a CSTR with three irreversible reactions.\n\n    Parameters:\n    t (float): time\n    y (array float): state vector [C_A, C_B, C_C, C_D]\n    params (dict): parameters F, V, k1, k2, k3, CAin, CBin, CCin, CDin\n\n    Returns:\n    dydt (array float): derivative of the state vector\n    \"\"\"\n    \n    # Get parameters from dictionary\n    F, V, k1, k2, k3, CAin, CBin, CCin, CDin = params.values()\n    \n    # Calculate volumetric flow rate per unit volume\n    F_per_V = F / V\n    \n    # Calculate outlet concentrations (assuming perfect mixing)\n    CAout, CBout, CCout, CDout = y\n    \n    # Calculate rates of reactions\n    r1 = k1 * CAout  # first-order reaction A -> B\n    r2 = k2 * CBout  # first-order reaction B -> C\n    r3 = k3 * (CAout ** 2) / V  # second-order reaction 2A -> D\n    \n    # Calculate rates of species transport into the reactor\n    CAin_out = CAout - F_per_V * CAin\n    CBin_out = CBout - F_per_V * CBin\n    CCin_out = CCout - F_per_V * CCin\n    CDin_out = CDout - F_per_V * CDin\n    \n    # Calculate net rates of species formation or destruction\n    dCAdt = r1 + CAin_out\n    dBdt = r2 + CBin_out\n    dCCdt = r3 + CCin_out\n    dCDdt = -r3 + CDin_out\n    \n    return np.array([dCAdt, dBdt, dCCdt, dCDdt])",
+  "raw": "```python\nimport numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side of the differential equations for a CSTR with three irreversible reactions.\n\n    Parameters:\n    t (float): time\n    y (array float): state vector [C_A, C_B, C_C, C_D]\n    params (dict): parameters F, V, k1, k2, k3, CAin, CBin, CCin, CDin\n\n    Returns:\n    dydt (array float): derivative of the state vector\n    \"\"\"\n    \n    # Get parameters from dictionary\n    F, V, k1, k2, k3, CAin, CBin, CCin, CDin = params.values()\n    \n    # Calculate volumetric flow rate per unit volume\n    F_per_V = F / V\n    \n    # Calculate outlet concentrations (assuming perfect mixing)\n    CAout, CBout, CCout, CDout = y\n    \n    # Calculate rates of reactions\n    r1 = k1 * CAout  # first-order reaction A -> B\n    r2 = k2 * CBout  # first-order reaction B -> C\n    r3 = k3 * (CAout ** 2) / V  # second-order reaction 2A -> D\n    \n    # Calculate rates of species transport into the reactor\n    CAin_out = CAout - F_per_V * CAin\n    CBin_out = CBout - F_per_V * CBin\n    CCin_out = CCout - F_per_V * CCin\n    CDin_out = CDout - F_per_V * CDin\n    \n    # Calculate net rates of species formation or destruction\n    dCAdt = r1 + CAin_out\n    dBdt = r2 + CBin_out\n    dCCdt = r3 + CCin_out\n    dCDdt = -r3 + CDin_out\n    \n    return np.array([dCAdt, dBdt, dCCdt, dCDdt])\n```"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "B3",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack state (mol/m^3), in the exact order [C_A, C_B]\n    C_A, C_B = y\n\n    # Parameters (SI units)\n    F    = params['F']      # volumetric flow rate in = out, m^3/s (constant V, constant density)\n    V    = params['V']      # constant liquid volume, m^3\n    k    = params['k']      # rate constant, r = k*C_A**2, units (m^3/mol/s)\n    CAin = params['CAin']   # inlet concentration of A, mol/m^3\n    CBin = params['CBin']   # inlet concentration of B, mol/m^3\n\n    # Assumptions:\n    #  - Constant density + constant V  => outlet volumetric flow = inlet flow = F\n    #  - Perfectly mixed: outlet concentrations equal reactor (state) concentrations\n    #  - Isothermal, constant k (no energy balance needed)\n    #  - Reaction 2A -> B, rate r = k*C_A**2 is the reaction rate (mol reaction / m^3 / s):\n    #       consumption of A: 2 mol A per reaction event  -> dC_A/dt loss = 2*r\n    #       production  of B: 1 mol B per reaction event  -> dC_B/dt gain = 1*r\n    r = k * C_A**2\n\n    # Species mole balances per unit volume:\n    dCA_dt = (F / V) * (CAin - C_A) - 2.0 * r\n    dCB_dt = (F / V) * (CBin - C_B) + 1.0 * r\n\n    return [dCA_dt, dCB_dt]\n"
+}

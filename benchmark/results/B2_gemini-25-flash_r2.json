@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:52:30",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 5.41e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.68e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a semi-batch stirred reactor.\n\n    Assumptions:\n    1.  Perfectly mixed: Concentrations are uniform throughout the reactor.\n    2.  Isothermal: The reaction rate constant 'k' is constant.\n    3.  Constant liquid density: Volumetric flow rates are additive, and the\n        reaction does not cause a significant change in volume.\n    4.  Irreversible first-order reaction A -> B: The rate of consumption of A\n        is r_A = k * C_A, and the rate of generation of B is r_B = k * C_A.\n    5.  No outflow: The liquid volume in the reactor increases only due to the feed.\n    6.  Constant feed volumetric flow rate (Fin) and inlet concentrations (CAin, CBin).\n    7.  Initial volume V is non-zero, ensuring no division by zero in concentration derivatives.\n\n    Parameters:\n    t : float\n        Current time (s).\n    y : list or array_like\n        Current state vector [C_A, C_B, V].\n        C_A : Concentration of species A (mol/m^3).\n        C_B : Concentration of species B (mol/m^3).\n        V   : Liquid volume in the reactor (m^3).\n    params : dict\n        Dictionary of parameters with the following keys:\n        'Fin'  : Volumetric feed flow rate (m^3/s).\n        'k'    : Reaction rate constant for A -> B (1/s).\n        'CAin' : Inlet concentration of species A in the feed (mol/m^3).\n        'CBin' : Inlet concentration of species B in the feed (mol/m^3).\n\n    Returns:\n    list\n        Time derivatives [dC_A/dt, dC_B/dt, dV/dt].\n    \"\"\"\n    # Unpack the state vector\n    C_A, C_B, V = y\n\n    # Unpack parameters\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # --- Differential equations ---\n\n    # 1. Volume balance (dV/dt)\n    # Since there is no outflow, the volume increases solely by the inflow rate.\n    dVdt = Fin\n\n    # 2. Species A mole balance (dC_A/dt)\n    # General mole balance: d(V*C_A)/dt = Fin*CAin - r_A*V\n    # Expanding d(V*C_A)/dt = V*dC_A/dt + C_A*dV/dt\n    # So, V*dC_A/dt + C_A*dV/dt = Fin*CAin - k*C_A*V\n    # Substituting dV/dt = Fin:\n    # V*dC_A/dt + C_A*Fin = Fin*CAin - k*C_A*V\n    # V*dC_A/dt = Fin*CAin - C_A*Fin - k*C_A*V\n    dCAdt = (Fin * (CAin - C_A) - k * C_A * V) / V\n\n    # 3. Species B mole balance (dC_B/dt)\n    # General mole balance: d(V*C_B)/dt = Fin*CBin + r_B*V\n    # Expanding d(V*C_B)/dt = V*dC_B/dt + C_B*dV/dt\n    # So, V*dC_B/dt + C_B*dV/dt = Fin*CBin + k*C_A*V\n    # Substituting dV/dt = Fin:\n    # V*dC_B/dt + C_B*Fin = Fin*CBin + k*C_A*V\n    # V*dC_B/dt = Fin*CBin - C_B*Fin + k*C_A*V\n    dCBdt = (Fin * (CBin - C_B) + k * C_A * V) / V\n\n    return [dCAdt, dCBdt, dVdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a semi-batch stirred reactor.\n\n    Assumptions:\n    1.  Perfectly mixed: Concentrations are uniform throughout the reactor.\n    2.  Isothermal: The reaction rate constant 'k' is constant.\n    3.  Constant liquid density: Volumetric flow rates are additive, and the\n        reaction does not cause a significant change in volume.\n    4.  Irreversible first-order reaction A -> B: The rate of consumption of A\n        is r_A = k * C_A, and the rate of generation of B is r_B = k * C_A.\n    5.  No outflow: The liquid volume in the reactor increases only due to the feed.\n    6.  Constant feed volumetric flow rate (Fin) and inlet concentrations (CAin, CBin).\n    7.  Initial volume V is non-zero, ensuring no division by zero in concentration derivatives.\n\n    Parameters:\n    t : float\n        Current time (s).\n    y : list or array_like\n        Current state vector [C_A, C_B, V].\n        C_A : Concentration of species A (mol/m^3).\n        C_B : Concentration of species B (mol/m^3).\n        V   : Liquid volume in the reactor (m^3).\n    params : dict\n        Dictionary of parameters with the following keys:\n        'Fin'  : Volumetric feed flow rate (m^3/s).\n        'k'    : Reaction rate constant for A -> B (1/s).\n        'CAin' : Inlet concentration of species A in the feed (mol/m^3).\n        'CBin' : Inlet concentration of species B in the feed (mol/m^3).\n\n    Returns:\n    list\n        Time derivatives [dC_A/dt, dC_B/dt, dV/dt].\n    \"\"\"\n    # Unpack the state vector\n    C_A, C_B, V = y\n\n    # Unpack parameters\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # --- Differential equations ---\n\n    # 1. Volume balance (dV/dt)\n    # Since there is no outflow, the volume increases solely by the inflow rate.\n    dVdt = Fin\n\n    # 2. Species A mole balance (dC_A/dt)\n    # General mole balance: d(V*C_A)/dt = Fin*CAin - r_A*V\n    # Expanding d(V*C_A)/dt = V*dC_A/dt + C_A*dV/dt\n    # So, V*dC_A/dt + C_A*dV/dt = Fin*CAin - k*C_A*V\n    # Substituting dV/dt = Fin:\n    # V*dC_A/dt + C_A*Fin = Fin*CAin - k*C_A*V\n    # V*dC_A/dt = Fin*CAin - C_A*Fin - k*C_A*V\n    dCAdt = (Fin * (CAin - C_A) - k * C_A * V) / V\n\n    # 3. Species B mole balance (dC_B/dt)\n    # General mole balance: d(V*C_B)/dt = Fin*CBin + r_B*V\n    # Expanding d(V*C_B)/dt = V*dC_B/dt + C_B*dV/dt\n    # So, V*dC_B/dt + C_B*dV/dt = Fin*CBin + k*C_A*V\n    # Substituting dV/dt = Fin:\n    # V*dC_B/dt + C_B*Fin = Fin*CBin + k*C_A*V\n    # V*dC_B/dt = Fin*CBin - C_B*Fin + k*C_A*V\n    dCBdt = (Fin * (CBin - C_B) + k * C_A * V) / V\n\n    return [dCAdt, dCBdt, dVdt]\n```"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:37",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.02e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    #  - y is a flat array/list of length 2N: first N entries are C_A at nodes\n    #    0..N-1, next N entries are C_B at nodes 0..N-1 (mol/m^3).\n    #  - N is fixed at 20 cell-centered nodes; dz = L/N.\n    #  - Isothermal, constant interstitial velocity u > 0 in +z, so first-order\n    #    UPWIND (backward) differencing is used for dC/dz: (C_i - C_{i-1})/dz.\n    #  - Upwind neighbour of node 0 is the inlet: C_A[-1]=CAin, C_B[-1]=CBin\n    #    (Dirichlet inlet). Outlet needs no BC with pure backward upwinding.\n    #  - Irreversible first-order reaction A->B with rate k*C_A (k>=0).\n    #  - SI units throughout (m, s, mol/m^3, 1/s).\n    import numpy as np\n\n    N = 20\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    dz = L / N\n\n    y = np.asarray(y, dtype=float)\n    CA = y[:N]\n    CB = y[N:2 * N]\n\n    # Upwind (backward) neighbour concentrations: shift by one, inject inlet at node 0.\n    CA_up = np.empty(N)\n    CB_up = np.empty(N)\n    CA_up[0] = CAin\n    CB_up[0] = CBin\n    CA_up[1:] = CA[:-1]\n    CB_up[1:] = CB[:-1]\n\n    # Convective term (first-order upwind) and reaction source/sink.\n    dCA_dz = (CA - CA_up) / dz\n    dCB_dz = (CB - CB_up) / dz\n\n    rA = k * CA\n    dCA_dt = -u * dCA_dz - rA\n    dCB_dt = -u * dCB_dz + rA\n\n    return np.concatenate((dCA_dt, dCB_dt))\n"
+}

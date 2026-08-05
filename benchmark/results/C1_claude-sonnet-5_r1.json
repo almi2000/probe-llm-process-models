@@ -1,9 +1,12 @@
 {
   "problem": "C1",
   "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
   "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
   "run": 1,
-  "timestamp": "2026-07-30T22:42:30",
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:34",
   "score": 5,
   "levels": [
     {
@@ -33,5 +36,5 @@
     }
   ],
   "error_classes": [],
-  "code": "def residuals(u, params):\n    # Unknowns\n    psi, x_A, y_A = u\n\n    # Parameters\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    # Assumptions:\n    # - Feed basis F = 1 mol, so zB = 1 - zA, moles vapour = psi, moles liquid = 1 - psi.\n    # - Binary system: xB = 1 - x_A, yB = 1 - y_A.\n    # - Isothermal/isobaric flash with constant K-values.\n    xB = 1.0 - x_A\n    yB = 1.0 - y_A\n\n    r1 = y_A - K_A * x_A          # VLE component A\n    r2 = yB - K_B * xB           # VLE component B\n    r3 = zA - (psi * y_A + (1.0 - psi) * x_A)  # component-A material balance (F=1)\n\n    return [r1, r2, r3]\n"
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params[\"zA\"]\n    K_A = params[\"K_A\"]\n    K_B = params[\"K_B\"]\n\n    # Assumptions:\n    # - Basis F = 1 mol total feed, so V = psi, L = 1 - psi.\n    # - Binary system: xB = 1 - x_A, yB = 1 - y_A (mole fractions sum to 1\n    #   in each phase), so only x_A and y_A need to be tracked explicitly.\n    # - Constant (composition-independent) K-values: y_i = K_i * x_i for\n    #   both components (isothermal, isobaric flash at fixed T, P).\n    # - Steady-state, single equilibrium stage: overall and component\n    #   material balances apply; equilibrium is exact (no stage efficiency).\n\n    xB = 1 - x_A\n    yB = 1 - y_A\n\n    r1 = y_A - K_A * x_A                              # VLE for component A\n    r2 = yB - K_B * xB                                # VLE for component B\n    r3 = zA - (psi * y_A + (1 - psi) * x_A)            # component A material balance (F=1)\n\n    return [r1, r2, r3]\n"
 }

@@ -1,0 +1,40 @@
+{
+  "problem": "D2",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:41",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.42e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.64e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # y = [C_A, C_B, C_C, C_D] (mol/m^3)\n    C_A, C_B, C_C, C_D = y\n\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n\n    # Assumptions:\n    # - Constant volume V and constant volumetric flow F in = F out (density constant).\n    # - Perfect mixing: outlet concentrations equal reactor (tank) concentrations.\n    # - Reaction rates: r1 = k1*C_A (A->B), r2 = k2*C_B (B->C), r3 = k3*C_A**2 (2A->D).\n    # - Stoichiometry for r3: consumes A at rate 2*r3, produces D at rate r3.\n    # - No volume change on reaction/mixing; single liquid phase, isothermal.\n\n    tau = V / F\n\n    r1 = k1 * C_A\n    r2 = k2 * C_B\n    r3 = k3 * C_A**2\n\n    dCA_dt = (CAin - C_A) / tau - r1 - 2.0 * r3\n    dCB_dt = (CBin - C_B) / tau + r1 - r2\n    dCC_dt = (CCin - C_C) / tau + r2\n    dCD_dt = (CDin - C_D) / tau + r3\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n"
+}

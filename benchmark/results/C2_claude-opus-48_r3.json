@@ -1,0 +1,40 @@
+{
+  "problem": "C2",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 4.09e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 8.31e-11 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack state: reactor 1 then reactor 2 (mol/m^3)\n    CA1, CB1, CA2, CB2 = y\n\n    # Parameters (SI units)\n    F0  = params['F0']    # fresh feed volumetric flow rate, m^3/s\n    R   = params['R']     # recycle volumetric flow rate, m^3/s\n    V1  = params['V1']    # reactor 1 liquid volume, m^3\n    V2  = params['V2']    # reactor 2 liquid volume, m^3\n    k   = params['k']     # first-order rate constant, 1/s\n    CA0 = params['CA0']   # fresh feed concentration of A, mol/m^3\n    CB0 = params['CB0']   # fresh feed concentration of B, mol/m^3\n\n    # Assumptions:\n    # - Constant liquid density and constant reactor volumes (V1, V2 fixed) =>\n    #   volumetric flows are conserved at every junction (no volume change on mixing/reaction).\n    # - Steady overall mass balance: fresh feed F0 in => product draw = F0 out of reactor 2.\n    #   The flow through reactor 1 is F0 + R (fresh feed + recycle), which also passes\n    #   through reactor 2. Recycle R is split off reactor 2's outlet; product = F0.\n    # - The recycle stream has reactor 2's outlet composition (CA2, CB2).\n    # - Both reactors perfectly mixed and isothermal; reaction A -> B, first order in A,\n    #   rate = k*CA in each reactor. B is produced at the same molar rate A is consumed.\n    # - Mixing point (algebraic, no holdup): the combined stream entering reactor 1 has\n    #   flow F1 = F0 + R and concentration = (F0*Cfeed + R*C2)/(F0 + R).\n\n    F1 = F0 + R  # flow into (and out of) reactor 1, and through reactor 2\n\n    # Mixed inlet concentrations to reactor 1 (feed blended with recycle)\n    CA_in1 = (F0 * CA0 + R * CA2) / F1\n    CB_in1 = (F0 * CB0 + R * CB2) / F1\n\n    # Reactor 1 balances (inflow F1 in, outflow F1 out)\n    dCA1 = (F1 * (CA_in1 - CA1)) / V1 - k * CA1\n    dCB1 = (F1 * (CB_in1 - CB1)) / V1 + k * CA1\n\n    # Reactor 2 balances (inflow = reactor 1 outlet at flow F1, outflow F1 out)\n    dCA2 = (F1 * (CA1 - CA2)) / V2 - k * CA2\n    dCB2 = (F1 * (CB1 - CB2)) / V2 + k * CA2\n\n    return [dCA1, dCB1, dCA2, dCB2]\n"
+}

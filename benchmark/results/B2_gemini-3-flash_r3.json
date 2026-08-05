@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Gemini 3 Flash",
+  "model_id": "gemini-3-flash-preview",
+  "provider": "gemini",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T00:05:32",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 7.87e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.60e-14 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Time derivatives for a semi-batch reactor with reaction A -> B.\n    \n    Assumptions:\n    1. Perfectly mixed (C_i is uniform throughout volume V).\n    2. Isothermal operation (k is constant).\n    3. Constant liquid density (dV/dt = Fin - Fout).\n    4. No outflow (Fout = 0).\n    5. First-order kinetics: r = k * CA.\n    6. Mass balance for species i: d(Ci*V)/dt = Fin*Ci_in - Fout*Ci + ri*V.\n    \"\"\"\n    CA, CB, V = y\n    \n    # Extract parameters from dict\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume derivative: dV/dt = Fin\n    dV_dt = Fin\n    \n    # Species A balance: V*dCA/dt + CA*dV/dt = Fin*CAin - k*CA*V\n    # dCA/dt = (Fin/V)*(CAin - CA) - k*CA\n    dCA_dt = (Fin * (CAin - CA) / V) - k * CA\n    \n    # Species B balance: V*dCB/dt + CB*dV/dt = Fin*CBin + k*CA*V\n    # dCB/dt = (Fin/V)*(CBin - CB) + k*CA\n    dCB_dt = (Fin * (CBin - CB) / V) + k * CA\n    \n    return [dCA_dt, dCB_dt, dV_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Time derivatives for a semi-batch reactor with reaction A -> B.\n    \n    Assumptions:\n    1. Perfectly mixed (C_i is uniform throughout volume V).\n    2. Isothermal operation (k is constant).\n    3. Constant liquid density (dV/dt = Fin - Fout).\n    4. No outflow (Fout = 0).\n    5. First-order kinetics: r = k * CA.\n    6. Mass balance for species i: d(Ci*V)/dt = Fin*Ci_in - Fout*Ci + ri*V.\n    \"\"\"\n    CA, CB, V = y\n    \n    # Extract parameters from dict\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume derivative: dV/dt = Fin\n    dV_dt = Fin\n    \n    # Species A balance: V*dCA/dt + CA*dV/dt = Fin*CAin - k*CA*V\n    # dCA/dt = (Fin/V)*(CAin - CA) - k*CA\n    dCA_dt = (Fin * (CAin - CA) / V) - k * CA\n    \n    # Species B balance: V*dCB/dt + CB*dV/dt = Fin*CBin + k*CA*V\n    # dCB/dt = (Fin/V)*(CBin - CB) + k*CA\n    dCB_dt = (Fin * (CBin - CB) / V) + k * CA\n    \n    return [dCA_dt, dCB_dt, dV_dt]\n```"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 1,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:36",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # First-order irreversible reaction A -> B in an isothermal PFR.\n    # Spatial discretization: N cell-centered nodes, first-order upwind\n    # (backward difference) for the convective term since flow is in +z (u>0).\n    # State layout: y = [C_A[0..N-1], C_B[0..N-1]] in mol/m^3.\n    # Assumptions:\n    #  - N is fixed at 20 as specified in the task.\n    #  - Flow velocity u is positive (u > 0), so upwind neighbour is node i-1.\n    #  - dz = L/N (uniform grid).\n    #  - The inlet acts as the upwind ghost value for node 0:\n    #    C_A[-1] = CAin, C_B[-1] = CBin (Dirichlet inlet condition).\n    #  - Reaction is first order with rate k*C_A; k, u, L are constant.\n    N = 20\n\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    dz = L / N\n\n    # Split the state vector into the two species.\n    CA = y[0:N]\n    CB = y[N:2 * N]\n\n    # Allocate derivative array (plain Python lists to avoid extra imports).\n    dCA = [0.0] * N\n    dCB = [0.0] * N\n\n    for i in range(N):\n        # Upwind (backward) neighbour: inlet ghost value at node 0.\n        CA_up = CAin if i == 0 else CA[i - 1]\n        CB_up = CBin if i == 0 else CB[i - 1]\n\n        # Convective term: u * (C_i - C_{i-1}) / dz  (first-order upwind).\n        convA = u * (CA[i] - CA_up) / dz\n        convB = u * (CB[i] - CB_up) / dz\n\n        # Reaction term: rate = k * C_A.\n        reac = k * CA[i]\n\n        dCA[i] = -convA - reac\n        dCB[i] = -convB + reac\n\n    # Concatenate in the required order: [dC_A/dt (0..N-1), dC_B/dt (0..N-1)].\n    return dCA + dCB\n"
+}

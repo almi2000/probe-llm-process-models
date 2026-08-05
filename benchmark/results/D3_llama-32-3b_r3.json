@@ -1,0 +1,44 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-05T20:41:40",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 1.81e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=FAIL; component balance zA=psi*yA+(1-psi)*xA=FAIL; NRTL equilibrium y=K(x)*x (both)=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 1.81e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    # Unpack parameters from input dictionary\n    zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha = params['zA'], params['Psat_A'], params['Psat_B'], params['P'], params['tau_AB'], params['tau_BA'], params['alpha']\n\n    # Unpack feed and vapour-liquid equilibrium data\n    u1, u2, u3 = u\n\n    # Assume P is constant (isobaric process)\n    gamma_A = np.exp(tau_AB/np.sqrt(u3)) / (u3 + tau_BA * u2**2)  # NRTL model for binary system\n    gamma_B = np.exp(tau_BA/np.sqrt(u3)) / (u3 + tau_AB * u1**2)\n\n    # Calculate K-values using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    # Component-A material balance\n    residuals_u1 = u1 - K_A * (u3 - u1)  # vapour-liquid equilibrium for component A\n\n    # Equilibrium relations\n    residuals_u2 = u2 - K_B * (u3 - u2)\n    residuals_u3 = u3 - K_A * u1 - K_B * u2\n\n    return [residuals_u1, residuals_u2, residuals_u3]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    # Unpack parameters from input dictionary\n    zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha = params['zA'], params['Psat_A'], params['Psat_B'], params['P'], params['tau_AB'], params['tau_BA'], params['alpha']\n\n    # Unpack feed and vapour-liquid equilibrium data\n    u1, u2, u3 = u\n\n    # Assume P is constant (isobaric process)\n    gamma_A = np.exp(tau_AB/np.sqrt(u3)) / (u3 + tau_BA * u2**2)  # NRTL model for binary system\n    gamma_B = np.exp(tau_BA/np.sqrt(u3)) / (u3 + tau_AB * u1**2)\n\n    # Calculate K-values using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    # Component-A material balance\n    residuals_u1 = u1 - K_A * (u3 - u1)  # vapour-liquid equilibrium for component A\n\n    # Equilibrium relations\n    residuals_u2 = u2 - K_B * (u3 - u2)\n    residuals_u3 = u3 - K_A * u1 - K_B * u2\n\n    return [residuals_u1, residuals_u2, residuals_u3]\n```"
+}

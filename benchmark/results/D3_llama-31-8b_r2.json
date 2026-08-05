@@ -1,0 +1,22 @@
+{
+  "problem": "D3",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:56:26",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised ValueError('too many values to unpack (expected 2)')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # calculate liquid and vapour phase mole fractions\n    x_A, y_A = u\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n\n    # calculate K-values using modified Raoult's law\n    G_AB = np.exp(-alpha*tau_AB)\n    G_BA = np.exp(-alpha*tau_BA)\n\n    K_A = (G_BA/(x_A + x_B*G_BA))**2 * tau_BA + G_AB/((1-x_A)*G_AB)**2 * tau_AB\n    K_A *= Psat_A / P\n    K_B = (G_AB/(x_B + x_A*G_AB))**2 * tau_AB + G_BA/((1-x_B)*G_BA)**2 * tau_BA\n    K_B *= Psat_B / P\n\n    # calculate vapour fraction and mole fractions in vapour phase\n    psi, = u\n    V = psi  # assumption: F is the total feed flow rate (mole/s)\n    L = 1 - psi\n    y_A_vapour = K_A * x_A / (K_A * x_A + K_B * x_B)\n\n    # calculate residuals for equilibrium and material balance equations\n    residual_equilibrium_A = y_A - y_A_vapour\n    residual_equilibrium_B = y_B - (1 - y_A_vapour)\n    residual_material_balance_A = zA - (x_A * L + y_A_vapour * V)\n\n    return [residual_equilibrium_A, residual_equilibrium_B, residual_material_balance_A]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # calculate liquid and vapour phase mole fractions\n    x_A, y_A = u\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n\n    # calculate K-values using modified Raoult's law\n    G_AB = np.exp(-alpha*tau_AB)\n    G_BA = np.exp(-alpha*tau_BA)\n\n    K_A = (G_BA/(x_A + x_B*G_BA))**2 * tau_BA + G_AB/((1-x_A)*G_AB)**2 * tau_AB\n    K_A *= Psat_A / P\n    K_B = (G_AB/(x_B + x_A*G_AB))**2 * tau_AB + G_BA/((1-x_B)*G_BA)**2 * tau_BA\n    K_B *= Psat_B / P\n\n    # calculate vapour fraction and mole fractions in vapour phase\n    psi, = u\n    V = psi  # assumption: F is the total feed flow rate (mole/s)\n    L = 1 - psi\n    y_A_vapour = K_A * x_A / (K_A * x_A + K_B * x_B)\n\n    # calculate residuals for equilibrium and material balance equations\n    residual_equilibrium_A = y_A - y_A_vapour\n    residual_equilibrium_B = y_B - (1 - y_A_vapour)\n    residual_material_balance_A = zA - (x_A * L + y_A_vapour * V)\n\n    return [residual_equilibrium_A, residual_equilibrium_B, residual_material_balance_A]\n```"
+}

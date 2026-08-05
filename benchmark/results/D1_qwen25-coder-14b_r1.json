@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:47:42",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    N = 20  # Number of nodes\n    dz = L / N\n    \n    dCAdt = [0] * N\n    dBdt = [0] * N\n    \n    for i in range(N):\n        if i == 0:\n            C_A_prev = CAin  # Inlet boundary condition for A\n            C_B_prev = CBin  # Inlet boundary condition for B\n        else:\n            C_A_prev = y[i-1]\n            C_B_prev = y[N+i-1]\n        \n        dCAdt[i] = -u * (y[i] - C_A_prev) / dz - k * y[i]\n        dBdt[i] = -u * (y[N+i] - C_B_prev) / dz + k * y[i]\n    \n    return dCAdt + dBdt",
+  "raw": "```python\ndef rhs(t, y, params):\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    N = 20  # Number of nodes\n    dz = L / N\n    \n    dCAdt = [0] * N\n    dBdt = [0] * N\n    \n    for i in range(N):\n        if i == 0:\n            C_A_prev = CAin  # Inlet boundary condition for A\n            C_B_prev = CBin  # Inlet boundary condition for B\n        else:\n            C_A_prev = y[i-1]\n            C_B_prev = y[N+i-1]\n        \n        dCAdt[i] = -u * (y[i] - C_A_prev) / dz - k * y[i]\n        dBdt[i] = -u * (y[N+i] - C_B_prev) / dz + k * y[i]\n    \n    return dCAdt + dBdt\n```"
+}

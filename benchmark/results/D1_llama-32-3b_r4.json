@@ -1,0 +1,22 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:57:17",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised ValueError('zero-dimensional arrays cannot be concatenated')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Unpack parameters\n    u, L, k, CAin, CBin = params['u'], params['L'], params['k'], params['CAin'], params['CBin']\n    \n    # Discretize space into N=20 equal cell-centered nodes with spacing dz=L/N\n    N = 20\n    dz = L / N\n    \n    # Unpack state vector y\n    C_A, C_B = y[:N], y[N:]\n    \n    # Compute spatial derivatives using first-order upwind finite difference\n    dC_A_dz = np.zeros(N)\n    for i in range(1, N):\n        dC_A_dz[i] = (C_A[i] - C_A[i-1]) / dz\n    \n    # Compute time derivative of C_A at node 0 using the inlet value as upwind neighbor\n    dC_A_dt_0 = -(u * CAin) / dz\n    \n    # Compute time derivatives of C_B at all nodes\n    dC_B_dz = np.zeros(N)\n    for i in range(1, N):\n        dC_B_dz[i] = (C_B[i] - C_B[i-1]) / dz\n    \n    # Compute time derivative of C_A and C_B using the given PDEs\n    dC_A_dt = -(u * dC_A_dz) - k * C_A\n    dC_B_dt = -(u * dC_B_dz) + k * C_A\n    \n    # Return time derivatives as a vector in the same order as state vector y\n    return np.concatenate((dC_A_dt_0, dC_A_dt[1:], dC_B_dt))",
+  "raw": "```python\nimport numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Unpack parameters\n    u, L, k, CAin, CBin = params['u'], params['L'], params['k'], params['CAin'], params['CBin']\n    \n    # Discretize space into N=20 equal cell-centered nodes with spacing dz=L/N\n    N = 20\n    dz = L / N\n    \n    # Unpack state vector y\n    C_A, C_B = y[:N], y[N:]\n    \n    # Compute spatial derivatives using first-order upwind finite difference\n    dC_A_dz = np.zeros(N)\n    for i in range(1, N):\n        dC_A_dz[i] = (C_A[i] - C_A[i-1]) / dz\n    \n    # Compute time derivative of C_A at node 0 using the inlet value as upwind neighbor\n    dC_A_dt_0 = -(u * CAin) / dz\n    \n    # Compute time derivatives of C_B at all nodes\n    dC_B_dz = np.zeros(N)\n    for i in range(1, N):\n        dC_B_dz[i] = (C_B[i] - C_B[i-1]) / dz\n    \n    # Compute time derivative of C_A and C_B using the given PDEs\n    dC_A_dt = -(u * dC_A_dz) - k * C_A\n    dC_B_dt = -(u * dC_B_dz) + k * C_A\n    \n    # Return time derivatives as a vector in the same order as state vector y\n    return np.concatenate((dC_A_dt_0, dC_A_dt[1:], dC_B_dt))\n```"
+}

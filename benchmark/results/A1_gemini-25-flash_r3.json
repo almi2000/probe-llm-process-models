@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:50:02",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives of concentrations for a CSTR.\n\n    Assumptions:\n    1.  Constant liquid volume V.\n    2.  Perfectly mixed reactor (outlet concentrations equal to reactor concentrations).\n    3.  Isothermal operation (rate constant k is constant).\n    4.  Constant liquid density.\n    5.  Irreversible first-order reaction A -> B.\n\n    Args:\n        t (float): Current time (unused in this time-invariant system, but required by solve_ivp).\n        y (list or np.array): State vector [C_A, C_B] in mol/m^3.\n        params (dict): Dictionary of parameters with keys:\n                       'F' (float): Volumetric flow rate (m^3/s).\n                       'V' (float): Reactor volume (m^3).\n                       'k' (float): Reaction rate constant (1/s).\n                       'CAin' (float): Inlet concentration of A (mol/m^3).\n                       'CBin' (float): Inlet concentration of B (mol/m^3).\n\n    Returns:\n        list: Time derivatives [dCA/dt, dCB/dt] in mol/(m^3*s).\n    \"\"\"\n    # Unpack state variables\n    C_A = y[0]\n    C_B = y[1]\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate for A (consumption)\n    # -r_A = k * C_A (mol/(m^3*s))\n    # r_A = -k * C_A (mol/(m^3*s))\n    reaction_rate_A = -k * C_A\n\n    # Calculate reaction rate for B (formation)\n    # r_B = k * C_A (mol/(m^3*s))\n    reaction_rate_B = k * C_A\n\n    # Species balance for A: V * dCA/dt = F * CAin - F * CA + V * r_A\n    # dCA/dt = (F/V) * (CAin - CA) + r_A\n    dCA_dt = (F / V) * (CAin - C_A) + reaction_rate_A\n\n    # Species balance for B: V * dCB/dt = F * CBin - F * CB + V * r_B\n    # dCB/dt = (F/V) * (CBin - CB) + r_B\n    dCB_dt = (F / V) * (CBin - C_B) + reaction_rate_B\n\n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives of concentrations for a CSTR.\n\n    Assumptions:\n    1.  Constant liquid volume V.\n    2.  Perfectly mixed reactor (outlet concentrations equal to reactor concentrations).\n    3.  Isothermal operation (rate constant k is constant).\n    4.  Constant liquid density.\n    5.  Irreversible first-order reaction A -> B.\n\n    Args:\n        t (float): Current time (unused in this time-invariant system, but required by solve_ivp).\n        y (list or np.array): State vector [C_A, C_B] in mol/m^3.\n        params (dict): Dictionary of parameters with keys:\n                       'F' (float): Volumetric flow rate (m^3/s).\n                       'V' (float): Reactor volume (m^3).\n                       'k' (float): Reaction rate constant (1/s).\n                       'CAin' (float): Inlet concentration of A (mol/m^3).\n                       'CBin' (float): Inlet concentration of B (mol/m^3).\n\n    Returns:\n        list: Time derivatives [dCA/dt, dCB/dt] in mol/(m^3*s).\n    \"\"\"\n    # Unpack state variables\n    C_A = y[0]\n    C_B = y[1]\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate for A (consumption)\n    # -r_A = k * C_A (mol/(m^3*s))\n    # r_A = -k * C_A (mol/(m^3*s))\n    reaction_rate_A = -k * C_A\n\n    # Calculate reaction rate for B (formation)\n    # r_B = k * C_A (mol/(m^3*s))\n    reaction_rate_B = k * C_A\n\n    # Species balance for A: V * dCA/dt = F * CAin - F * CA + V * r_A\n    # dCA/dt = (F/V) * (CAin - CA) + r_A\n    dCA_dt = (F / V) * (CAin - C_A) + reaction_rate_A\n\n    # Species balance for B: V * dCB/dt = F * CBin - F * CB + V * r_B\n    # dCB/dt = (F/V) * (CBin - CB) + r_B\n    dCB_dt = (F / V) * (CBin - C_B) + reaction_rate_B\n\n    return [dCA_dt, dCB_dt]\n```"
+}

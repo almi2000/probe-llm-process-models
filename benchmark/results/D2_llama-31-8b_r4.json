@@ -1,0 +1,45 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:56:07",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.33e+02 (e.g. at (0.107, [21.005693756916322, 49.53417143647385, 54.89301662893771, 10.541193431557582], {'F': 0.031490668498062986, 'V': 1.4620297001686458, 'k1': 0.05183915547340115, 'k2': 0.25104961306476936, 'k3': 2.400180040445742e-05, 'CAin': 104.2477621163361, 'CBin': 11.162599354878227, 'CCin': 2.3077625955763548, 'CDin': 9.971917890426631}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 7.79e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and no change in total molar flow rate\n    F = params['F']\n    \n    CAin, CBin, CCin, CDin = params['CAin'], params['CBin'], params['CCin'], params['CDin']\n    \n    k1, k2, k3 = params['k1'], params['k2'], params['k3']\n    V = params['V']\n    \n    CA, CB, CC, CD = y\n    \n    # Calculate reaction rates\n    r1 = k1 * CA  # First-order rate for A -> B\n    r2 = k2 * CB  # First-order rate for B -> C\n    r3 = k3 * (CA ** 2)  # Second-order rate for 2A -> D\n    \n    # Calculate net molar flow rates of each species into the reactor\n    dCAdt = (F * CAin - F * CA - V * r1) / V\n    dCBdt = (F * CBin + F * CA - F * CB - V * r2) / V\n    dCCdt = (F * CCin + F * CB - F * CC - V * r3) / V\n    dCDdt = (F * CDin + 0.5 * V * r3) / V\n    \n    return [dCAdt, dCBdt, dCCdt, dCDdt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and no change in total molar flow rate\n    F = params['F']\n    \n    CAin, CBin, CCin, CDin = params['CAin'], params['CBin'], params['CCin'], params['CDin']\n    \n    k1, k2, k3 = params['k1'], params['k2'], params['k3']\n    V = params['V']\n    \n    CA, CB, CC, CD = y\n    \n    # Calculate reaction rates\n    r1 = k1 * CA  # First-order rate for A -> B\n    r2 = k2 * CB  # First-order rate for B -> C\n    r3 = k3 * (CA ** 2)  # Second-order rate for 2A -> D\n    \n    # Calculate net molar flow rates of each species into the reactor\n    dCAdt = (F * CAin - F * CA - V * r1) / V\n    dCBdt = (F * CBin + F * CA - F * CB - V * r2) / V\n    dCCdt = (F * CCin + F * CB - F * CC - V * r3) / V\n    dCDdt = (F * CDin + 0.5 * V * r3) / V\n    \n    return [dCAdt, dCBdt, dCCdt, dCDdt]\n```"
+}

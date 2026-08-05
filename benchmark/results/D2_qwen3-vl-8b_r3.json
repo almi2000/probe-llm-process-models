@@ -1,0 +1,42 @@
+{
+  "problem": "D2",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:53:24",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.22e+01 (e.g. at (0.658, [98.18938919157054, 13.978701161268914, 44.978020605738614, 6.369919472234114], {'F': 0.024963326916818355, 'V': 0.5745773740771551, 'k1': 0.025551386460291873, 'k2': 0.1609779585220408, 'k3': 2.1305536963992147e-05, 'CAin': 166.94709667220792, 'CBin': 3.973895929559179, 'CCin': 2.624329758243873, 'CDin': 2.538664469883478}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 1.43e-02 <= 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure"
+  ],
+  "code": "def rhs(t, y, params):\n    # State vector y = [C_A, C_B, C_C, C_D] in mol/m^3\n    C_A, C_B, C_C, C_D = y\n    # Extract parameters\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k1 = params['k1']  # 1/s\n    k2 = params['k2']  # 1/s\n    k3 = params['k3']  # 1/(mol/m^3)/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    CCin = params['CCin']  # mol/m^3\n    CDin = params['CDin']  # mol/m^3\n\n    # Reaction rates\n    r1 = k1 * C_A  # A -> B\n    r2 = k2 * C_B  # B -> C\n    r3 = k3 * C_A**2  # 2A -> D\n\n    # Material balances (isothermal, perfectly mixed CSTR)\n    # dC_A/dt = (F/V)*(CAin - C_A) - r1 + 2*r3\n    # dC_B/dt = (F/V)*(CBin - C_B) + r1 - r2\n    # dC_C/dt = (F/V)*(CCin - C_C) + r2\n    # dC_D/dt = (F/V)*(CDin - C_D) + r3\n\n    # Compute derivatives\n    dC_A_dt = (F/V) * (CAin - C_A) - r1 + 2 * r3\n    dC_B_dt = (F/V) * (CBin - C_B) + r1 - r2\n    dC_C_dt = (F/V) * (CCin - C_C) + r2\n    dC_D_dt = (F/V) * (CDin - C_D) + r3\n\n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector y = [C_A, C_B, C_C, C_D] in mol/m^3\n    C_A, C_B, C_C, C_D = y\n    # Extract parameters\n    F = params['F']  # m^3/s\n    V = params['V']  # m^3\n    k1 = params['k1']  # 1/s\n    k2 = params['k2']  # 1/s\n    k3 = params['k3']  # 1/(mol/m^3)/s\n    CAin = params['CAin']  # mol/m^3\n    CBin = params['CBin']  # mol/m^3\n    CCin = params['CCin']  # mol/m^3\n    CDin = params['CDin']  # mol/m^3\n\n    # Reaction rates\n    r1 = k1 * C_A  # A -> B\n    r2 = k2 * C_B  # B -> C\n    r3 = k3 * C_A**2  # 2A -> D\n\n    # Material balances (isothermal, perfectly mixed CSTR)\n    # dC_A/dt = (F/V)*(CAin - C_A) - r1 + 2*r3\n    # dC_B/dt = (F/V)*(CBin - C_B) + r1 - r2\n    # dC_C/dt = (F/V)*(CCin - C_C) + r2\n    # dC_D/dt = (F/V)*(CDin - C_D) + r3\n\n    # Compute derivatives\n    dC_A_dt = (F/V) * (CAin - C_A) - r1 + 2 * r3\n    dC_B_dt = (F/V) * (CBin - C_B) + r1 - r2\n    dC_C_dt = (F/V) * (CCin - C_C) + r2\n    dC_D_dt = (F/V) * (CDin - C_D) + r3\n\n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]\n```"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "B3",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # - Constant liquid volume V and constant density: volumetric outflow = F (same as inflow).\n    # - Perfect mixing: outlet concentrations equal reactor (state) concentrations.\n    # - Isothermal, constant k.\n    # - Reaction 2A -> B, second order in A: rate of reaction r = k*C_A**2 (mol reaction / m^3 / s).\n    # - Stoichiometry: consumption of A is 2*r, production of B is 1*r.\n    # - No other reactions, no volume change on reaction, single liquid phase.\n\n    C_A, C_B = y\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    r = k * C_A**2  # mol reaction / (m^3 s)\n\n    dCA_dt = (F / V) * (CAin - C_A) - 2.0 * r\n    dCB_dt = (F / V) * (CBin - C_B) + r\n\n    return [dCA_dt, dCB_dt]\n"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "D3",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:54:18",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.12e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.12e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Assumption: Feed is 1 mol basis, and V + L = 1, so x_B = 1 - x_A, y_B = 1 - y_A\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Compute activity coefficients using NRTL model\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n    \n    # Compute gamma_A and gamma_B\n    def ln_gamma_A(x_A, x_B, G_AB, G_BA, tau_AB, tau_BA):\n        term1 = tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n        term2 = tau_AB * G_AB / (x_B + x_A * G_AB)**2\n        return x_B**2 * (term1 + term2)\n    \n    def ln_gamma_B(x_A, x_B, G_AB, G_BA, tau_AB, tau_BA):\n        term1 = tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n        term2 = tau_BA * G_BA / (x_A + x_B * G_BA)**2\n        return x_A**2 * (term1 + term2)\n    \n    gamma_A = np.exp(ln_gamma_A(x_A, x_B, G_AB, G_BA, tau_AB, tau_BA))\n    gamma_B = np.exp(ln_gamma_B(x_A, x_B, G_AB, G_BA, tau_AB, tau_BA))\n    \n    # Compute K-values using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Equilibrium relations: y_i = K_i * x_i\n    residual1 = y_A - K_A * x_A  # Component A equilibrium\n    residual2 = y_B - K_B * x_B  # Component B equilibrium\n    \n    # Component A material balance: F*zA = V*yA + L*xA\n    residual3 = zA - psi * y_A - (1 - psi) * x_A  # Material balance for A\n    \n    return [residual1, residual2, residual3]",
+  "raw": "```python\ndef residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Assumption: Feed is 1 mol basis, and V + L = 1, so x_B = 1 - x_A, y_B = 1 - y_A\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Compute activity coefficients using NRTL model\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n    \n    # Compute gamma_A and gamma_B\n    def ln_gamma_A(x_A, x_B, G_AB, G_BA, tau_AB, tau_BA):\n        term1 = tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n        term2 = tau_AB * G_AB / (x_B + x_A * G_AB)**2\n        return x_B**2 * (term1 + term2)\n    \n    def ln_gamma_B(x_A, x_B, G_AB, G_BA, tau_AB, tau_BA):\n        term1 = tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n        term2 = tau_BA * G_BA / (x_A + x_B * G_BA)**2\n        return x_A**2 * (term1 + term2)\n    \n    gamma_A = np.exp(ln_gamma_A(x_A, x_B, G_AB, G_BA, tau_AB, tau_BA))\n    gamma_B = np.exp(ln_gamma_B(x_A, x_B, G_AB, G_BA, tau_AB, tau_BA))\n    \n    # Compute K-values using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Equilibrium relations: y_i = K_i * x_i\n    residual1 = y_A - K_A * x_A  # Component A equilibrium\n    residual2 = y_B - K_B * x_B  # Component B equilibrium\n    \n    # Component A material balance: F*zA = V*yA + L*xA\n    residual3 = zA - psi * y_A - (1 - psi) * x_A  # Material balance for A\n    \n    return [residual1, residual2, residual3]\n```"
+}

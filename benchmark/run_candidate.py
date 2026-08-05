@@ -27,6 +27,9 @@ PROBLEMS = {
     "B3": HERE / "reference" / "b3_cstr_secondorder.py",
     "C1": HERE / "reference" / "c1_flash_binary.py",
     "C2": HERE / "reference" / "c2_two_cstr_recycle.py",
+    "D1": HERE / "reference" / "d1_pfr_methodoflines.py",
+    "D2": HERE / "reference" / "d2_vandevusse_cstr.py",
+    "D3": HERE / "reference" / "d3_flash_nrtl.py",
 }
 
 

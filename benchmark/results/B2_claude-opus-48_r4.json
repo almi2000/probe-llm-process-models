@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:33",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State: y = [C_A, C_B, V] with concentrations in mol/m^3 and volume in m^3.\n    # Assumptions:\n    #  - Perfectly mixed, isothermal, constant liquid density (volumes additive,\n    #    so accumulation of volume dV/dt = Fin, no outflow).\n    #  - Irreversible first-order reaction A -> B: rate r = k * C_A (mol/(m^3 s)),\n    #    consuming A and producing B stoichiometrically 1:1.\n    #  - Species balance: d(C_i * V)/dt = Fin*C_i_in + (generation)*V.\n    #    Expanding and using dV/dt = Fin gives the concentration ODEs below,\n    #    where the inlet term appears as (Fin/V)*(C_i_in - C_i) (dilution effect).\n    C_A, C_B, V = y\n\n    Fin  = params['Fin']    # feed volumetric flow rate [m^3/s]\n    k    = params['k']      # first-order rate constant [1/s]\n    CAin = params['CAin']   # inlet concentration of A [mol/m^3]\n    CBin = params['CBin']   # inlet concentration of B [mol/m^3]\n\n    r = k * C_A             # reaction rate [mol/(m^3 s)]\n\n    dV_dt  = Fin\n    dCA_dt = (Fin / V) * (CAin - C_A) - r\n    dCB_dt = (Fin / V) * (CBin - C_B) + r\n\n    return [dCA_dt, dCB_dt, dV_dt]\n"
+}

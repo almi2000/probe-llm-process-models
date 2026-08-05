@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:31",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack state: A and B concentrations (mol/m^3), temperature (K)\n    C_A, C_B, T = y\n\n    # Unpack parameters (all SI units)\n    F    = params['F']      # volumetric flow rate, m^3/s (assumed inlet = outlet, constant V)\n    V    = params['V']      # liquid volume, m^3\n    k0   = params['k0']     # pre-exponential factor, 1/s\n    Ea   = params['Ea']     # activation energy, J/mol\n    R    = params['R']      # gas constant, J/(mol*K)\n    dHr  = params['dHr']    # reaction enthalpy, J/mol (negative for exothermic)\n    rho  = params['rho']    # density, kg/m^3\n    Cp   = params['Cp']     # specific heat capacity, J/(kg*K)\n    UA   = params['UA']     # overall heat transfer coeff * area, W/K\n    Tin  = params['Tin']    # feed temperature, K\n    Tc   = params['Tc']     # coolant temperature, K\n    CAin = params['CAin']   # feed concentration of A, mol/m^3\n    CBin = params['CBin']   # feed concentration of B, mol/m^3\n\n    # Assumptions:\n    #  - Perfectly mixed CSTR; outlet stream has reactor conditions (C_A, C_B, T).\n    #  - Constant liquid volume V (inlet volumetric flow = outlet, i.e. F constant),\n    #    constant density rho and heat capacity Cp.\n    #  - Irreversible first-order reaction A -> B: rate r = k(T)*C_A (mol/(m^3*s)),\n    #    consuming A and producing B stoichiometrically 1:1.\n    #  - Heat generation = -dHr * r * V (positive when dHr<0, exothermic).\n    #  - Jacket cooling term Q = UA*(Tc - T); mixing enthalpy uses rho*Cp per volume.\n    #  - No volume change on reaction, negligible input/output work besides flow enthalpy.\n\n    # Arrhenius rate constant and reaction rate\n    k = k0 * exp_safe(Ea, R, T, k0)\n    r = k * C_A  # mol/(m^3*s)\n\n    # Species balances (mol/(m^3*s))\n    dC_A = F / V * (CAin - C_A) - r\n    dC_B = F / V * (CBin - C_B) + r\n\n    # Energy balance (K/s)\n    dT = (F / V * (Tin - T)\n          + (-dHr) * r / (rho * Cp)\n          + UA * (Tc - T) / (rho * Cp * V))\n\n    return [dC_A, dC_B, dT]\n\n\ndef exp_safe(Ea, R, T, k0):\n    # Helper for the Arrhenius exponential; kept explicit for clarity.\n    import math\n    return math.exp(-Ea / (R * T))\n"
+}

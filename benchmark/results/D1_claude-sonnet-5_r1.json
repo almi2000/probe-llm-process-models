@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 1,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:38",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    import numpy as np\n\n    # Assumptions:\n    # - y = [C_A(node 0..N-1), C_B(node 0..N-1)], N inferred from len(y)/2\n    #   (problem specifies N=20 cell-centered nodes, but N is derived generally\n    #   from the state vector so this function works for any consistent y).\n    # - Cell-centered finite-volume/finite-difference grid with N equal cells,\n    #   dz = L / N (uniform spacing), first-order upwind (backward) scheme for\n    #   convection since flow is in +z direction (u > 0 assumed).\n    # - Inlet ghost value at node -1 equals the prescribed inlet concentration\n    #   (CAin, CBin) for both species, applied only to node 0's upwind neighbour.\n    # - Reaction is first-order irreversible A -> B with rate k*C_A, isothermal,\n    #   constant u, constant liquid density (no volume change), no axial\n    #   dispersion (pure convection + reaction).\n    # - params must contain keys: u, L, k, CAin, CBin (SI units: u [m/s],\n    #   L [m], k [1/s], CAin/CBin [mol/m^3]).\n\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    y = np.asarray(y)\n    N = y.size // 2\n    dz = L / N\n\n    CA = y[0:N]\n    CB = y[N:2 * N]\n\n    # Upwind neighbour arrays: shift right, inserting inlet value at position 0\n    CA_up = np.empty(N)\n    CA_up[0] = CAin\n    CA_up[1:] = CA[0:N - 1]\n\n    CB_up = np.empty(N)\n    CB_up[0] = CBin\n    CB_up[1:] = CB[0:N - 1]\n\n    dCA_dt = -u * (CA - CA_up) / dz - k * CA\n    dCB_dt = -u * (CB - CB_up) / dz + k * CA\n\n    return np.concatenate([dCA_dt, dCB_dt])\n"
+}

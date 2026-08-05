@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T13:07:49",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a discretized plug-flow reactor (PFR) model.\n\n    Assumptions:\n    1.  The reactor is isothermal, and the liquid phase has constant density and velocity.\n    2.  The reaction A -> B is irreversible and first-order with respect to A.\n    3.  Spatial discretization uses N=20 cell-centered nodes.\n    4.  Convective terms are discretized using a first-order upwind (backward) finite difference.\n    5.  The inlet concentrations (CAin, CBin) serve as the upwind neighbors for the first node (node 0).\n    6.  The state vector `y` is ordered as [C_A_0, ..., C_A_N-1, C_B_0, ..., C_B_N-1].\n        Therefore, the length of `y` is 2*N.\n    \"\"\"\n    # Extract parameters from the params dictionary\n    u = params['u']    # Interstitial velocity (m/s)\n    L = params['L']    # Reactor length (m)\n    k = params['k']    # Reaction rate constant (1/s)\n    CAin = params['CAin'] # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin'] # Inlet concentration of B (mol/m^3)\n\n    # Number of spatial nodes as specified in the problem statement\n    N = 20\n\n    # Calculate the spatial step size\n    dz = L / N\n\n    # Initialize the array for time derivatives\n    dydt = np.zeros_like(y)\n\n    # Separate the concentration arrays for species A and B from the state vector y\n    # C_A values are in the first N elements of y\n    C_A = y[0:N]\n    # C_B values are in the next N elements of y\n    C_B = y[N:2*N]\n\n    # Loop through each spatial node to calculate the time derivatives\n    for i in range(N):\n        # Determine the upwind neighbor concentration for the current node i\n        # For the first node (i=0), the upwind neighbor is the inlet concentration.\n        # For subsequent nodes (i>0), the upwind neighbor is the concentration at the previous node (i-1).\n        if i == 0:\n            C_A_upwind = CAin\n            C_B_upwind = CBin\n        else:\n            C_A_upwind = C_A[i-1]\n            C_B_upwind = C_B[i-1]\n\n        # Calculate dC_A/dt for node i\n        # Governing equation: dC_A/dt = -u * dC_A/dz - k * C_A\n        # Using first-order upwind (backward) finite difference for dC_A/dz: (C_A[i] - C_A_upwind) / dz\n        dydt[i] = -u * (C_A[i] - C_A_upwind) / dz - k * C_A[i]\n\n        # Calculate dC_B/dt for node i\n        # Governing equation: dC_B/dt = -u * dC_B/dz + k * C_A\n        # Using first-order upwind (backward) finite difference for dC_B/dz: (C_B[i] - C_B_upwind) / dz\n        dydt[N+i] = -u * (C_B[i] - C_B_upwind) / dz + k * C_A[i]\n\n    return dydt",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a discretized plug-flow reactor (PFR) model.\n\n    Assumptions:\n    1.  The reactor is isothermal, and the liquid phase has constant density and velocity.\n    2.  The reaction A -> B is irreversible and first-order with respect to A.\n    3.  Spatial discretization uses N=20 cell-centered nodes.\n    4.  Convective terms are discretized using a first-order upwind (backward) finite difference.\n    5.  The inlet concentrations (CAin, CBin) serve as the upwind neighbors for the first node (node 0).\n    6.  The state vector `y` is ordered as [C_A_0, ..., C_A_N-1, C_B_0, ..., C_B_N-1].\n        Therefore, the length of `y` is 2*N.\n    \"\"\"\n    # Extract parameters from the params dictionary\n    u = params['u']    # Interstitial velocity (m/s)\n    L = params['L']    # Reactor length (m)\n    k = params['k']    # Reaction rate constant (1/s)\n    CAin = params['CAin'] # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin'] # Inlet concentration of B (mol/m^3)\n\n    # Number of spatial nodes as specified in the problem statement\n    N = 20\n\n    # Calculate the spatial step size\n    dz = L / N\n\n    # Initialize the array for time derivatives\n    dydt = np.zeros_like(y)\n\n    # Separate the concentration arrays for species A and B from the state vector y\n    # C_A values are in the first N elements of y\n    C_A = y[0:N]\n    # C_B values are in the next N elements of y\n    C_B = y[N:2*N]\n\n    # Loop through each spatial node to calculate the time derivatives\n    for i in range(N):\n        # Determine the upwind neighbor concentration for the current node i\n        # For the first node (i=0), the upwind neighbor is the inlet concentration.\n        # For subsequent nodes (i>0), the upwind neighbor is the concentration at the previous node (i-1).\n        if i == 0:\n            C_A_upwind = CAin\n            C_B_upwind = CBin\n        else:\n            C_A_upwind = C_A[i-1]\n            C_B_upwind = C_B[i-1]\n\n        # Calculate dC_A/dt for node i\n        # Governing equation: dC_A/dt = -u * dC_A/dz - k * C_A\n        # Using first-order upwind (backward) finite difference for dC_A/dz: (C_A[i] - C_A_upwind) / dz\n        dydt[i] = -u * (C_A[i] - C_A_upwind) / dz - k * C_A[i]\n\n        # Calculate dC_B/dt for node i\n        # Governing equation: dC_B/dt = -u * dC_B/dz + k * C_A\n        # Using first-order upwind (backward) finite difference for dC_B/dz: (C_B[i] - C_B_upwind) / dz\n        dydt[N+i] = -u * (C_B[i] - C_B_upwind) / dz + k * C_A[i]\n\n    return dydt\n```"
+}

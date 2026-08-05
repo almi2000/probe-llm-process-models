@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:31",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.81e-13)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 1.77e-13 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack state: y = [C_A, C_B, T] in [mol/m^3, mol/m^3, K]\n    C_A, C_B, T = y\n\n    # Unpack parameters (all SI units)\n    F   = params['F']      # volumetric flow rate [m^3/s]\n    V   = params['V']      # constant liquid volume [m^3]\n    k0  = params['k0']     # pre-exponential factor [1/s]\n    Ea  = params['Ea']     # activation energy [J/mol]\n    R   = params['R']      # gas constant [J/(mol*K)]\n    dHr = params['dHr']    # reaction enthalpy [J/mol] (negative for exothermic)\n    rho = params['rho']    # liquid density [kg/m^3]\n    Cp  = params['Cp']     # specific heat capacity [J/(kg*K)]\n    UA  = params['UA']     # overall heat transfer coeff * area [W/K]\n    Tin = params['Tin']    # feed temperature [K]\n    Tc  = params['Tc']     # coolant temperature [K]\n    CAin = params['CAin']  # feed concentration of A [mol/m^3]\n    CBin = params['CBin']  # feed concentration of B [mol/m^3]\n\n    # Assumptions:\n    #  - Constant liquid volume V (inflow = outflow = F), so no volume dynamics.\n    #  - Perfectly mixed: outlet concentrations/temperature equal reactor contents.\n    #  - Constant physical properties (rho, Cp) independent of T and composition.\n    #  - First-order irreversible reaction A -> B, rate r = k(T)*C_A [mol/(m^3*s)].\n    #  - 1 mol A consumed produces 1 mol B (stoichiometry 1:1).\n    #  - Cp is a mass-specific heat capacity [J/(kg*K)]; rho*Cp*V is total heat capacity.\n    #  - Heat released per mol reacted = -dHr (dHr negative for exothermic).\n    #  - Jacket removes heat as UA*(T - Tc); no coolant dynamics.\n\n    # Arrhenius rate constant [1/s] and reaction rate [mol/(m^3*s)]\n    k = k0 * (2.718281828459045 ** (-Ea / (R * T)))\n    r = k * C_A\n\n    # Species balances (per unit volume), CSTR: F/V * (in - out) +/- reaction\n    dCA = (F / V) * (CAin - C_A) - r\n    dCB = (F / V) * (CBin - C_B) + r\n\n    # Energy balance:\n    # rho*Cp*V*dT/dt = rho*Cp*F*(Tin - T) + (-dHr)*r*V - UA*(T - Tc)\n    dT = (F / V) * (Tin - T) + (-dHr) * r / (rho * Cp) - UA * (T - Tc) / (rho * Cp * V)\n\n    return [dCA, dCB, dT]\n"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "C1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.30e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.30e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    # Isothermal flash of a binary feed (A, B), F = 1 mol basis.\n    # Assumptions:\n    #   - Constant K-values (ideal VLE): y_i = K_i * x_i.\n    #   - Vapour and liquid streams leave in equilibrium.\n    #   - Binary mixture closes: xB = 1 - x_A, yB = 1 - y_A, zB = 1 - zA.\n    #   - Total balance: F = V + L, with psi = V/F, so L/F = 1 - psi.\n    #   - Only the A-component balance is written explicitly; the B-balance\n    #     and the closure sum(x)=sum(y)=1 are implied by the two mole-fraction\n    #     complements above, giving exactly three independent equations.\n    psi, x_A, y_A = u\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    r1 = y_A - K_A * x_A                          # VLE for A\n    r2 = (1.0 - y_A) - K_B * (1.0 - x_A)          # VLE for B (yB = K_B * xB)\n    r3 = zA - ((1.0 - psi) * x_A + psi * y_A)     # A material balance: zA*F = L*x_A + V*y_A\n\n    return [r1, r2, r3]\n"
+}

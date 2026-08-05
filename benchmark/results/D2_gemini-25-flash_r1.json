@@ -1,0 +1,40 @@
+{
+  "problem": "D2",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T13:08:25",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.56e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ordinary differential equations for an\n    isothermal, perfectly mixed CSTR with the Van de Vusse reaction scheme.\n\n    Assumptions:\n    1.  Isothermal operation: Reaction rate constants (k1, k2, k3) are constant.\n    2.  Perfectly mixed CSTR: Concentrations within the reactor are uniform and\n        equal to the outlet concentrations.\n    3.  Constant liquid volume (V): The reactor volume does not change over time.\n    4.  Constant liquid density: Volumetric flow rates are additive and constant.\n    5.  Irreversible reactions: Only forward reactions are considered as given.\n    6.  Elementary reactions: The given rate laws directly correspond to the\n        stoichiometry and reaction orders.\n\n    Parameters:\n    t : float\n        Current time (s). (Not used in this time-invariant system, but required by solve_ivp).\n    y : list or numpy array\n        State vector [C_A, C_B, C_C, C_D] in mol/m^3.\n    params : dict\n        Dictionary of parameters with keys:\n        'F' (volumetric flow rate, m^3/s)\n        'V' (reactor liquid volume, m^3)\n        'k1' (rate constant for A->B, 1/s)\n        'k2' (rate constant for B->C, 1/s)\n        'k3' (rate constant for 2A->D, m^3/(mol*s))\n        'CAin' (inlet concentration of A, mol/m^3)\n        'CBin' (inlet concentration of B, mol/m^3)\n        'CCin' (inlet concentration of C, mol/m^3)\n        'CDin' (inlet concentration of D, mol/m^3)\n\n    Returns:\n    list\n        List of derivatives [dC_A/dt, dC_B/dt, dC_C/dt, dC_D/dt] in mol/(m^3*s).\n    \"\"\"\n    # Unpack state variables\n    C_A, C_B, C_C, C_D = y\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n\n    # Calculate dilution rate (1/tau)\n    dilution_rate = F / V\n\n    # Calculate reaction rates based on current concentrations\n    # r1: A -> B, rate = k1 * C_A\n    # r2: B -> C, rate = k2 * C_B\n    # r3: 2A -> D, rate = k3 * C_A**2\n    r1 = k1 * C_A\n    r2 = k2 * C_B\n    r3 = k3 * C_A**2\n\n    # Calculate net rates of formation for each species (mol/m^3/s)\n    # R_A = -r1 - 2*r3 (2 moles of A consumed per mole of D formed)\n    # R_B = +r1 - r2\n    # R_C = +r2\n    # R_D = +r3\n    R_A = -r1 - 2 * r3\n    R_B = r1 - r2\n    R_C = r2\n    R_D = r3\n\n    # Mass balance for each species: dCi/dt = (F/V)*(Ci_in - Ci) + Ri\n    dC_A_dt = dilution_rate * (CAin - C_A) + R_A\n    dC_B_dt = dilution_rate * (CBin - C_B) + R_B\n    dC_C_dt = dilution_rate * (CCin - C_C) + R_C\n    dC_D_dt = dilution_rate * (CDin - C_D) + R_D\n\n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ordinary differential equations for an\n    isothermal, perfectly mixed CSTR with the Van de Vusse reaction scheme.\n\n    Assumptions:\n    1.  Isothermal operation: Reaction rate constants (k1, k2, k3) are constant.\n    2.  Perfectly mixed CSTR: Concentrations within the reactor are uniform and\n        equal to the outlet concentrations.\n    3.  Constant liquid volume (V): The reactor volume does not change over time.\n    4.  Constant liquid density: Volumetric flow rates are additive and constant.\n    5.  Irreversible reactions: Only forward reactions are considered as given.\n    6.  Elementary reactions: The given rate laws directly correspond to the\n        stoichiometry and reaction orders.\n\n    Parameters:\n    t : float\n        Current time (s). (Not used in this time-invariant system, but required by solve_ivp).\n    y : list or numpy array\n        State vector [C_A, C_B, C_C, C_D] in mol/m^3.\n    params : dict\n        Dictionary of parameters with keys:\n        'F' (volumetric flow rate, m^3/s)\n        'V' (reactor liquid volume, m^3)\n        'k1' (rate constant for A->B, 1/s)\n        'k2' (rate constant for B->C, 1/s)\n        'k3' (rate constant for 2A->D, m^3/(mol*s))\n        'CAin' (inlet concentration of A, mol/m^3)\n        'CBin' (inlet concentration of B, mol/m^3)\n        'CCin' (inlet concentration of C, mol/m^3)\n        'CDin' (inlet concentration of D, mol/m^3)\n\n    Returns:\n    list\n        List of derivatives [dC_A/dt, dC_B/dt, dC_C/dt, dC_D/dt] in mol/(m^3*s).\n    \"\"\"\n    # Unpack state variables\n    C_A, C_B, C_C, C_D = y\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n\n    # Calculate dilution rate (1/tau)\n    dilution_rate = F / V\n\n    # Calculate reaction rates based on current concentrations\n    # r1: A -> B, rate = k1 * C_A\n    # r2: B -> C, rate = k2 * C_B\n    # r3: 2A -> D, rate = k3 * C_A**2\n    r1 = k1 * C_A\n    r2 = k2 * C_B\n    r3 = k3 * C_A**2\n\n    # Calculate net rates of formation for each species (mol/m^3/s)\n    # R_A = -r1 - 2*r3 (2 moles of A consumed per mole of D formed)\n    # R_B = +r1 - r2\n    # R_C = +r2\n    # R_D = +r3\n    R_A = -r1 - 2 * r3\n    R_B = r1 - r2\n    R_C = r2\n    R_D = r3\n\n    # Mass balance for each species: dCi/dt = (F/V)*(Ci_in - Ci) + Ri\n    dC_A_dt = dilution_rate * (CAin - C_A) + R_A\n    dC_B_dt = dilution_rate * (CBin - C_B) + R_B\n    dC_C_dt = dilution_rate * (CCin - C_C) + R_C\n    dC_D_dt = dilution_rate * (CDin - C_D) + R_D\n\n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]\n```"
+}

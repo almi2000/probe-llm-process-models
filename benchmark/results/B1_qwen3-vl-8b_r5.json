@@ -16,7 +16,7 @@
     {
       "name": "L2 units",
       "status": "fail",
-      "detail": "dimensional error: Cannot convert from 'joule / second / meter ** 3' ([mass] / [length] / [time] ** 3) to 'watt' ([mass] * [length] ** 2 / [time] ** 3)"
+      "detail": "dimensional error: Cannot convert from 'joule / second / meter ** 3' ([mass] / [time] ** 3 / [length]) to 'watt' ([mass] * [length] ** 2 / [time] ** 3)"
     },
     {
       "name": "L3 structure",

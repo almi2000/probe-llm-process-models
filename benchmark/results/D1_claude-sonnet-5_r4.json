@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:39",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.02e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # - N = 20 cell-centered nodes, uniform spacing dz = L / N\n    # - State vector: y[0:N] = C_A at nodes 0..N-1, y[N:2N] = C_B at nodes 0..N-1\n    # - First-order upwind (backward) differencing for convection since flow is +z\n    #   (u > 0), using the given inlet boundary values as the \"ghost\" upwind\n    #   neighbour of node 0 (Dirichlet inlet BC): C_A[-1] = CAin, C_B[-1] = CBin\n    # - Reaction A -> B is first-order irreversible: rate = k * C_A, consuming A\n    #   and producing B at the same molar rate (no volume change, isothermal,\n    #   constant density/velocity u along the reactor)\n    # - No diffusion/dispersion term (pure convection-reaction PDE as given)\n    # - params supplies SI-consistent units\n\n    import numpy as np\n\n    N = 20\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    dz = L / N\n\n    y = np.asarray(y)\n    CA = y[0:N]\n    CB = y[N:2 * N]\n\n    dCA_dt = np.empty(N)\n    dCB_dt = np.empty(N)\n\n    # Node 0: upwind neighbour is the inlet boundary value\n    dCA_dz_0 = (CA[0] - CAin) / dz\n    dCB_dz_0 = (CB[0] - CBin) / dz\n    dCA_dt[0] = -u * dCA_dz_0 - k * CA[0]\n    dCB_dt[0] = -u * dCB_dz_0 + k * CA[0]\n\n    # Interior/remaining nodes: upwind neighbour is the previous node\n    if N > 1:\n        dCA_dz = (CA[1:] - CA[:-1]) / dz\n        dCB_dz = (CB[1:] - CB[:-1]) / dz\n        dCA_dt[1:] = -u * dCA_dz - k * CA[1:]\n        dCB_dt[1:] = -u * dCB_dz + k * CA[1:]\n\n    return np.concatenate([dCA_dt, dCB_dt])\n"
+}

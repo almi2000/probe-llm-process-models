@@ -1,9 +1,12 @@
 {
   "problem": "A1",
   "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
   "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
   "run": 1,
-  "timestamp": "2026-07-30T22:09:47",
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:30",
   "score": 5,
   "levels": [
     {
@@ -33,5 +36,5 @@
     }
   ],
   "error_classes": [],
-  "code": "def rhs(t, y, params):\n    # Dynamic model of an isothermal, constant-volume, perfectly mixed CSTR\n    # with irreversible first-order reaction A -> B (rate r = k * C_A).\n    #\n    # Assumptions:\n    #  - Constant liquid volume V (accumulation = 0 => inlet vol. flow = outlet vol. flow = F).\n    #  - Constant liquid density and isothermal operation (k is constant).\n    #  - Perfect mixing: outlet concentrations equal reactor (bulk) concentrations C_A, C_B.\n    #  - First-order kinetics in A only; 1 mol A consumed produces 1 mol B (stoichiometry 1:1).\n    #  - Reaction occurs only in the liquid; F, V, k, CAin, CBin are constant (SI units:\n    #    F in m^3/s, V in m^3, k in 1/s, concentrations in mol/m^3).\n\n    C_A, C_B = y\n\n    F    = params['F']       # volumetric flow rate, m^3/s\n    V    = params['V']       # reactor liquid volume, m^3\n    k    = params['k']       # first-order rate constant, 1/s\n    CAin = params['CAin']    # inlet concentration of A, mol/m^3\n    CBin = params['CBin']    # inlet concentration of B, mol/m^3\n\n    r = k * C_A              # reaction rate of A -> B, mol/(m^3 s)\n\n    # Component mole balances divided by V:\n    dCA_dt = (F / V) * (CAin - C_A) - r\n    dCB_dt = (F / V) * (CBin - C_B) + r\n\n    return [dCA_dt, dCB_dt]\n"
+  "code": "def rhs(t, y, params):\n    # State: y = [C_A, C_B] in mol/m^3\n    C_A, C_B = y\n\n    # Parameters (SI units)\n    F = params['F']        # volumetric flow rate, m^3/s\n    V = params['V']        # constant liquid volume, m^3\n    k = params['k']        # first-order rate constant, 1/s\n    CAin = params['CAin']  # inlet concentration of A, mol/m^3\n    CBin = params['CBin']  # inlet concentration of B, mol/m^3\n\n    # Assumptions:\n    # - Perfectly mixed CSTR: outlet concentrations equal reactor concentrations.\n    # - Constant volume V and constant density => outlet volumetric flow = inlet F\n    #   (F/V is the reciprocal residence time, same for A and B).\n    # - Isothermal, constant k; irreversible first-order reaction A -> B:\n    #   rate of consumption of A = k*C_A, equal rate of production of B (1:1 stoich).\n    tau_inv = F / V  # 1/residence time, 1/s\n\n    dCA_dt = tau_inv * (CAin - C_A) - k * C_A\n    dCB_dt = tau_inv * (CBin - C_B) + k * C_A\n\n    return [dCA_dt, dCB_dt]\n"
 }

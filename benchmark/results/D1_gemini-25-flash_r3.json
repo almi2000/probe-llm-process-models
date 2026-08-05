@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T13:07:35",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a discretized plug-flow reactor (PFR)\n    with an irreversible first-order reaction A -> B.\n\n    Assumptions:\n    1. The reactor is isothermal.\n    2. Liquid density and velocity are constant (incompressible flow).\n    3. Plug flow conditions (no radial gradients, no axial dispersion).\n    4. Spatial discretization uses N=20 cell-centered nodes.\n    5. Convective term is approximated by a first-order upwind (backward) finite difference.\n    6. Inlet concentrations are used as the upwind neighbor for the first node (i=0).\n\n    Args:\n        t (float): Current time (s).\n        y (np.ndarray): State vector of concentrations [C_A_0..C_A_N-1, C_B_0..C_B_N-1] (mol/m^3).\n        params (dict): Dictionary of parameters with keys:\n                       'u': interstitial velocity (m/s)\n                       'L': reactor length (m)\n                       'k': reaction rate constant (1/s)\n                       'CAin': inlet concentration of A (mol/m^3)\n                       'CBin': inlet concentration of B (mol/m^3)\n\n    Returns:\n        np.ndarray: Array of time derivatives [dC_A_0/dt..dC_A_N-1/dt, dC_B_0/dt..dC_B_N-1/dt] (mol/(m^3*s)).\n    \"\"\"\n    # Unpack parameters\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Discretization parameters\n    N = 20  # Number of spatial nodes\n    dz = L / N  # Spatial step size (m)\n\n    # Split the state vector y into C_A and C_B concentrations\n    # y = [C_A_0, ..., C_A_{N-1}, C_B_0, ..., C_B_{N-1}]\n    C_A = y[0:N]\n    C_B = y[N:2*N]\n\n    # Initialize the array for time derivatives\n    dydt = np.zeros(2 * N)\n    dC_A_dt = dydt[0:N]  # Slice for C_A derivatives\n    dC_B_dt = dydt[N:2*N]  # Slice for C_B derivatives\n\n    # Loop through each spatial node to calculate the derivatives\n    for i in range(N):\n        # Determine the upwind neighbor concentration for C_A\n        # For the first node (i=0), the upwind neighbor is the inlet concentration.\n        # For subsequent nodes (i>0), the upwind neighbor is the concentration at the previous node (i-1).\n        if i == 0:\n            C_A_upwind = CAin\n            C_B_upwind = CBin\n        else:\n            C_A_upwind = C_A[i-1]\n            C_B_upwind = C_B[i-1]\n\n        # Discretized equation for dC_A/dt:\n        # dC_A/dt = -u * dC_A/dz - k*C_A\n        # Using first-order upwind (backward) difference for dC_A/dz: (C_A[i] - C_A_upwind) / dz\n        dC_A_dt[i] = -u * (C_A[i] - C_A_upwind) / dz - k * C_A[i]\n\n        # Discretized equation for dC_B/dt:\n        # dC_B/dt = -u * dC_B/dz + k*C_A\n        # Using first-order upwind (backward) difference for dC_B/dz: (C_B[i] - C_B_upwind) / dz\n        # The reaction term uses the local concentration of A, C_A[i].\n        dC_B_dt[i] = -u * (C_B[i] - C_B_upwind) / dz + k * C_A[i]\n\n    return dydt",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a discretized plug-flow reactor (PFR)\n    with an irreversible first-order reaction A -> B.\n\n    Assumptions:\n    1. The reactor is isothermal.\n    2. Liquid density and velocity are constant (incompressible flow).\n    3. Plug flow conditions (no radial gradients, no axial dispersion).\n    4. Spatial discretization uses N=20 cell-centered nodes.\n    5. Convective term is approximated by a first-order upwind (backward) finite difference.\n    6. Inlet concentrations are used as the upwind neighbor for the first node (i=0).\n\n    Args:\n        t (float): Current time (s).\n        y (np.ndarray): State vector of concentrations [C_A_0..C_A_N-1, C_B_0..C_B_N-1] (mol/m^3).\n        params (dict): Dictionary of parameters with keys:\n                       'u': interstitial velocity (m/s)\n                       'L': reactor length (m)\n                       'k': reaction rate constant (1/s)\n                       'CAin': inlet concentration of A (mol/m^3)\n                       'CBin': inlet concentration of B (mol/m^3)\n\n    Returns:\n        np.ndarray: Array of time derivatives [dC_A_0/dt..dC_A_N-1/dt, dC_B_0/dt..dC_B_N-1/dt] (mol/(m^3*s)).\n    \"\"\"\n    # Unpack parameters\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Discretization parameters\n    N = 20  # Number of spatial nodes\n    dz = L / N  # Spatial step size (m)\n\n    # Split the state vector y into C_A and C_B concentrations\n    # y = [C_A_0, ..., C_A_{N-1}, C_B_0, ..., C_B_{N-1}]\n    C_A = y[0:N]\n    C_B = y[N:2*N]\n\n    # Initialize the array for time derivatives\n    dydt = np.zeros(2 * N)\n    dC_A_dt = dydt[0:N]  # Slice for C_A derivatives\n    dC_B_dt = dydt[N:2*N]  # Slice for C_B derivatives\n\n    # Loop through each spatial node to calculate the derivatives\n    for i in range(N):\n        # Determine the upwind neighbor concentration for C_A\n        # For the first node (i=0), the upwind neighbor is the inlet concentration.\n        # For subsequent nodes (i>0), the upwind neighbor is the concentration at the previous node (i-1).\n        if i == 0:\n            C_A_upwind = CAin\n            C_B_upwind = CBin\n        else:\n            C_A_upwind = C_A[i-1]\n            C_B_upwind = C_B[i-1]\n\n        # Discretized equation for dC_A/dt:\n        # dC_A/dt = -u * dC_A/dz - k*C_A\n        # Using first-order upwind (backward) difference for dC_A/dz: (C_A[i] - C_A_upwind) / dz\n        dC_A_dt[i] = -u * (C_A[i] - C_A_upwind) / dz - k * C_A[i]\n\n        # Discretized equation for dC_B/dt:\n        # dC_B/dt = -u * dC_B/dz + k*C_A\n        # Using first-order upwind (backward) difference for dC_B/dz: (C_B[i] - C_B_upwind) / dz\n        # The reaction term uses the local concentration of A, C_A[i].\n        dC_B_dt[i] = -u * (C_B[i] - C_B_upwind) / dz + k * C_A[i]\n\n    return dydt\n```"
+}

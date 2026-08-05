@@ -1,0 +1,40 @@
+{
+  "problem": "D2",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:53:09",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.84e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B, C_C, C_D] in mol/m^3\n    C_A, C_B, C_C, C_D = y\n    \n    # Extract parameters\n    F = params['F']  # volumetric flow rate, m^3/s\n    V = params['V']  # reactor volume, m^3\n    k1 = params['k1']  # rate constant for A -> B, s^-1\n    k2 = params['k2']  # rate constant for B -> C, s^-1\n    k3 = params['k3']  # rate constant for 2A -> D, m^3/mol/s\n    CAin = params['CAin']  # inlet concentration of A, mol/m^3\n    CBin = params['CBin']  # inlet concentration of B, mol/m^3\n    CCin = params['CCin']  # inlet concentration of C, mol/m^3\n    CDin = params['CDin']  # inlet concentration of D, mol/m^3\n    \n    # Reaction rates\n    r1 = k1 * C_A  # A -> B\n    r2 = k2 * C_B  # B -> C\n    r3 = k3 * C_A**2  # 2A -> D\n    \n    # Material balances for each species (isothermal, constant volume, CSTR)\n    # dC_A/dt = (F/V)*(CAin - C_A) - r1 + r3  (note: r3 consumes 2A, so -2*r3 for A)\n    # dC_B/dt = (F/V)*(CBin - C_B) + r1 - r2\n    # dC_C/dt = (F/V)*(CCin - C_C) + r2\n    # dC_D/dt = (F/V)*(CDin - C_D) + r3\n    \n    # Corrected for stoichiometry: 2A -> D consumes 2 moles A per mole D\n    dC_A_dt = (F/V) * (CAin - C_A) - r1 - 2 * r3\n    dC_B_dt = (F/V) * (CBin - C_B) + r1 - r2\n    dC_C_dt = (F/V) * (CCin - C_C) + r2\n    dC_D_dt = (F/V) * (CDin - C_D) + r3\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [C_A, C_B, C_C, C_D] in mol/m^3\n    C_A, C_B, C_C, C_D = y\n    \n    # Extract parameters\n    F = params['F']  # volumetric flow rate, m^3/s\n    V = params['V']  # reactor volume, m^3\n    k1 = params['k1']  # rate constant for A -> B, s^-1\n    k2 = params['k2']  # rate constant for B -> C, s^-1\n    k3 = params['k3']  # rate constant for 2A -> D, m^3/mol/s\n    CAin = params['CAin']  # inlet concentration of A, mol/m^3\n    CBin = params['CBin']  # inlet concentration of B, mol/m^3\n    CCin = params['CCin']  # inlet concentration of C, mol/m^3\n    CDin = params['CDin']  # inlet concentration of D, mol/m^3\n    \n    # Reaction rates\n    r1 = k1 * C_A  # A -> B\n    r2 = k2 * C_B  # B -> C\n    r3 = k3 * C_A**2  # 2A -> D\n    \n    # Material balances for each species (isothermal, constant volume, CSTR)\n    # dC_A/dt = (F/V)*(CAin - C_A) - r1 + r3  (note: r3 consumes 2A, so -2*r3 for A)\n    # dC_B/dt = (F/V)*(CBin - C_B) + r1 - r2\n    # dC_C/dt = (F/V)*(CCin - C_C) + r2\n    # dC_D/dt = (F/V)*(CDin - C_D) + r3\n    \n    # Corrected for stoichiometry: 2A -> D consumes 2 moles A per mole D\n    dC_A_dt = (F/V) * (CAin - C_A) - r1 - 2 * r3\n    dC_B_dt = (F/V) * (CBin - C_B) + r1 - r2\n    dC_C_dt = (F/V) * (CCin - C_C) + r2\n    dC_D_dt = (F/V) * (CDin - C_D) + r3\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]\n```"
+}

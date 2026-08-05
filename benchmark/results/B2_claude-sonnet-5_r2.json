@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:33",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # y = [C_A, C_B, V]\n    C_A, C_B, V = y\n\n    Fin = params[\"Fin\"]\n    k = params[\"k\"]\n    CAin = params[\"CAin\"]\n    CBin = params[\"CBin\"]\n\n    # Assumptions:\n    # - Perfectly mixed, isothermal semi-batch reactor, no outflow (V increases over time).\n    # - Constant liquid density -> volumetric balance: dV/dt = Fin (no volume contraction/expansion from reaction).\n    # - Species mole balances: d(C_i*V)/dt = Fin*C_i,in + r_i*V, expanded via product rule\n    #   and combined with dV/dt = Fin to give dC_i/dt = (Fin/V)*(C_i,in - C_i) + r_i.\n    # - Reaction A -> B is irreversible, first order in A: rate of consumption of A = k*C_A,\n    #   rate of formation of B = k*C_A (1:1 stoichiometry).\n    # - No inlet concentration of a species other than via feed stream CAin, CBin (feed is the only source term).\n    # - V > 0 assumed (division by V valid); reactor starts with V > 0 liquid already present.\n\n    dV_dt = Fin\n\n    dCA_dt = (Fin / V) * (CAin - C_A) - k * C_A\n    dCB_dt = (Fin / V) * (CBin - C_B) + k * C_A\n\n    return [dCA_dt, dCB_dt, dV_dt]\n"
+}

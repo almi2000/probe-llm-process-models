@@ -1,0 +1,40 @@
+{
+  "problem": "C2",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T13:06:07",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.41e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 1.39e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for two CSTRs in series with recycle.\n\n    Assumptions:\n    1.  Constant liquid density throughout the system. This implies volumetric flow\n        rates are additive and constant through each reactor.\n    2.  Perfect mixing in both CSTRs. Outlet concentrations are equal to reactor concentrations.\n    3.  Isothermal operation, so the rate constant 'k' is constant.\n    4.  Irreversible first-order reaction A -> B.\n    5.  Constant reactor volumes V1 and V2.\n\n    Args:\n        t (float): Current time (s). Not used in this function as the system is\n                   time-invariant, but required by solve_ivp signature.\n        y (list or np.array): State vector [CA1, CB1, CA2, CB2] (mol/m^3).\n                              CA1, CB1: Concentrations in Reactor 1.\n                              CA2, CB2: Concentrations in Reactor 2.\n        params (dict): Dictionary of parameters with keys:\n                       F0 (float): Fresh feed volumetric flow rate (m^3/s).\n                       R (float): Recycle volumetric flow rate (m^3/s).\n                       V1 (float): Volume of Reactor 1 (m^3).\n                       V2 (float): Volume of Reactor 2 (m^3).\n                       k (float): First-order reaction rate constant (1/s).\n                       CA0 (float): Inlet concentration of A in fresh feed (mol/m^3).\n                       CB0 (float): Inlet concentration of B in fresh feed (mol/m^3).\n\n    Returns:\n        list: A list of the derivatives [dCA1/dt, dCB1/dt, dCA2/dt, dCB2/dt] (mol/(m^3*s)).\n    \"\"\"\n    # Unpack state variables\n    CA1, CB1, CA2, CB2 = y\n\n    # Unpack parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Calculate total flow rate into Reactor 1 (and Reactor 2)\n    F_total = F0 + R\n\n    # --- Reactor 1 Balances ---\n    # Inlet concentrations to Reactor 1 after mixing fresh feed and recycle\n    # (F0 * CA0 + R * CA2) / (F0 + R)\n    # (F0 * CB0 + R * CB2) / (F0 + R)\n\n    # Reaction rates in Reactor 1\n    rA1 = -k * CA1  # Consumption of A\n    rB1 = k * CA1   # Production of B\n\n    # ODE for CA1\n    dCA1_dt = (F0 * CA0 + R * CA2 - F_total * CA1 + V1 * rA1) / V1\n\n    # ODE for CB1\n    dCB1_dt = (F0 * CB0 + R * CB2 - F_total * CB1 + V1 * rB1) / V1\n\n    # --- Reactor 2 Balances ---\n    # Inlet concentrations to Reactor 2 are the outlet concentrations of Reactor 1\n    # CA_in2 = CA1\n    # CB_in2 = CB1\n\n    # Reaction rates in Reactor 2\n    rA2 = -k * CA2  # Consumption of A\n    rB2 = k * CA2   # Production of B\n\n    # ODE for CA2\n    dCA2_dt = (F_total * CA1 - F_total * CA2 + V2 * rA2) / V2\n\n    # ODE for CB2\n    dCB2_dt = (F_total * CB1 - F_total * CB2 + V2 * rB2) / V2\n\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for two CSTRs in series with recycle.\n\n    Assumptions:\n    1.  Constant liquid density throughout the system. This implies volumetric flow\n        rates are additive and constant through each reactor.\n    2.  Perfect mixing in both CSTRs. Outlet concentrations are equal to reactor concentrations.\n    3.  Isothermal operation, so the rate constant 'k' is constant.\n    4.  Irreversible first-order reaction A -> B.\n    5.  Constant reactor volumes V1 and V2.\n\n    Args:\n        t (float): Current time (s). Not used in this function as the system is\n                   time-invariant, but required by solve_ivp signature.\n        y (list or np.array): State vector [CA1, CB1, CA2, CB2] (mol/m^3).\n                              CA1, CB1: Concentrations in Reactor 1.\n                              CA2, CB2: Concentrations in Reactor 2.\n        params (dict): Dictionary of parameters with keys:\n                       F0 (float): Fresh feed volumetric flow rate (m^3/s).\n                       R (float): Recycle volumetric flow rate (m^3/s).\n                       V1 (float): Volume of Reactor 1 (m^3).\n                       V2 (float): Volume of Reactor 2 (m^3).\n                       k (float): First-order reaction rate constant (1/s).\n                       CA0 (float): Inlet concentration of A in fresh feed (mol/m^3).\n                       CB0 (float): Inlet concentration of B in fresh feed (mol/m^3).\n\n    Returns:\n        list: A list of the derivatives [dCA1/dt, dCB1/dt, dCA2/dt, dCB2/dt] (mol/(m^3*s)).\n    \"\"\"\n    # Unpack state variables\n    CA1, CB1, CA2, CB2 = y\n\n    # Unpack parameters\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    # Calculate total flow rate into Reactor 1 (and Reactor 2)\n    F_total = F0 + R\n\n    # --- Reactor 1 Balances ---\n    # Inlet concentrations to Reactor 1 after mixing fresh feed and recycle\n    # (F0 * CA0 + R * CA2) / (F0 + R)\n    # (F0 * CB0 + R * CB2) / (F0 + R)\n\n    # Reaction rates in Reactor 1\n    rA1 = -k * CA1  # Consumption of A\n    rB1 = k * CA1   # Production of B\n\n    # ODE for CA1\n    dCA1_dt = (F0 * CA0 + R * CA2 - F_total * CA1 + V1 * rA1) / V1\n\n    # ODE for CB1\n    dCB1_dt = (F0 * CB0 + R * CB2 - F_total * CB1 + V1 * rB1) / V1\n\n    # --- Reactor 2 Balances ---\n    # Inlet concentrations to Reactor 2 are the outlet concentrations of Reactor 1\n    # CA_in2 = CA1\n    # CB_in2 = CB1\n\n    # Reaction rates in Reactor 2\n    rA2 = -k * CA2  # Consumption of A\n    rB2 = k * CA2   # Production of B\n\n    # ODE for CA2\n    dCA2_dt = (F_total * CA1 - F_total * CA2 + V2 * rA2) / V2\n\n    # ODE for CB2\n    dCB2_dt = (F_total * CB1 - F_total * CB2 + V2 * rB2) / V2\n\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n```"
+}

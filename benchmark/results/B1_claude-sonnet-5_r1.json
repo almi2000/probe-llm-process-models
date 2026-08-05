@@ -1,9 +1,12 @@
 {
   "problem": "B1",
   "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
   "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
   "run": 1,
-  "timestamp": "2026-07-30T22:25:35",
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:32",
   "score": 5,
   "levels": [
     {
@@ -19,7 +22,7 @@
     {
       "name": "L3 structure",
       "status": "pass",
-      "detail": "field matches (max rel dev 2.80e-16)"
+      "detail": "field matches (max rel dev 0.00e+00)"
     },
     {
       "name": "L4 physics",
@@ -33,5 +36,5 @@
     }
   ],
   "error_classes": [],
-  "code": "def rhs(t, y, params):\n    import math\n\n    CA, CB, T = y\n\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assumptions:\n    # - Constant liquid volume V (inflow volumetric rate = outflow volumetric rate = F).\n    # - Perfect mixing: outlet stream properties equal in-tank properties (CA, CB, T).\n    # - Constant density rho and heat capacity Cp for feed and reactor contents.\n    # - Single irreversible first-order reaction A -> B, rate r = k(T)*CA.\n    # - Arrhenius rate constant k(T) = k0*exp(-Ea/(R*T)), T in Kelvin, T > 0.\n    # - dHr per mole of A reacted, negative for exothermic; heat released -dHr*r.\n    # - Jacket duty UA*(Tc - T); coolant temperature Tc fixed boundary condition.\n\n    k = k0 * math.exp(-Ea / (R * T))\n    r = k * CA  # mol/(m^3 s)\n\n    dCA_dt = (F / V) * (CAin - CA) - r\n    dCB_dt = (F / V) * (CBin - CB) + r\n    dT_dt = (F / V) * (Tin - T) + (-dHr) * r / (rho * Cp) + UA * (Tc - T) / (V * rho * Cp)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n"
+  "code": "def rhs(t, y, params):\n    # y = [C_A, C_B, T]\n    # Assumptions:\n    # - Ideal, perfectly mixed CSTR with constant liquid volume V (F_in = F_out = F).\n    # - Constant density rho and heat capacity Cp for the reacting liquid (feed and reactor content).\n    # - Single irreversible first-order reaction A -> B, rate r = k(T)*C_A (per unit volume),\n    #   consuming A and producing B at the same molar rate (1:1 stoichiometry).\n    # - Arrhenius rate constant k(T) = k0 * exp(-Ea/(R*T)), with T in Kelvin.\n    # - dHr is the reaction enthalpy per mole of A reacted (negative for exothermic reaction),\n    #   so the heat generation term is -dHr * r (positive when exothermic).\n    # - Jacket cooling modeled as Q = UA * (Tc - T), added directly to the reactor energy balance.\n    # - No heat losses other than through the jacket; no work terms; no volume change on reaction.\n    # - All physical properties (rho, Cp) are uniform and evaluated at reactor conditions.\n\n    C_A, C_B, T = y\n\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    k = k0 * np.exp(-Ea / (R * T))\n    r = k * C_A  # mol/(m^3 s)\n\n    dCA_dt = (F / V) * (CAin - C_A) - r\n    dCB_dt = (F / V) * (CBin - C_B) + r\n\n    dT_dt = (F / V) * (Tin - T) + (-dHr * r) / (rho * Cp) + (UA * (Tc - T)) / (rho * Cp * V)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n"
 }

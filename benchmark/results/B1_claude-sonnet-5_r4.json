@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:32",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B, T]\n    CA, CB, T = y\n\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Assumptions:\n    # - Constant liquid volume V (inflow volumetric rate = outflow volumetric rate = F)\n    # - Perfect mixing: outlet stream properties equal reactor internal state (CA, CB, T)\n    # - Single irreversible first-order reaction A -> B, rate r = k(T) * CA (mol/(m^3 s))\n    # - Arrhenius rate constant k(T) = k0 * exp(-Ea / (R*T)), T in Kelvin (must stay > 0)\n    # - Constant density rho and heat capacity Cp for the liquid (feed and reactor contents)\n    # - Energy balance uses a single lumped heat capacity rho*Cp*V for the reactor contents\n    # - Heat generation rate = -dHr * r * V (dHr negative for exothermic reaction releases heat)\n    # - Jacket cooling follows Q_cool = UA * (T - Tc), removing heat when T > Tc\n    # - No heat losses other than through the jacket; no work terms; no phase change\n    # - Feed enthalpy reference such that sensible heat term is rho*Cp*F*(Tin - T)\n\n    k = k0 * math.exp(-Ea / (R * T))\n    r = k * CA  # reaction rate, mol/(m^3 s)\n\n    dCA_dt = (F / V) * (CAin - CA) - r\n    dCB_dt = (F / V) * (CBin - CB) + r\n\n    dT_dt = (F / V) * (Tin - T) \\\n            + (-dHr) * r / (rho * Cp) \\\n            - UA * (T - Tc) / (rho * Cp * V)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n"
+}

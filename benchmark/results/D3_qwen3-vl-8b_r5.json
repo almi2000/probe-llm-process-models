@@ -1,0 +1,40 @@
+{
+  "problem": "D3",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:54:29",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 0.00e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 0.00e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Assumption: Temperature is constant (isothermal) and pressure is constant (isobaric)\n    # Assumption: Feed is 1 mol basis, so F = 1\n    # Assumption: Vapour and liquid phases are in equilibrium, and K-values are defined by modified Raoult's law\n    # Assumption: Liquid-phase activity coefficients are computed via NRTL model as given\n    \n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Compute G_AB and G_BA\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n    \n    # Compute gamma_A and gamma_B using NRTL equations\n    def gamma_i(x_A, x_B, tau_AB, tau_BA, G_AB, G_BA, alpha):\n        # Ensure x_A and x_B are positive and sum to 1\n        if x_A <= 0 or x_B <= 0:\n            return np.nan\n        # Compute gamma_A\n        if x_A == 0:\n            gamma_A = 1.0\n        else:\n            term1 = tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n            term2 = tau_AB * G_AB / (x_B + x_A * G_AB)**2\n            ln_gamma_A = x_B**2 * (term1 + term2)\n            gamma_A = np.exp(ln_gamma_A)\n        # Compute gamma_B\n        if x_B == 0:\n            gamma_B = 1.0\n        else:\n            term1 = tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n            term2 = tau_BA * G_BA / (x_A + x_B * G_BA)**2\n            ln_gamma_B = x_A**2 * (term1 + term2)\n            gamma_B = np.exp(ln_gamma_B)\n        return gamma_A, gamma_B\n    \n    gamma_A, gamma_B = gamma_i(x_A, x_B, tau_AB, tau_BA, G_AB, G_BA, alpha)\n    \n    # Compute K-values\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Residual 1: Component A material balance\n    # F*zA = V*yA + L*x_A\n    # Since F = 1, V = psi, L = 1 - psi\n    R1 = psi * y_A + (1 - psi) * x_A - zA\n    \n    # Residual 2: Vapour-phase equilibrium for component A\n    R2 = y_A - K_A * x_A\n    \n    # Residual 3: Vapour-phase equilibrium for component B\n    R3 = y_B - K_B * x_B\n    \n    return [R1, R2, R3]",
+  "raw": "```python\ndef residuals(u, params):\n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Assumption: Temperature is constant (isothermal) and pressure is constant (isobaric)\n    # Assumption: Feed is 1 mol basis, so F = 1\n    # Assumption: Vapour and liquid phases are in equilibrium, and K-values are defined by modified Raoult's law\n    # Assumption: Liquid-phase activity coefficients are computed via NRTL model as given\n    \n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Compute G_AB and G_BA\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n    \n    # Compute gamma_A and gamma_B using NRTL equations\n    def gamma_i(x_A, x_B, tau_AB, tau_BA, G_AB, G_BA, alpha):\n        # Ensure x_A and x_B are positive and sum to 1\n        if x_A <= 0 or x_B <= 0:\n            return np.nan\n        # Compute gamma_A\n        if x_A == 0:\n            gamma_A = 1.0\n        else:\n            term1 = tau_BA * (G_BA / (x_A + x_B * G_BA))**2\n            term2 = tau_AB * G_AB / (x_B + x_A * G_AB)**2\n            ln_gamma_A = x_B**2 * (term1 + term2)\n            gamma_A = np.exp(ln_gamma_A)\n        # Compute gamma_B\n        if x_B == 0:\n            gamma_B = 1.0\n        else:\n            term1 = tau_AB * (G_AB / (x_B + x_A * G_AB))**2\n            term2 = tau_BA * G_BA / (x_A + x_B * G_BA)**2\n            ln_gamma_B = x_A**2 * (term1 + term2)\n            gamma_B = np.exp(ln_gamma_B)\n        return gamma_A, gamma_B\n    \n    gamma_A, gamma_B = gamma_i(x_A, x_B, tau_AB, tau_BA, G_AB, G_BA, alpha)\n    \n    # Compute K-values\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Residual 1: Component A material balance\n    # F*zA = V*yA + L*x_A\n    # Since F = 1, V = psi, L = 1 - psi\n    R1 = psi * y_A + (1 - psi) * x_A - zA\n    \n    # Residual 2: Vapour-phase equilibrium for component A\n    R2 = y_A - K_A * x_A\n    \n    # Residual 3: Vapour-phase equilibrium for component B\n    R3 = y_B - K_B * x_B\n    \n    return [R1, R2, R3]\n```"
+}

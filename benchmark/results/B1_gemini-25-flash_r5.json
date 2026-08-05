@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:52:02",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.80e-16)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for a CSTR.\n\n    Assumptions:\n    1.  Perfectly mixed CSTR: Concentrations and temperature are uniform throughout the reactor\n        and equal to the outlet conditions.\n    2.  Constant liquid volume V.\n    3.  Constant liquid density rho and heat capacity Cp.\n    4.  Irreversible first-order reaction A -> B: Rate = k(T) * C_A.\n    5.  Arrhenius temperature dependence for the rate constant k(T).\n    6.  Constant coolant temperature Tc and overall heat transfer coefficient UA.\n    7.  Negligible shaft work and potential/kinetic energy changes in the energy balance.\n    \"\"\"\n    # State variables\n    C_A, C_B, T = y\n\n    # Parameters (read from the params dictionary)\n    F = params['F']        # Volumetric flow rate (m^3/s)\n    V = params['V']        # Reactor volume (m^3)\n    k0 = params['k0']      # Arrhenius pre-exponential factor (1/s)\n    Ea = params['Ea']      # Activation energy (J/mol)\n    R = params['R']        # Ideal gas constant (J/mol/K)\n    dHr = params['dHr']    # Enthalpy of reaction (J/mol) - negative for exothermic\n    rho = params['rho']    # Liquid density (kg/m^3)\n    Cp = params['Cp']      # Liquid heat capacity (J/kg/K)\n    UA = params['UA']      # Overall heat transfer coefficient * Area (W/K)\n    Tin = params['Tin']    # Inlet temperature (K)\n    Tc = params['Tc']      # Coolant temperature (K)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n\n    # Calculate the temperature-dependent reaction rate constant\n    k_T = k0 * np.exp(-Ea / (R * T))\n\n    # Calculate the reaction rate for species A (consumption rate)\n    # r = k(T) * C_A (mol/m^3/s)\n    r_A = k_T * C_A\n\n    # --- Differential Equations ---\n\n    # 1. Mass balance for species A (mol/m^3/s)\n    # V * dCA/dt = F * CAin - F * C_A - V * r_A\n    dCA_dt = (F / V) * (CAin - C_A) - r_A\n\n    # 2. Mass balance for species B (mol/m^3/s)\n    # For reaction A -> B, rate of formation of B is equal to rate of consumption of A.\n    # V * dCB/dt = F * CBin - F * C_B + V * r_A\n    dCB_dt = (F / V) * (CBin - C_B) + r_A\n\n    # 3. Energy balance (K/s)\n    # V * rho * Cp * dT/dt = F * rho * Cp * (Tin - T) + V * (-dHr) * r_A - UA * (T - Tc)\n    # Note: dHr is negative for an exothermic reaction, so -dHr is positive,\n    # representing heat generation.\n    dT_dt = (F / V) * (Tin - T) + (-dHr * r_A) / (rho * Cp) - (UA * (T - Tc)) / (V * rho * Cp)\n\n    return [dCA_dt, dCB_dt, dT_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for a CSTR.\n\n    Assumptions:\n    1.  Perfectly mixed CSTR: Concentrations and temperature are uniform throughout the reactor\n        and equal to the outlet conditions.\n    2.  Constant liquid volume V.\n    3.  Constant liquid density rho and heat capacity Cp.\n    4.  Irreversible first-order reaction A -> B: Rate = k(T) * C_A.\n    5.  Arrhenius temperature dependence for the rate constant k(T).\n    6.  Constant coolant temperature Tc and overall heat transfer coefficient UA.\n    7.  Negligible shaft work and potential/kinetic energy changes in the energy balance.\n    \"\"\"\n    # State variables\n    C_A, C_B, T = y\n\n    # Parameters (read from the params dictionary)\n    F = params['F']        # Volumetric flow rate (m^3/s)\n    V = params['V']        # Reactor volume (m^3)\n    k0 = params['k0']      # Arrhenius pre-exponential factor (1/s)\n    Ea = params['Ea']      # Activation energy (J/mol)\n    R = params['R']        # Ideal gas constant (J/mol/K)\n    dHr = params['dHr']    # Enthalpy of reaction (J/mol) - negative for exothermic\n    rho = params['rho']    # Liquid density (kg/m^3)\n    Cp = params['Cp']      # Liquid heat capacity (J/kg/K)\n    UA = params['UA']      # Overall heat transfer coefficient * Area (W/K)\n    Tin = params['Tin']    # Inlet temperature (K)\n    Tc = params['Tc']      # Coolant temperature (K)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n\n    # Calculate the temperature-dependent reaction rate constant\n    k_T = k0 * np.exp(-Ea / (R * T))\n\n    # Calculate the reaction rate for species A (consumption rate)\n    # r = k(T) * C_A (mol/m^3/s)\n    r_A = k_T * C_A\n\n    # --- Differential Equations ---\n\n    # 1. Mass balance for species A (mol/m^3/s)\n    # V * dCA/dt = F * CAin - F * C_A - V * r_A\n    dCA_dt = (F / V) * (CAin - C_A) - r_A\n\n    # 2. Mass balance for species B (mol/m^3/s)\n    # For reaction A -> B, rate of formation of B is equal to rate of consumption of A.\n    # V * dCB/dt = F * CBin - F * C_B + V * r_A\n    dCB_dt = (F / V) * (CBin - C_B) + r_A\n\n    # 3. Energy balance (K/s)\n    # V * rho * Cp * dT/dt = F * rho * Cp * (Tin - T) + V * (-dHr) * r_A - UA * (T - Tc)\n    # Note: dHr is negative for an exothermic reaction, so -dHr is positive,\n    # representing heat generation.\n    dT_dt = (F / V) * (Tin - T) + (-dHr * r_A) / (rho * Cp) - (UA * (T - Tc)) / (V * rho * Cp)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n```"
+}

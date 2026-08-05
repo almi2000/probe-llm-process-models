@@ -1,0 +1,40 @@
+{
+  "problem": "B3",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:53:59",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for a continuous stirred-tank reactor (CSTR).\n\n    Assumptions:\n    1.  Perfect mixing: Concentrations inside the reactor are uniform and equal to the outlet concentrations.\n    2.  Constant liquid volume V: The reactor volume does not change with time.\n    3.  Isothermal operation: The temperature is constant, so the rate constant k is constant.\n    4.  Constant liquid density: Volumetric flow rates are additive and constant.\n    5.  Irreversible reaction: The reverse reaction B -> 2A is neglected.\n    6.  Reaction order: The reaction is exactly second order with respect to A, as given.\n    7.  Units consistency: All input parameters and state variables are assumed to be in consistent SI units.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s). (Not used in this specific model as it's autonomous, but required by solve_ivp).\n    y : list or array_like\n        Current state vector, y = [C_A, C_B] (mol/m^3).\n    params : dict\n        Dictionary of parameters with keys:\n        - F: Volumetric flow rate (m^3/s)\n        - V: Reactor liquid volume (m^3)\n        - k: Reaction rate constant (m^3/(mol*s))\n        - CAin: Inlet concentration of species A (mol/m^3)\n        - CBin: Inlet concentration of species B (mol/m^3)\n\n    Returns\n    -------\n    list\n        The derivatives [dCA/dt, dCB/dt] (mol/(m^3*s)).\n    \"\"\"\n    # Unpack state variables\n    CA, CB = y\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate volumetric reaction rate (mol of reaction per m^3 per s)\n    # r = k * C_A**2\n    # Note: The problem statement defines r as 'mol of reaction per m^3 per s'.\n    # For 2A -> B, if r is the rate of reaction, then:\n    # Rate of consumption of A = -2 * r\n    # Rate of production of B = +1 * r\n    r_reaction = k * CA**2\n\n    # Mole balance for species A: V * dCA/dt = F * CAin - F * CA + V * R_A\n    # R_A = -2 * r_reaction (mol A / m^3 / s)\n    dCA_dt = (F / V) * (CAin - CA) - 2 * r_reaction\n\n    # Mole balance for species B: V * dCB/dt = F * CBin - F * CB + V * R_B\n    # R_B = +1 * r_reaction (mol B / m^3 / s)\n    dCB_dt = (F / V) * (CBin - CB) + r_reaction\n\n    return [dCA_dt, dCB_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ODEs for a continuous stirred-tank reactor (CSTR).\n\n    Assumptions:\n    1.  Perfect mixing: Concentrations inside the reactor are uniform and equal to the outlet concentrations.\n    2.  Constant liquid volume V: The reactor volume does not change with time.\n    3.  Isothermal operation: The temperature is constant, so the rate constant k is constant.\n    4.  Constant liquid density: Volumetric flow rates are additive and constant.\n    5.  Irreversible reaction: The reverse reaction B -> 2A is neglected.\n    6.  Reaction order: The reaction is exactly second order with respect to A, as given.\n    7.  Units consistency: All input parameters and state variables are assumed to be in consistent SI units.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s). (Not used in this specific model as it's autonomous, but required by solve_ivp).\n    y : list or array_like\n        Current state vector, y = [C_A, C_B] (mol/m^3).\n    params : dict\n        Dictionary of parameters with keys:\n        - F: Volumetric flow rate (m^3/s)\n        - V: Reactor liquid volume (m^3)\n        - k: Reaction rate constant (m^3/(mol*s))\n        - CAin: Inlet concentration of species A (mol/m^3)\n        - CBin: Inlet concentration of species B (mol/m^3)\n\n    Returns\n    -------\n    list\n        The derivatives [dCA/dt, dCB/dt] (mol/(m^3*s)).\n    \"\"\"\n    # Unpack state variables\n    CA, CB = y\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate volumetric reaction rate (mol of reaction per m^3 per s)\n    # r = k * C_A**2\n    # Note: The problem statement defines r as 'mol of reaction per m^3 per s'.\n    # For 2A -> B, if r is the rate of reaction, then:\n    # Rate of consumption of A = -2 * r\n    # Rate of production of B = +1 * r\n    r_reaction = k * CA**2\n\n    # Mole balance for species A: V * dCA/dt = F * CAin - F * CA + V * R_A\n    # R_A = -2 * r_reaction (mol A / m^3 / s)\n    dCA_dt = (F / V) * (CAin - CA) - 2 * r_reaction\n\n    # Mole balance for species B: V * dCB/dt = F * CBin - F * CB + V * R_B\n    # R_B = +1 * r_reaction (mol B / m^3 / s)\n    dCB_dt = (F / V) * (CBin - CB) + r_reaction\n\n    return [dCA_dt, dCB_dt]\n```"
+}

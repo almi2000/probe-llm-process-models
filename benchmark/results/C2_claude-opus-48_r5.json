@@ -1,0 +1,40 @@
+{
+  "problem": "C2",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:35",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 4.09e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 8.31e-11 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State: y = [CA1, CB1, CA2, CB2], concentrations (mol/m^3) in reactor 1 then 2.\n    # Assumptions:\n    #  - Constant liquid density and constant reactor volumes V1, V2 -> volumetric\n    #    flows are conserved at mixing and splitting (no volume change on reaction/mixing).\n    #  - Fresh feed F0 mixes with recycle R; feed to reactor 1 has flow (F0 + R).\n    #  - By overall steady volumetric balance, reactor 1 out = F0 + R, reactor 2 out = F0 + R.\n    #    Of reactor 2's outlet, R is recycled and F0 leaves as product.\n    #  - Perfectly mixed, isothermal CSTRs: outlet concentration = tank concentration.\n    #  - Irreversible first-order reaction A -> B, rate r = k*CA (mol/m^3/s), consuming A,\n    #    producing B stoichiometrically 1:1. B is inert otherwise.\n    #  - Recycle carries reactor 2 concentrations (CA2, CB2).\n    CA1, CB1, CA2, CB2 = y\n    F0 = params['F0']\n    R  = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k  = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    F1 = F0 + R  # volumetric flow into reactor 1 (fresh feed + recycle)\n\n    # Mixing point: flow-weighted inlet concentration to reactor 1.\n    CA_in1 = (F0 * CA0 + R * CA2) / F1\n    CB_in1 = (F0 * CB0 + R * CB2) / F1\n\n    # Reactor 1 (volume V1), inflow F1 = outflow F1.\n    dCA1 = (F1 * (CA_in1 - CA1)) / V1 - k * CA1\n    dCB1 = (F1 * (CB_in1 - CB1)) / V1 + k * CA1\n\n    # Reactor 2 (volume V2), inflow = reactor 1 outlet at flow F1 = outflow F1.\n    dCA2 = (F1 * (CA1 - CA2)) / V2 - k * CA2\n    dCB2 = (F1 * (CB1 - CB2)) / V2 + k * CA2\n\n    return [dCA1, dCB1, dCA2, dCB2]\n"
+}

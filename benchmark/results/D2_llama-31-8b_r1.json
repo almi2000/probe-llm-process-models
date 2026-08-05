@@ -1,0 +1,46 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:55:49",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dC_A/dt dimensionally wrong"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 3.62e+02 (e.g. at (0.281, [13.927150568257062, 92.49449897368734, 48.91371803253022, 45.661598634535245], {'F': 0.0439272229511632, 'V': 1.0301054764575144, 'k1': 0.22411554027271452, 'k2': 0.26682755426032756, 'k3': 4.9948164987028736e-05, 'CAin': 88.00787845792776, 'CBin': 15.779695146854003, 'CCin': 7.740610534413452, 'CDin': 1.3609442859029341}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=FAIL; non-negativity (all C>=0)=FAIL; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (4, 26) vs (4, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure",
+    "units"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assume all parameters are in SI units and constant\n    F = params['F']\n    V = params['V']\n    \n    # Reaction rates (assuming first-order reactions)\n    r1 = -params['k1'] * y[0]  # A -> B: moles/s\n    r2 = -params['k2'] * y[1]  # B -> C: moles/s\n    r3 = -2 * params['k3'] * y[0]**2  # 2A -> D: moles/s\n    \n    # Material balance equations for each species (mol/m^3)\n    dCA_dt = (params['CAin']*F/V - r1) / V  # A\n    dCB_dt = (params['CBin']*F/V + r1 - r2) / V  # B\n    dCC_dt = (params['CCin']*F/V + r2) / V  # C\n    dCD_dt = (params['CDin']*F/V + r3) / V  # D\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assume all parameters are in SI units and constant\n    F = params['F']\n    V = params['V']\n    \n    # Reaction rates (assuming first-order reactions)\n    r1 = -params['k1'] * y[0]  # A -> B: moles/s\n    r2 = -params['k2'] * y[1]  # B -> C: moles/s\n    r3 = -2 * params['k3'] * y[0]**2  # 2A -> D: moles/s\n    \n    # Material balance equations for each species (mol/m^3)\n    dCA_dt = (params['CAin']*F/V - r1) / V  # A\n    dCB_dt = (params['CBin']*F/V + r1 - r2) / V  # B\n    dCC_dt = (params['CCin']*F/V + r2) / V  # C\n    dCD_dt = (params['CDin']*F/V + r3) / V  # D\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```"
+}

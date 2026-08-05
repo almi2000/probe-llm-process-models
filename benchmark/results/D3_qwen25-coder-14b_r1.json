@@ -1,0 +1,44 @@
+{
+  "problem": "D3",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:50:10",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 3.42e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=FAIL; component balance zA=psi*yA+(1-psi)*xA=FAIL; NRTL equilibrium y=K(x)*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 3.42e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    psi, x_A, y_A = u  # Unpack variables\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Calculate activity coefficients using NRTL model\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n    \n    ln_gamma_A = x_B**2 * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2 + \n                          tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    ln_gamma_B = x_A**2 * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2 + \n                          tau_BA * G_BA / (x_A + x_B * G_BA)**2)\n    \n    gamma_A = np.exp(ln_gamma_A)\n    gamma_B = np.exp(ln_gamma_B)\n    \n    # Calculate K-values\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Equilibrium relations (K_i = y_i / x_i)\n    res1 = y_A - x_A * K_A  # Residual for component A\n    res2 = y_B - x_B * K_B  # Residual for component B\n    \n    # Material balance equation\n    res3 = psi * zA - (x_A + y_A)  # Component A material balance\n    \n    return [res1, res2, res3]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    psi, x_A, y_A = u  # Unpack variables\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    x_B = 1 - x_A\n    y_B = 1 - y_A\n    \n    # Calculate activity coefficients using NRTL model\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n    \n    ln_gamma_A = x_B**2 * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2 + \n                          tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    ln_gamma_B = x_A**2 * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2 + \n                          tau_BA * G_BA / (x_A + x_B * G_BA)**2)\n    \n    gamma_A = np.exp(ln_gamma_A)\n    gamma_B = np.exp(ln_gamma_B)\n    \n    # Calculate K-values\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Equilibrium relations (K_i = y_i / x_i)\n    res1 = y_A - x_A * K_A  # Residual for component A\n    res2 = y_B - x_B * K_B  # Residual for component B\n    \n    # Material balance equation\n    res3 = psi * zA - (x_A + y_A)  # Component A material balance\n    \n    return [res1, res2, res3]\n```\n\n**Assumptions:**\n- The system is at constant temperature and pressure.\n- The feed is a binary mixture of components A and B.\n- The equilibrium relations are based on the modified Raoult's law with activity coefficients from the NRTL model.\n- Material balance for component A is used to ensure mass conservation."
+}

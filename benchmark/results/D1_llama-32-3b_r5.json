@@ -1,0 +1,44 @@
+{
+  "problem": "D1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:57:19",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "returns (2, 19), expected (40,)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "_chk_conservation=FAIL; _chk_nonneg=FAIL; _chk_limit_noreaction=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "integration error: RuntimeError('The array returned by func must be one-dimensional, but got ndim=2.')"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "missing-term",
+    "numeric"
+  ],
+  "code": "import numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Unpack parameters and state vector\n    u, L, k, CAin, CBin = params['u'], params['L'], params['k'], params['CAin'], params['CBin']\n    \n    # Discretize space into N=20 equal cell-centered nodes with spacing dz=L/N\n    N = 20\n    dz = L / N\n    \n    # Unpack state vector y = [C_A at nodes 0..N-1, then C_B at nodes 0..N-1]\n    CA, CB = y[:N], y[N:]\n    \n    # Calculate convective terms using FIRST-ORDER UPWIND (backward) finite difference\n    dCA_dt = -u * np.diff(CA) / dz + u * CA[0]  # Upwind term at node 0 is inlet value\n    dB_dt = -u * np.diff(CB) / dz + u * CB[0]\n    \n    # Return time derivatives of state vector components\n    return [dCA_dt, dB_dt]",
+  "raw": "```python\nimport numpy as np\nfrom scipy.integrate import solve_ivp\n\ndef rhs(t, y, params):\n    # Unpack parameters and state vector\n    u, L, k, CAin, CBin = params['u'], params['L'], params['k'], params['CAin'], params['CBin']\n    \n    # Discretize space into N=20 equal cell-centered nodes with spacing dz=L/N\n    N = 20\n    dz = L / N\n    \n    # Unpack state vector y = [C_A at nodes 0..N-1, then C_B at nodes 0..N-1]\n    CA, CB = y[:N], y[N:]\n    \n    # Calculate convective terms using FIRST-ORDER UPWIND (backward) finite difference\n    dCA_dt = -u * np.diff(CA) / dz + u * CA[0]  # Upwind term at node 0 is inlet value\n    dB_dt = -u * np.diff(CB) / dz + u * CB[0]\n    \n    # Return time derivatives of state vector components\n    return [dCA_dt, dB_dt]\n```"
+}

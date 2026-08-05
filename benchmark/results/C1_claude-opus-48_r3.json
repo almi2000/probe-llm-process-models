@@ -1,0 +1,40 @@
+{
+  "problem": "C1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.30e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.30e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    # Assumptions:\n    # - Steady-state isothermal flash, feed basis F = 1 mol, so V = psi and L = 1 - psi.\n    # - Constant K-values (ideal VLE): y_i = K_i * x_i for each component.\n    # - Binary system: xB = 1 - x_A, yB = 1 - y_A (mole fractions sum to 1),\n    #   so the B equilibrium relation is implied and need not be a separate residual.\n    # - zA is the feed mole fraction of A; zB = 1 - zA.\n    psi, x_A, y_A = u\n    zA = params[\"zA\"]\n    K_A = params[\"K_A\"]\n    K_B = params[\"K_B\"]\n\n    # 1) VLE for component A: y_A = K_A * x_A\n    r1 = y_A - K_A * x_A\n\n    # 2) VLE for component B: (1 - y_A) = K_B * (1 - x_A)\n    r2 = (1.0 - y_A) - K_B * (1.0 - x_A)\n\n    # 3) Component A material balance: zA = (1 - psi) * x_A + psi * y_A\n    r3 = zA - ((1.0 - psi) * x_A + psi * y_A)\n\n    return [r1, r2, r3]\n"
+}

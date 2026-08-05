@@ -1,0 +1,40 @@
+{
+  "problem": "C2",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-04T13:00:35",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.18e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 1.40e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # State: y = [CA1, CB1, CA2, CB2] (mol/m^3)\n    # Reactor 1 then reactor 2, species A then B.\n    CA1, CB1, CA2, CB2 = y\n\n    F0 = params['F0']   # fresh feed volumetric flow rate (m^3/s)\n    R = params['R']      # recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']    # reactor 1 volume (m^3)\n    V2 = params['V2']    # reactor 2 volume (m^3)\n    k = params['k']       # first-order rate constant (1/s)\n    CA0 = params['CA0']  # fresh feed concentration of A (mol/m^3)\n    CB0 = params['CB0']  # fresh feed concentration of B (mol/m^3)\n\n    # Assumptions:\n    # - Constant liquid density => volumetric flows add linearly (no volume\n    #   change on mixing or reaction), so the flow into reactor 1 is F0 + R,\n    #   and by overall steady-state flow balance the flow leaving reactor 2\n    #   (and reactor 1, since V1, V2 are constant) is also F0 + R. The\n    #   recycle stream R and the net product stream (F0) are drawn from the\n    #   same well-mixed reactor-2 outlet composition (CA2, CB2), so the\n    #   recycle concentration equals the reactor-2 outlet concentration.\n    # - Both reactors are perfectly mixed (CSTR), isothermal, constant\n    #   volume (liquid level held constant, e.g. by overflow/level control).\n    # - Reaction A -> B is irreversible, first order in A, occurs in the\n    #   liquid phase in both reactors with the same rate constant k.\n    # - The mixing point ahead of reactor 1 is a simple steady-state mixer\n    #   (no holdup/dynamics of its own): fresh feed (F0, CA0, CB0) blends\n    #   instantaneously with recycle (R, CA2, CB2).\n    # - No side reactions, no volume/moles change due to reaction (rate\n    #   expressed directly in concentration units), B is not consumed.\n\n    F_in1 = F0 + R  # total flow into reactor 1 (m^3/s)\n\n    # Mixing point: blend fresh feed and recycle (recycle takes reactor 2's\n    # outlet composition since reactor 2 is perfectly mixed)\n    CA_mix = (F0 * CA0 + R * CA2) / F_in1\n    CB_mix = (F0 * CB0 + R * CB2) / F_in1\n\n    # Flow leaving reactor 1 into reactor 2 equals flow entering reactor 1\n    # (constant volume, constant density)\n    F_12 = F_in1\n\n    # Flow leaving reactor 2 (splits into recycle R and product F0) equals\n    # flow entering reactor 2 (constant volume, constant density)\n    F_out2 = F_12  # = F0 + R, consistent with R + F0 leaving\n\n    r1 = k * CA1  # reaction rate of A in reactor 1 (mol/(m^3 s))\n    r2 = k * CA2  # reaction rate of A in reactor 2 (mol/(m^3 s))\n\n    dCA1_dt = (F_in1 * CA_mix - F_12 * CA1) / V1 - r1\n    dCB1_dt = (F_in1 * CB_mix - F_12 * CB1) / V1 + r1\n\n    dCA2_dt = (F_12 * CA1 - F_out2 * CA2) / V2 - r2\n    dCB2_dt = (F_12 * CB1 - F_out2 * CB2) / V2 + r2\n\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n"
+}

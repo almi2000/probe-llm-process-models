@@ -1,0 +1,45 @@
+{
+  "problem": "D2",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-04T01:57:31",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.21e+02 (e.g. at (0.624, [69.33732252022125, 71.64208319157031, 12.03412532748901, 37.16974227055276], {'F': 0.009889579937161073, 'V': 1.6961107891732912, 'k1': 0.20500615335478364, 'k2': 0.08685460837075706, 'k3': 2.8907777174839833e-05, 'CAin': 187.95546358595365, 'CBin': 0.9997258208178805, 'CCin': 14.242716870761923, 'CDin': 13.548696448134017}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.96e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assume constant inlet concentrations and flow rates\n    CAin, CBin, CCin, CDin = params['CAin'], params['CBin'], params['CCin'], params['CDin']\n    F = params['F']\n\n    # Calculate the volumetric flow rate of each species\n    dC_Adt = -params['k1'] * y[0]  # First-order reaction A -> B\n    dC_Bdt = params['k1'] * y[0] + params['k2'] * y[1]  # First-order reactions A -> B and B -> C\n    dC_Cdt = params['k2'] * y[1]  # First-order reaction B -> C\n    dC_Ddt = 2 * params['k3'] * y[0]**2  # Second-order reaction 2A -> D\n\n    return np.array([dC_Adt, dC_Bdt, dC_Cdt, dC_Ddt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assume constant inlet concentrations and flow rates\n    CAin, CBin, CCin, CDin = params['CAin'], params['CBin'], params['CCin'], params['CDin']\n    F = params['F']\n\n    # Calculate the volumetric flow rate of each species\n    dC_Adt = -params['k1'] * y[0]  # First-order reaction A -> B\n    dC_Bdt = params['k1'] * y[0] + params['k2'] * y[1]  # First-order reactions A -> B and B -> C\n    dC_Cdt = params['k2'] * y[1]  # First-order reaction B -> C\n    dC_Ddt = 2 * params['k3'] * y[0]**2  # Second-order reaction 2A -> D\n\n    return np.array([dC_Adt, dC_Bdt, dC_Cdt, dC_Ddt])\n```"
+}

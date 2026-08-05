@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-03T23:53:13",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 5.41e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.68e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a semi-batch stirred reactor.\n\n    Assumptions:\n    1. Perfect mixing: Concentrations are uniform throughout the reactor.\n    2. Isothermal operation: The reaction rate constant 'k' is constant.\n    3. Constant liquid density: Volumetric flow rates are additive, and the\n       total volume 'V' is the sum of initial volume and accumulated feed volume.\n    4. Irreversible first-order reaction: A -> B, with rate = k * C_A.\n    5. No outflow: The liquid volume in the reactor continuously increases.\n    6. Stoichiometry: 1 mole of A produces 1 mole of B.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s).\n    y : array_like\n        Current state vector [C_A, C_B, V].\n        C_A : Concentration of species A (mol/m^3).\n        C_B : Concentration of species B (mol/m^3).\n        V   : Liquid volume in the reactor (m^3).\n    params : dict\n        Dictionary of parameters:\n        Fin   : Volumetric feed rate (m^3/s).\n        k     : Reaction rate constant for A -> B (1/s).\n        CAin  : Inlet concentration of species A (mol/m^3).\n        CBin  : Inlet concentration of species B (mol/m^3).\n\n    Returns\n    -------\n    dydt : list\n        List of time derivatives [dC_A/dt, dC_B/dt, dV/dt].\n    \"\"\"\n    # Unpack state variables\n    C_A, C_B, V = y\n\n    # Unpack parameters\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate for A (consumption)\n    # r_A = -k * C_A\n    # Calculate reaction rate for B (production)\n    # r_B = +k * C_A\n\n    # Differential equation for volume\n    dVdt = Fin\n\n    # Differential equation for C_A\n    # d(V*C_A)/dt = Fin * CAin + r_A * V\n    # V * dC_A/dt + C_A * dV/dt = Fin * CAin - k * C_A * V\n    # V * dC_A/dt + C_A * Fin = Fin * CAin - k * C_A * V\n    # dC_A/dt = (Fin * CAin - C_A * Fin - k * C_A * V) / V\n    dCAdt = (Fin * (CAin - C_A) - k * C_A * V) / V\n\n    # Differential equation for C_B\n    # d(V*C_B)/dt = Fin * CBin + r_B * V\n    # V * dC_B/dt + C_B * dV/dt = Fin * CBin + k * C_A * V\n    # V * dC_B/dt + C_B * Fin = Fin * CBin + k * C_A * V\n    # dC_B/dt = (Fin * CBin - C_B * Fin + k * C_A * V) / V\n    dCBdt = (Fin * (CBin - C_B) + k * C_A * V) / V\n\n    return [dCAdt, dCBdt, dVdt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the time derivatives for a semi-batch stirred reactor.\n\n    Assumptions:\n    1. Perfect mixing: Concentrations are uniform throughout the reactor.\n    2. Isothermal operation: The reaction rate constant 'k' is constant.\n    3. Constant liquid density: Volumetric flow rates are additive, and the\n       total volume 'V' is the sum of initial volume and accumulated feed volume.\n    4. Irreversible first-order reaction: A -> B, with rate = k * C_A.\n    5. No outflow: The liquid volume in the reactor continuously increases.\n    6. Stoichiometry: 1 mole of A produces 1 mole of B.\n\n    Parameters\n    ----------\n    t : float\n        Current time (s).\n    y : array_like\n        Current state vector [C_A, C_B, V].\n        C_A : Concentration of species A (mol/m^3).\n        C_B : Concentration of species B (mol/m^3).\n        V   : Liquid volume in the reactor (m^3).\n    params : dict\n        Dictionary of parameters:\n        Fin   : Volumetric feed rate (m^3/s).\n        k     : Reaction rate constant for A -> B (1/s).\n        CAin  : Inlet concentration of species A (mol/m^3).\n        CBin  : Inlet concentration of species B (mol/m^3).\n\n    Returns\n    -------\n    dydt : list\n        List of time derivatives [dC_A/dt, dC_B/dt, dV/dt].\n    \"\"\"\n    # Unpack state variables\n    C_A, C_B, V = y\n\n    # Unpack parameters\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate reaction rate for A (consumption)\n    # r_A = -k * C_A\n    # Calculate reaction rate for B (production)\n    # r_B = +k * C_A\n\n    # Differential equation for volume\n    dVdt = Fin\n\n    # Differential equation for C_A\n    # d(V*C_A)/dt = Fin * CAin + r_A * V\n    # V * dC_A/dt + C_A * dV/dt = Fin * CAin - k * C_A * V\n    # V * dC_A/dt + C_A * Fin = Fin * CAin - k * C_A * V\n    # dC_A/dt = (Fin * CAin - C_A * Fin - k * C_A * V) / V\n    dCAdt = (Fin * (CAin - C_A) - k * C_A * V) / V\n\n    # Differential equation for C_B\n    # d(V*C_B)/dt = Fin * CBin + r_B * V\n    # V * dC_B/dt + C_B * dV/dt = Fin * CBin + k * C_A * V\n    # V * dC_B/dt + C_B * Fin = Fin * CBin + k * C_A * V\n    # dC_B/dt = (Fin * CBin - C_B * Fin + k * C_A * V) / V\n    dCBdt = (Fin * (CBin - C_B) + k * C_A * V) / V\n\n    return [dCAdt, dCBdt, dVdt]\n```"
+}
