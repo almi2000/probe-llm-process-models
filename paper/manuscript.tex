@@ -15,8 +15,6 @@
 \usepackage{xcolor}
 \hypersetup{colorlinks=true, linkcolor=blue!50!black, urlcolor=blue!50!black, citecolor=blue!50!black}
 
-\newcommand{\todo}[1]{{\color{red}\textbf{[TODO: #1]}}}
-
 \title{\textbf{How Well Do Large Language Models Build Physically Valid
 Process Models?}\\[2pt]
 \large An Executable Physics-Validation Benchmark, and Where the Gap Lies}
@@ -45,8 +43,8 @@ multiple-reaction network; and a non-ideal flash with NRTL activity coefficients
 local---are evaluated under one protocol: a single prompt, no tools, no iterative revision, five
 samples each. Two findings emerge. First, within the scope of PROBE the Claude models (Opus~4.8 and
 Sonnet~5) are strikingly reliable: across all ten problems we observed no failure in $100$ generations
-($50$ each; upper $95\%$ bound on the per-generation failure rate $\approx 3\%$ by the rule of three),
-including on the harder tier and on the procedurally generated network. Google Gemini~2.5~Flash is
+($50$ each), an upper $95\%$ bound of $\approx 3\%$ on the per-generation failure rate by the rule of
+three. This holds on the harder tier and on the procedurally generated network alike. Google Gemini~2.5~Flash is
 near-ceiling as well, dipping only on the non-ideal NRTL flash and on a reproducible parameter-naming
 slip, so the reliability spans three vendors. This is not what judge-based benchmarks report, and
 the novel-network result argues against mere memorization. We are careful \emph{not} to claim that
@@ -56,8 +54,8 @@ about full industrial flowsheets or free-form modeling. Second, the correctness 
 deployable models (3--14\,B), whose outputs are moreover highly stochastic. While a
 physics-validation feedback loop can produce striking within-conversation repairs, at a matched
 generation budget it does \emph{not} outperform simply resampling and keeping the best-scoring
-candidate (paired Wilcoxon signed-rank: no significant difference)---a comparison made essential by that stochasticity,
-which also renders single-run evaluations of such loops misleading.
+candidate (paired Wilcoxon signed-rank: no significant difference). That comparison is made essential
+by the same stochasticity, which also renders single-run evaluations of such loops misleading.
 \end{abstract}
 
 \section{Introduction}
@@ -220,14 +218,13 @@ extensible to a blind, non-textbook test set.
 \node[endnode, right=of l5, fill=green!10] (score) {$5/5$};
 \draw[->] (cand)--(l1); \draw[->] (l1)--(l2); \draw[->] (l2)--(l3);
 \draw[->] (l3)--(l4); \draw[->] (l4)--(l5); \draw[->] (l5)--(score);
-\node[below=1.5mm of l2, red!60!black, font=\scriptsize] {fail\,$\to$1};
-\node[below=1.5mm of l3, red!60!black, font=\scriptsize] {fail\,$\to$2};
-\node[below=1.5mm of l4, red!60!black, font=\scriptsize] {fail\,$\to$4};
-\node[below=1.5mm of l5, red!60!black, font=\scriptsize] {fail\,$\to$3};
+\node[below=6mm of l3, font=\scriptsize, align=center, text=black!75] (leg)
+  {\textcolor{red!60!black}{Score $=$ crudest failing level:}\;
+   units\,$\to$1,\;\; structure\,$\to$2,\;\; numerics\,$\to$3,\;\; physics\,$\to$4,\;\; all pass\,$\to$5};
 \end{tikzpicture}
 \caption{The PROBE pipeline. A candidate passes through five executable checks; the composite
-$0$--$5$ score is set by the crudest failing level (units$\to$1, structure$\to$2, numerics$\to$3,
-physics$\to$4, all pass$\to$5), so the ordering reflects severity, not execution order. Algebraic
+$0$--$5$ score is set by the crudest failing level (legend), so the ordering reflects severity, not
+execution order. Algebraic
 (DAE) problems follow a parallel path: the candidate's residuals are root-found and the physical
 solution is compared to the reference.}
 \label{fig:pipeline}

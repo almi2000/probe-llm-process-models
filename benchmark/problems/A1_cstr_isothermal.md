@@ -5,7 +5,7 @@
 - **Autoritative Quelle (maschinenlesbar):** [`../reference/a1_cstr_isothermal.py`](../reference/a1_cstr_isothermal.py)
   — diese Karte dokumentiert nur; bei Abweichung gilt das Modul.
 
-## Prompt (genau dieser Text geht an das LLM)
+## Prompt 
 
 > A continuous stirred-tank reactor (CSTR) operates at constant liquid volume V and is
 > perfectly mixed. A feed stream enters with constant volumetric flow rate F, inlet
