@@ -46,8 +46,9 @@ local---are evaluated under one protocol: a single prompt, no tools, no iterativ
 samples each. Two findings emerge. First, within the scope of PROBE the Claude models (Opus~4.8 and
 Sonnet~5) are strikingly reliable: across all ten problems we observed no failure in $100$ generations
 ($50$ each; upper $95\%$ bound on the per-generation failure rate $\approx 3\%$ by the rule of three),
-including on the harder tier and on the procedurally generated network, with Google Gemini~2.5~Flash
-near-ceiling (a lone parameter-naming slip aside). This is not what judge-based benchmarks report, and
+including on the harder tier and on the procedurally generated network. Google Gemini~2.5~Flash is
+near-ceiling as well, dipping only on the non-ideal NRTL flash and on a reproducible parameter-naming
+slip, so the reliability spans three vendors. This is not what judge-based benchmarks report, and
 the novel-network result argues against mere memorization. We are careful \emph{not} to claim that
 LLMs have ``solved'' process modeling: the evidence is that, on first-principles unit operations with
 a fixed input/output contract, current frontier models rarely make physics errors---not a statement
@@ -55,7 +56,7 @@ about full industrial flowsheets or free-form modeling. Second, the correctness 
 deployable models (3--14\,B), whose outputs are moreover highly stochastic. While a
 physics-validation feedback loop can produce striking within-conversation repairs, at a matched
 generation budget it does \emph{not} outperform simply resampling and keeping the best-scoring
-candidate (Wilcoxon signed-rank $p{=}0.71$)---a comparison made essential by that stochasticity,
+candidate (paired Wilcoxon signed-rank: no significant difference)---a comparison made essential by that stochasticity,
 which also renders single-run evaluations of such loops misleading.
 \end{abstract}
 
@@ -289,7 +290,9 @@ Llama-3.1-8B-Instruct, and Llama-3.2-3B-Instruct (served via LM Studio, 4-bit GG
 \paragraph{Unified protocol.} Every model is queried identically: a single prompt containing the
 problem description and the I/O contract, no tools, and no iterative revision; each returns one
 Python function, which we extract and score. We draw $n{=}5$ independent samples per model and
-problem and report mean$\pm$sd. Local and Gemini models are sampled at temperature~0.4 through an
+problem and report mean$\pm$sd, where sd throughout is the population standard deviation over the
+five samples (a descriptive spread; the sample sd with $\mathrm{ddof}{=}1$ is larger by a factor
+$\sqrt{5/4}\approx1.12$). Local and Gemini models are sampled at temperature~0.4 through an
 OpenAI-compatible API; the Claude models are sampled through the Claude Code agent interface
 constrained to the same single-turn, no-tool regime (default decoding), so that no model benefits
 from a hidden agentic correction loop. This harmonized design replaces an earlier draft in which
@@ -301,11 +304,11 @@ confounded model capability with harness iteration.
 the model is given \emph{only} the executable checks' findings (e.g.\ ``conservation
 $A+B=C_{A,\mathrm{in}}$ violated'') and asked to revise---never the reference equations.
 
-\paragraph{Free-tier quota.} The Gemini API free tier caps daily requests per model, which
-exhausted before the $C1$/$C2$ cells for Gemini~2.5~Flash reached $n{=}5$; those two cells are
-reported at $n{=}1$ and marked accordingly. The Claude and local results are unaffected. We also ran
-the preview model Gemini~3~Flash (\texttt{gemini-3-flash-preview}); its data are partial for the
-same reason and are discussed rather than tabulated.
+\paragraph{Free-tier quota.} The Gemini API free tier caps daily requests per model. Collecting
+Gemini~2.5~Flash therefore required several days, but every tabulated cell (all ten problems) now
+reaches $n{=}5$; the Claude and local results are unaffected throughout. We also ran the preview model
+Gemini~3~Flash (\texttt{gemini-3-flash-preview}); its data are partial for the same quota reason and
+are discussed rather than tabulated.
 
 \section{Results}
 \subsection{Frontier vs.\ local (RQ1)}
@@ -330,16 +333,18 @@ C2 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $1.4{\pm}0.5$ & $2.6{\pm}1.
 \midrule
 \multicolumn{8}{l}{\emph{Harder tier}}\\
 D1 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $1.6{\pm}0.8$ & $1.2{\pm}1.0$\\
-D2 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0^{\ddagger}$ & $5.0{\pm}0.0$ & $3.8{\pm}1.5$ & $2.0{\pm}1.5$ & $1.2{\pm}0.4$\\
-D3 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & ---$^{\ddagger}$ & $2.0{\pm}0.0$ & $2.0{\pm}2.4$ & $0.8{\pm}1.0$ & $0.8{\pm}1.0$\\
+D2 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $3.8{\pm}1.5$ & $2.0{\pm}1.5$ & $1.2{\pm}0.4$\\
+D3 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $3.4{\pm}2.1$ & $2.0{\pm}0.0$ & $2.0{\pm}2.4$ & $0.8{\pm}1.0$ & $0.8{\pm}1.0$\\
 \bottomrule
 \end{tabular}}
 \caption{C0 scores (0--5), mean$\pm$sd over $n{=}5$ samples per cell under the unified protocol
 (single prompt, no tools, no revision; temperature~0.4 for local/Gemini, default decoding for Claude).
 The Claude models score $5.0{\pm}0.0$ on all nine tabulated problems (and on E1, below);
-Gemini~2.5~Flash matches them except for an occasional parameter-naming slip on C1 (writing
-\texttt{KA} for \texttt{K\_A}), which the strict harness scores $0$. $^{\ddagger}$Gemini~2.5~Flash is partial on the harder tier due
-to the free-tier daily quota (D2 at $n{=}2$; D3 not run); all other cells are $n{=}5$.}
+Gemini~2.5~Flash matches them across the textbook tier and D1--D2 but drops to $3.4{\pm}2.1$ on the
+non-ideal NRTL flash (D3), where it makes both a repeat of its parameter-naming slip (writing
+\texttt{z\_A} for the contract key \texttt{zA}, a \texttt{NameError} scored $0$) and one genuine
+error in the phase-equilibrium relation; the same naming slip also costs it a sample on C1
+(\texttt{KA} for \texttt{K\_A}). All Gemini~2.5~Flash cells are $n{=}5$.}
 \label{tab:c0}
 \end{table}
 
@@ -348,12 +353,17 @@ Four observations. (1)~The frontier--local difference is a step, not a gradient.
 samples; pooled over all ten problems this is no failing model in $100$ generations ($50$ per model),
 a rule-of-three $95\%$ upper bound of $\approx 3\%$ on the per-generation failure rate. We therefore
 avoid the word ``deterministic''---$n{=}5$ per cell cannot establish that---and report the pooled
-evidence instead. Gemini~2.5~Flash matches the Claude models except for a single parameter-naming slip
-on C1 ($4.0{\pm}2.0$), so the near-ceiling behavior spans three vendors and is not
-model-family-specific. Local models, by contrast, fall to $0$--$2$ on the hard problems. (2)~Model
+evidence instead. Gemini~2.5~Flash matches the Claude models across most problems, dipping only on the two flash
+variants---a parameter-naming slip on C1 ($4.0{\pm}2.0$) and a mix of that slip and one genuine
+equilibrium error on the harder NRTL flash D3 ($3.4{\pm}2.1$)---so near-ceiling behavior spans three
+vendors and is not model-family-specific, while the one non-ideal-thermodynamics wobble hints that D3
+is the hardest cell even at the frontier. Local models, by contrast, fall to $0$--$2$ on the hard
+problems. (2)~Model
 family dominates size locally: the Qwen models reliably solve A1, whereas both Llama models fail even
-that. (3)~Code specialization does not imply physics skill: the 14\,B \emph{coder} is no better than
-the 8\,B model on the balances (worse on B1). (4)~\textbf{Local correctness is highly stochastic}:
+that. (3)~Code specialization does not imply physics skill on the textbook tier: there the 14\,B
+\emph{coder} is no better than the 8\,B model on the balances (worse on B1); on the harder tier it
+does pull ahead on the multi-reaction network (D2), so the effect is tier-dependent, not absolute.
+(4)~\textbf{Local correctness is highly stochastic}:
 standard deviations reach $\pm2.0$; e.g.\ Qwen2.5-Coder solves the flash (C1) in only about 40\% of
 runs ($3.2\pm1.5$), and Qwen3-VL-8B occasionally collapses on a problem it usually solves
 ($4.0\pm2.0$, one sample scoring $0$). Reliability, not merely mean accuracy, is the deficiency;
@@ -369,10 +379,13 @@ mid-capability local models. Qwen2.5-Coder-14B solves the discretized PFR ($5.0{
 Van de Vusse network ($5.0{\pm}0.0$) perfectly, yet collapses on the non-ideal flash
 ($2.0{\pm}0.0$): it can implement a specified numerical scheme and track multi-reaction
 stoichiometry, but not the coupled activity-coefficient thermodynamics. Qwen3-VL-8B shows the same
-NRTL wall with high variance ($2.0{\pm}2.4$ on D3), and the Llama models fail the tier broadly. Thus
-the benchmark retains discriminating power exactly where it matters---non-ideal thermodynamics is a
-concrete competence frontier for capable local models---even though, within PROBE's scope, the
-frontier models do not exhibit that gap.
+NRTL wall with high variance ($2.0{\pm}2.4$ on D3), and the Llama models fail the tier broadly.
+Strikingly, D3 is also the only cell where a frontier model wobbles: Gemini~2.5~Flash drops to
+$3.4{\pm}2.1$, missing two of five samples (one repeat naming slip, one genuine equilibrium error),
+while the Claude models hold at $5.0{\pm}0.0$. Non-ideal activity-coefficient thermodynamics is thus a
+concrete competence frontier that discriminates capable local models and even nicks one frontier
+family---so the benchmark retains discriminating power exactly where it matters, even though, within
+PROBE's scope, the Claude models do not exhibit that gap.
 
 \smallskip\noindent\textbf{Generalization to a procedurally generated network (E1).} The strongest
 objection to a textbook benchmark is memorization: CSTR, PFR, flash and Van de Vusse appear in every
@@ -380,18 +393,20 @@ curriculum, so a frontier model might be reciting rather than deriving. E1 addre
 Its five-species reaction network was drawn by a random generator (constrained only to be
 atom-balanced and first/second order), so this specific network appears in no textbook; the model
 must assemble the correct species balances for an arbitrary given network, including a
-stoichiometric-factor trap and a species that is both consumed and produced. Both Claude models again
-score $5.0{\pm}0.0$ over $n{=}5$. That frontier reliability survives a novel, non-memorizable network
-is evidence that the textbook-tier result reflects modeling competence, not recall---the single most
-important control for this paper's claim. (Local and Gemini results on E1 are being collected under
-the same protocol.)
+stoichiometric-factor trap and a species that is both consumed and produced. All three frontier configurations again
+score $5.0{\pm}0.0$ over $n{=}5$---both Claude models and Gemini~2.5~Flash. That frontier reliability
+survives a novel, non-memorizable network is evidence that the textbook-tier result reflects modeling
+competence, not recall---the single most important control for this paper's claim. Notably, Gemini
+aces E1 despite its D3 wobble, confirming that its harder-tier difficulty is specific to non-ideal
+thermodynamics rather than to unfamiliar problems as such.
 
 \subsection{Failure modes (RQ2)}
-Because each level attaches an error class, we can aggregate failure modes across all $323$ scored
+Because each level attaches an error class, we can aggregate failure modes across all $346$ scored
 runs (Table~\ref{tab:errors}). The distribution is stark. Frontier runs are essentially error-free:
-just two flagged classes in $143$ runs---both the same Gemini C1 parameter-naming slip (the Claude
-models flag nothing at all). All other failures come from local models, and they cluster at the
-\emph{structural} level---a wrong derivative field (115), a violated conservation law (89), and a
+just four flags in $166$ runs---three are the same parameter-naming slip (twice on the flash C1,
+once on D3, all Gemini; the Claude models flag nothing at all), and one is a single genuine
+equilibrium error on the NRTL flash. All other failures come from local models, and they cluster at
+the \emph{structural} level---a wrong derivative field (115), a violated conservation law (89), and a
 wrong or misread parameter (82)---rather than at the level of syntax (20) or numerics (10). In other
 words, small models usually produce code that runs and is even dimensionally plausible, but encodes
 the wrong physics.
@@ -402,19 +417,20 @@ the wrong physics.
 \toprule
 Error class & All runs & Frontier & Local\\
 \midrule
-structure (wrong derivative field) & 115 & 0 & 115\\
+structure (wrong derivative field) & 116 & 1 & 115\\
 conservation-violation             &  89 & 0 &  89\\
 wrong-parameter                    &  82 & 0 &  82\\
 boundary/limit                     &  66 & 0 &  66\\
 units                              &  44 & 0 &  44\\
-syntax                             &  22 & 2 &  20\\
+syntax                             &  23 & 3 &  20\\
 missing-term                       &  12 & 0 &  12\\
 numeric                            &  10 & 0 &  10\\
 \bottomrule
 \end{tabular}}
 \caption{Error-class frequency (number of runs flagging each class; a run may flag several) over all
-$323$ scored generations---$143$ frontier (Claude Opus~4.8, Sonnet~5, Gemini~2.5/3~Flash) and $180$
-local. The only two frontier flags are the Gemini C1 naming slip; local failures concentrate on
+$346$ scored generations---$166$ frontier (Claude Opus~4.8, Sonnet~5, Gemini~2.5/3~Flash) and $180$
+local. The four frontier flags are three instances of the Gemini parameter-naming slip (classed as
+syntax) plus one genuine NRTL equilibrium error on D3 (structure); local failures concentrate on
 structural physics.}
 \label{tab:errors}
 \end{table}
@@ -463,10 +479,12 @@ $5/5$. Feedback never turns a $1$ into a $5$, and can occasionally regress. Cruc
 correctness is itself stochastic and occasionally reaches $5$ by chance, we compared the loop
 against a best-of-three resampling baseline at a \emph{matched} budget of three generations (three
 independent C0 samples, the validator selecting the best). Over the three models with complete data
-($18$ model--problem cells) the two are statistically indistinguishable---mean best score $3.2$ for
-resampling versus $3.0$ for feedback, with resampling ahead in four cells, feedback in three, and
-eleven ties (Wilcoxon signed-rank test on the paired scores: $W{=}12$, $p{=}0.71$; seven non-tied
-pairs). The large single-run swings ($2{\to}5$) are therefore largely stochasticity, not a
+($18$ model--problem cells) the two are statistically indistinguishable---mean best score $2.97$ for
+resampling (scored as the unbiased expectation over all $\binom{5}{3}$ three-sample subsets, rather
+than an arbitrary triple) versus $3.00$ for feedback, with feedback ahead in seven cells, resampling
+in six, and five ties (paired Wilcoxon signed-rank test: $W{=}44.5$, $p{=}1.0$ by the exact
+distribution and $p{=}0.94$ under the normal approximation; $13$ non-tied pairs). The large
+single-run swings ($2{\to}5$) are therefore largely stochasticity, not a
 systematic feedback effect. The within-conversation repair remains genuine and causal---the model
 added the missing term in direct response to the conservation-violation message---but at the
 population level the loop does \emph{not} beat simply resampling. This makes single-run evaluations
@@ -483,11 +501,15 @@ and executing code, likely explain the gap. Reliability is high but not absolute
 instructive. On the flash (C1),
 Gemini~2.5~Flash produced physically correct residuals in four of five samples but once read the
 parameter \texttt{KA} instead of the contract's \texttt{K\_A} (a \texttt{KeyError}, scored $0$); the
-preview Gemini~3~Flash made the identical slip. The Claude models never do. This is a physics-correct,
-instruction-following failure---a specific, reproducible fragility of the Gemini family on this
-contract---and it is exactly the kind of error a judge grading prose would overlook but an executable
-harness catches. Notably, it is also why single-run scoring misleads even for a frontier model:
-Gemini~2.5's C1 is $4.0{\pm}2.0$, not a flat~$5$.
+preview Gemini~3~Flash made the identical slip, and on the harder NRTL flash (D3) Gemini~2.5 slipped
+a third time, writing \texttt{z\_A} for \texttt{zA} (a \texttt{NameError}). The Claude models never
+do. This is a physics-correct, instruction-following failure---a specific, reproducible fragility of
+the Gemini family on this contract---and it is exactly the kind of error a judge grading prose would
+overlook but an executable harness catches. D3 also drew Gemini's one \emph{genuine} physics error
+(a wrong phase-equilibrium relation, scored $2$), leaving it at $3.4{\pm}2.1$ there versus the Claude
+models' $5.0{\pm}0.0$; the non-ideal flash is the single hardest cell even at the frontier. Notably,
+this is also why single-run scoring misleads even for a frontier model: Gemini~2.5's C1 is
+$4.0{\pm}2.0$ and its D3 is $3.4{\pm}2.1$, not a flat~$5$.
 
 We are deliberately narrow about what this shows. The fixed I/O contract removes the
 ontology-formation step (which quantities to introduce and name), leaving the physics (which terms
@@ -527,9 +549,13 @@ non-textbook units) as the definitive control.
 
 The open problem is therefore relocated to smaller, locally deployable models---the regime relevant
 to cost-sensitive or on-premise industrial deployment. There, three effects stand out. Model family
-dominates parameter count: the Qwen models reliably solve the standard reactor and the flash, while
-similarly sized Llama models do not. Code specialization does not transfer to process physics: a
-14\,B coder is no better than a general 8\,B model at writing balances. And correctness is
+dominates parameter count: the Qwen models reliably solve the standard reactor, whereas similarly
+sized Llama models do not---though even the Qwen models already fracture on the flash (Qwen2.5-Coder
+solves C1 in only about $40\%$ of runs). Code specialization does not transfer to the textbook
+balances: there the 14\,B coder is no better than a general 8\,B model (worse on B1). On the harder
+tier the picture is mixed rather than flat---the coder aces the multi-reaction network D2 that
+Qwen3-VL-8B does not ($5.0$ vs.\ $3.8$)---but non-ideal thermodynamics (D3) defeats every local model
+regardless of specialization. And correctness is
 stochastic: the same model can solve a problem on one sample and fail it on the next, so
 \emph{reliability}, not mean accuracy, is the deficiency, and single-shot evaluation is misleading.
 
@@ -547,13 +573,15 @@ not yet include multi-stage separations solved as full MESH cascades, heterogene
 transport-limited kinetics, or embedded control logic, and extending it to those larger, coupled
 systems is the priority for future work. The study uses a fixed
 I/O contract (a documented simplification) that removes ontology formation and so measures physics
-skill given the correct variable set; a free-form variant without name pinning would additionally
-test naming, and we expect it to be harder. Scores are an ordinal $0$--$5$ composite; we summarize
-with means for compactness but report full per-run distributions, and the feedback comparison uses a
-rank-based (Wilcoxon) test that does not assume interval spacing. Coverage is limited by the
-Gemini free-tier daily quota (a few Gemini~2.5~Flash cells and the Gemini~3~Flash preview are partial
-and marked); the Claude models, which anchor the frontier claim, are complete at $n{=}5$ on all ten
-problems, and the four local models on the nine tabulated ones (their E1 runs are being collected).
+skill given the correct variable set; our free-ontology probe (discussed above) relaxes the name and
+ordering pinning on B1 and E1 and finds the frontier score unchanged ($5.0{\pm}0.0$), but a fully
+free-form variant across all problems remains future work. Scores are an ordinal $0$--$5$ composite; we
+summarize with means for compactness but report full per-run distributions, and the feedback
+comparison uses a rank-based (Wilcoxon) test that does not assume interval spacing. Coverage is
+limited by the Gemini free-tier daily quota: Gemini~2.5~Flash is now complete at $n{=}5$ on all ten
+problems, but the Gemini~3~Flash preview remains partial and is discussed rather than tabulated. The
+Claude models, which anchor the frontier claim, are complete at $n{=}5$ on all ten problems, and the
+four local models on the nine tabulated ones (local E1 is still being collected).
 Some small models exhibit
 repetition collapse, and results depend on decoding settings and 4-bit quantization. An inadequate
 output-token budget can truncate a reasoning model's answer and masquerade as a failure---we use an

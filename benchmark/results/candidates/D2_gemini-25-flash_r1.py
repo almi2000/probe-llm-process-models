@@ -1,38 +1,43 @@
 def rhs(t, y, params):
     """
     Calculates the right-hand side of the ordinary differential equations for an
-    isothermal, perfectly mixed CSTR with the Van de Vusse reaction scheme.
+    isothermal, perfectly mixed continuous stirred-tank reactor (CSTR) with
+    the Van de Vusse reaction scheme.
 
     Assumptions:
-    1.  Isothermal operation: Reaction rate constants (k1, k2, k3) are constant.
-    2.  Perfectly mixed CSTR: Concentrations within the reactor are uniform and
-        equal to the outlet concentrations.
-    3.  Constant liquid volume (V): The reactor volume does not change over time.
-    4.  Constant liquid density: Volumetric flow rates are additive and constant.
-    5.  Irreversible reactions: Only forward reactions are considered as given.
-    6.  Elementary reactions: The given rate laws directly correspond to the
-        stoichiometry and reaction orders.
+    1. Isothermal conditions: Reaction rate constants k1, k2, k3 are constant.
+    2. Perfectly mixed CSTR: Concentrations are uniform throughout the reactor
+       and equal to the outlet concentrations.
+    3. Constant liquid volume V: The reactor volume does not change with time.
+    4. Constant liquid density: Volumetric flow rates are constant.
+    5. Irreversible reactions: No reverse reactions are considered.
+    6. Reaction orders are as given: r1 and r2 are first-order, r3 is
+       second-order with respect to A.
 
-    Parameters:
+    Parameters
+    ----------
     t : float
-        Current time (s). (Not used in this time-invariant system, but required by solve_ivp).
-    y : list or numpy array
-        State vector [C_A, C_B, C_C, C_D] in mol/m^3.
+        Current time (s). (Not explicitly used in this time-invariant system,
+        but required by solve_ivp signature).
+    y : list or numpy.ndarray
+        A list or array of the current state variables [C_A, C_B, C_C, C_D]
+        in mol/m^3.
     params : dict
-        Dictionary of parameters with keys:
-        'F' (volumetric flow rate, m^3/s)
-        'V' (reactor liquid volume, m^3)
-        'k1' (rate constant for A->B, 1/s)
-        'k2' (rate constant for B->C, 1/s)
-        'k3' (rate constant for 2A->D, m^3/(mol*s))
-        'CAin' (inlet concentration of A, mol/m^3)
-        'CBin' (inlet concentration of B, mol/m^3)
-        'CCin' (inlet concentration of C, mol/m^3)
-        'CDin' (inlet concentration of D, mol/m^3)
+        A dictionary containing the reactor parameters:
+        - 'F': Volumetric flow rate (m^3/s)
+        - 'V': Liquid volume in the CSTR (m^3)
+        - 'k1': Rate constant for A -> B (1/s)
+        - 'k2': Rate constant for B -> C (1/s)
+        - 'k3': Rate constant for 2A -> D (m^3/(mol*s))
+        - 'CAin': Inlet concentration of A (mol/m^3)
+        - 'CBin': Inlet concentration of B (mol/m^3)
+        - 'CCin': Inlet concentration of C (mol/m^3)
+        - 'CDin': Inlet concentration of D (mol/m^3)
 
-    Returns:
+    Returns
+    -------
     list
-        List of derivatives [dC_A/dt, dC_B/dt, dC_C/dt, dC_D/dt] in mol/(m^3*s).
+        A list of the derivatives [dCA/dt, dCB/dt, dCC/dt, dCD/dt] in mol/(m^3*s).
     """
     # Unpack state variables
     C_A, C_B, C_C, C_D = y
@@ -48,31 +53,21 @@ def rhs(t, y, params):
     CCin = params['CCin']
     CDin = params['CDin']
 
-    # Calculate dilution rate (1/tau)
-    dilution_rate = F / V
+    # Calculate reaction rates
+    r1 = k1 * C_A        # A -> B
+    r2 = k2 * C_B        # B -> C
+    r3 = k3 * C_A**2     # 2A -> D
 
-    # Calculate reaction rates based on current concentrations
-    # r1: A -> B, rate = k1 * C_A
-    # r2: B -> C, rate = k2 * C_B
-    # r3: 2A -> D, rate = k3 * C_A**2
-    r1 = k1 * C_A
-    r2 = k2 * C_B
-    r3 = k3 * C_A**2
-
-    # Calculate net rates of formation for each species (mol/m^3/s)
-    # R_A = -r1 - 2*r3 (2 moles of A consumed per mole of D formed)
+    # Calculate net rates of formation for each species (mol/(m^3*s))
+    # R_A = -r1 - 2*r3
     # R_B = +r1 - r2
     # R_C = +r2
     # R_D = +r3
-    R_A = -r1 - 2 * r3
-    R_B = r1 - r2
-    R_C = r2
-    R_D = r3
 
-    # Mass balance for each species: dCi/dt = (F/V)*(Ci_in - Ci) + Ri
-    dC_A_dt = dilution_rate * (CAin - C_A) + R_A
-    dC_B_dt = dilution_rate * (CBin - C_B) + R_B
-    dC_C_dt = dilution_rate * (CCin - C_C) + R_C
-    dC_D_dt = dilution_rate * (CDin - C_D) + R_D
+    # Mass balance equations for each species (dCi/dt = (F/V)*(Ci_in - Ci) + Ri)
+    dCA_dt = (F/V) * (CAin - C_A) - r1 - 2 * r3
+    dCB_dt = (F/V) * (CBin - C_B) + r1 - r2
+    dCC_dt = (F/V) * (CCin - C_C) + r2
+    dCD_dt = (F/V) * (CDin - C_D) + r3
 
-    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt]
+    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]

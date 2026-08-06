@@ -1,0 +1,40 @@
+{
+  "problem": "E1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-06T23:07:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 6.72e-16)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.29e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the species mole balance equations for an\n    isothermal, perfectly mixed continuous stirred-tank reactor (CSTR).\n\n    Assumptions:\n    1.  Constant liquid volume V.\n    2.  Constant liquid density (implies V is constant).\n    3.  Perfectly mixed (outlet concentrations are equal to reactor concentrations).\n    4.  Isothermal conditions (rate constants k are constant).\n    5.  Mass-action kinetics as given.\n    6.  All reactions are irreversible.\n\n    Args:\n        t (float): Current time (s).\n        y (list or np.array): Current state vector of species concentrations [C_A, C_B, C_C, C_D, C_E] (mol/m^3).\n        params (dict): Dictionary of parameters with the following keys:\n            - F (float): Volumetric flow rate (m^3/s).\n            - V (float): Reactor liquid volume (m^3).\n            - k1 (float): Rate constant for R1 (m^3/(mol*s)).\n            - k2 (float): Rate constant for R2 (1/s).\n            - k3 (float): Rate constant for R3 (1/s).\n            - k4 (float): Rate constant for R4 (1/s).\n            - CAin (float): Inlet concentration of A (mol/m^3).\n            - CBin (float): Inlet concentration of B (mol/m^3).\n            - CCin (float): Inlet concentration of C (mol/m^3).\n            - CDin (float): Inlet concentration of D (mol/m^3).\n            - CEin (float): Inlet concentration of E (mol/m^3).\n\n    Returns:\n        list: A list of the derivatives [dC_A/dt, dC_B/dt, dC_C/dt, dC_D/dt, dC_E/dt] (mol/(m^3*s)).\n    \"\"\"\n\n    # Unpack state variables\n    C_A, C_B, C_C, C_D, C_E = y\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Calculate reaction rates\n    r1 = k1 * C_B**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * C_A     # R2: A -> E\n    r3 = k3 * C_B     # R3: B -> C + D\n    r4 = k4 * C_B     # R4: B -> A + D\n\n    # Calculate the net generation term for each species\n    # General balance: dCi/dt = (F/V)*(C_iin - Ci) + sum(nu_ij * rj)\n    # where nu_ij is the stoichiometric coefficient (negative for reactants, positive for products)\n\n    # Species A balance\n    dC_A_dt = (F/V) * (CAin - C_A) - r2 + r4\n\n    # Species B balance\n    dC_B_dt = (F/V) * (CBin - C_B) - 2*r1 - r3 - r4\n\n    # Species C balance\n    dC_C_dt = (F/V) * (CCin - C_C) + r1 + r3\n\n    # Species D balance\n    dC_D_dt = (F/V) * (CDin - C_D) + r3 + r4\n\n    # Species E balance\n    dC_E_dt = (F/V) * (CEin - C_E) + 2*r1 + r2\n\n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the species mole balance equations for an\n    isothermal, perfectly mixed continuous stirred-tank reactor (CSTR).\n\n    Assumptions:\n    1.  Constant liquid volume V.\n    2.  Constant liquid density (implies V is constant).\n    3.  Perfectly mixed (outlet concentrations are equal to reactor concentrations).\n    4.  Isothermal conditions (rate constants k are constant).\n    5.  Mass-action kinetics as given.\n    6.  All reactions are irreversible.\n\n    Args:\n        t (float): Current time (s).\n        y (list or np.array): Current state vector of species concentrations [C_A, C_B, C_C, C_D, C_E] (mol/m^3).\n        params (dict): Dictionary of parameters with the following keys:\n            - F (float): Volumetric flow rate (m^3/s).\n            - V (float): Reactor liquid volume (m^3).\n            - k1 (float): Rate constant for R1 (m^3/(mol*s)).\n            - k2 (float): Rate constant for R2 (1/s).\n            - k3 (float): Rate constant for R3 (1/s).\n            - k4 (float): Rate constant for R4 (1/s).\n            - CAin (float): Inlet concentration of A (mol/m^3).\n            - CBin (float): Inlet concentration of B (mol/m^3).\n            - CCin (float): Inlet concentration of C (mol/m^3).\n            - CDin (float): Inlet concentration of D (mol/m^3).\n            - CEin (float): Inlet concentration of E (mol/m^3).\n\n    Returns:\n        list: A list of the derivatives [dC_A/dt, dC_B/dt, dC_C/dt, dC_D/dt, dC_E/dt] (mol/(m^3*s)).\n    \"\"\"\n\n    # Unpack state variables\n    C_A, C_B, C_C, C_D, C_E = y\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Calculate reaction rates\n    r1 = k1 * C_B**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * C_A     # R2: A -> E\n    r3 = k3 * C_B     # R3: B -> C + D\n    r4 = k4 * C_B     # R4: B -> A + D\n\n    # Calculate the net generation term for each species\n    # General balance: dCi/dt = (F/V)*(C_iin - Ci) + sum(nu_ij * rj)\n    # where nu_ij is the stoichiometric coefficient (negative for reactants, positive for products)\n\n    # Species A balance\n    dC_A_dt = (F/V) * (CAin - C_A) - r2 + r4\n\n    # Species B balance\n    dC_B_dt = (F/V) * (CBin - C_B) - 2*r1 - r3 - r4\n\n    # Species C balance\n    dC_C_dt = (F/V) * (CCin - C_C) + r1 + r3\n\n    # Species D balance\n    dC_D_dt = (F/V) * (CDin - C_D) + r3 + r4\n\n    # Species E balance\n    dC_E_dt = (F/V) * (CEin - C_E) + 2*r1 + r2\n\n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt]\n```"
+}

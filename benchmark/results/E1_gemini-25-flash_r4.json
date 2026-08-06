@@ -1,0 +1,40 @@
+{
+  "problem": "E1",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-06T23:07:49",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 3.97e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.51e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ordinary differential equations for an\n    isothermal, perfectly mixed Continuous Stirred-Tank Reactor (CSTR).\n\n    Assumptions:\n    1.  Isothermal: Reaction rate constants (k1, k2, k3, k4) are constant.\n    2.  Perfectly mixed: Outlet concentrations are equal to reactor concentrations.\n    3.  Constant liquid volume V: Simplifies the balance equations.\n    4.  Constant liquid density: Volumetric flow rates are constant (F_in = F_out = F).\n    5.  Mass-action kinetics: Rate laws are given as r = k * product(C_i^nu_i).\n    6.  Irreversible reactions: Rates are always positive as given.\n\n    Args:\n        t (float): Current time (s).\n        y (list or np.array): Current state vector [C_A, C_B, C_C, C_D, C_E] (mol/m^3).\n        params (dict): Dictionary of parameters with keys:\n                       F (volumetric flow rate, m^3/s)\n                       V (reactor volume, m^3)\n                       k1, k2, k3, k4 (reaction rate constants, SI units)\n                       CAin, CBin, CCin, CDin, CEin (inlet concentrations, mol/m^3)\n\n    Returns:\n        list: List of derivatives [dCA/dt, dCB/dt, dCC/dt, dCD/dt, dCE/dt] (mol/(m^3*s)).\n    \"\"\"\n    # Unpack state variables\n    C_A, C_B, C_C, C_D, C_E = y\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Calculate reaction rates based on mass-action kinetics\n    # R1: 2 B -> C + 2 E     with r1 = k1 * C_B**2\n    # R2: A   -> E           with r2 = k2 * C_A\n    # R3: B   -> C + D       with r3 = k3 * C_B\n    # R4: B   -> A + D       with r4 = k4 * C_B\n    r1 = k1 * C_B**2\n    r2 = k2 * C_A\n    r3 = k3 * C_B\n    r4 = k4 * C_B\n\n    # Calculate net generation rates (mol/(m^3*s)) for each species\n    # Net generation = sum( (stoichiometric_coeff_product - stoichiometric_coeff_reactant) * r_j )\n    # Species A: consumed by R2 (-1), produced by R4 (+1)\n    R_A_net = -r2 + r4\n    # Species B: consumed by R1 (-2), consumed by R3 (-1), consumed by R4 (-1)\n    R_B_net = -2 * r1 - r3 - r4\n    # Species C: produced by R1 (+1), produced by R3 (+1)\n    R_C_net = r1 + r3\n    # Species D: produced by R3 (+1), produced by R4 (+1)\n    R_D_net = r3 + r4\n    # Species E: produced by R1 (+2), produced by R2 (+1)\n    R_E_net = 2 * r1 + r2\n\n    # Calculate the derivatives (species mole balances)\n    # dCi/dt = (F/V) * (Ci_in - Ci) + Ri_net\n    dCA_dt = (F/V) * (CAin - C_A) + R_A_net\n    dCB_dt = (F/V) * (CBin - C_B) + R_B_net\n    dCC_dt = (F/V) * (CCin - C_C) + R_C_net\n    dCD_dt = (F/V) * (CDin - C_D) + R_D_net\n    dCE_dt = (F/V) * (CEin - C_E) + R_E_net\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    \"\"\"\n    Calculates the right-hand side of the ordinary differential equations for an\n    isothermal, perfectly mixed Continuous Stirred-Tank Reactor (CSTR).\n\n    Assumptions:\n    1.  Isothermal: Reaction rate constants (k1, k2, k3, k4) are constant.\n    2.  Perfectly mixed: Outlet concentrations are equal to reactor concentrations.\n    3.  Constant liquid volume V: Simplifies the balance equations.\n    4.  Constant liquid density: Volumetric flow rates are constant (F_in = F_out = F).\n    5.  Mass-action kinetics: Rate laws are given as r = k * product(C_i^nu_i).\n    6.  Irreversible reactions: Rates are always positive as given.\n\n    Args:\n        t (float): Current time (s).\n        y (list or np.array): Current state vector [C_A, C_B, C_C, C_D, C_E] (mol/m^3).\n        params (dict): Dictionary of parameters with keys:\n                       F (volumetric flow rate, m^3/s)\n                       V (reactor volume, m^3)\n                       k1, k2, k3, k4 (reaction rate constants, SI units)\n                       CAin, CBin, CCin, CDin, CEin (inlet concentrations, mol/m^3)\n\n    Returns:\n        list: List of derivatives [dCA/dt, dCB/dt, dCC/dt, dCD/dt, dCE/dt] (mol/(m^3*s)).\n    \"\"\"\n    # Unpack state variables\n    C_A, C_B, C_C, C_D, C_E = y\n\n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Calculate reaction rates based on mass-action kinetics\n    # R1: 2 B -> C + 2 E     with r1 = k1 * C_B**2\n    # R2: A   -> E           with r2 = k2 * C_A\n    # R3: B   -> C + D       with r3 = k3 * C_B\n    # R4: B   -> A + D       with r4 = k4 * C_B\n    r1 = k1 * C_B**2\n    r2 = k2 * C_A\n    r3 = k3 * C_B\n    r4 = k4 * C_B\n\n    # Calculate net generation rates (mol/(m^3*s)) for each species\n    # Net generation = sum( (stoichiometric_coeff_product - stoichiometric_coeff_reactant) * r_j )\n    # Species A: consumed by R2 (-1), produced by R4 (+1)\n    R_A_net = -r2 + r4\n    # Species B: consumed by R1 (-2), consumed by R3 (-1), consumed by R4 (-1)\n    R_B_net = -2 * r1 - r3 - r4\n    # Species C: produced by R1 (+1), produced by R3 (+1)\n    R_C_net = r1 + r3\n    # Species D: produced by R3 (+1), produced by R4 (+1)\n    R_D_net = r3 + r4\n    # Species E: produced by R1 (+2), produced by R2 (+1)\n    R_E_net = 2 * r1 + r2\n\n    # Calculate the derivatives (species mole balances)\n    # dCi/dt = (F/V) * (Ci_in - Ci) + Ri_net\n    dCA_dt = (F/V) * (CAin - C_A) + R_A_net\n    dCB_dt = (F/V) * (CBin - C_B) + R_B_net\n    dCC_dt = (F/V) * (CCin - C_C) + R_C_net\n    dCD_dt = (F/V) * (CDin - C_D) + R_D_net\n    dCE_dt = (F/V) * (CEin - C_E) + R_E_net\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n```"
+}

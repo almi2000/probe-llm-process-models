@@ -1,0 +1,42 @@
+{
+  "problem": "D3",
+  "model": "Gemini 2.5 Flash",
+  "model_id": "gemini-2.5-flash",
+  "provider": "gemini",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-06T23:06:20",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 9.42e-02"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 9.42e-02 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef residuals(u, params):\n    \"\"\"\n    Calculates the residuals for an isothermal, isobaric flash drum separating a binary feed.\n\n    Args:\n        u (list): A list containing the variables to solve for: [psi, x_A, y_A]\n                  psi: Vapour fraction (V/F)\n                  x_A: Liquid mole fraction of component A\n                  y_A: Vapour mole fraction of component A\n        params (dict): A dictionary containing process parameters:\n                       zA: Feed mole fraction of component A\n                       Psat_A: Pure-component saturation pressure of A\n                       Psat_B: Pure-component saturation pressure of B\n                       P: Drum pressure\n                       tau_AB: NRTL binary interaction parameter tau_AB\n                       tau_BA: NRTL binary interaction parameter tau_BA\n                       alpha: NRTL non-randomness parameter alpha\n\n    Returns:\n        list: A list of three residuals, each of which should be zero at the solution.\n              Residual 1: Equilibrium relation for component A (y_A - K_A * x_A)\n              Residual 2: Equilibrium relation for component B (y_B - K_B * x_B)\n              Residual 3: Component A material balance (zA - psi * y_A - (1 - psi) * x_A)\n    \"\"\"\n    # Unpack variables from u\n    psi, x_A, y_A = u\n\n    # Unpack parameters from params\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # --- Assumptions ---\n    # 1. The feed is on a 1-mol basis (F=1).\n    # 2. The system is isothermal and isobaric.\n    # 3. Vapor and liquid phases are in equilibrium.\n    # 4. Modified Raoult's Law is used for VLE (K_i = gamma_i * Psat_i / P).\n    # 5. The NRTL model accurately describes liquid-phase non-ideality.\n    # 6. Mole fractions (x_A, y_A) and vapor fraction (psi) are physically valid (between 0 and 1).\n    # 7. The system is binary, meaning x_B = 1 - x_A and y_B = 1 - y_A.\n\n    # Derived liquid and vapor mole fractions for component B\n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n\n    # Calculate NRTL activity coefficients\n    # G_AB and G_BA parameters\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n\n    # Denominators for NRTL activity coefficient calculations\n    # These denominators are guaranteed to be positive for valid mole fractions (x_A, x_B > 0)\n    # since G_AB and G_BA are always positive (exp of a real number).\n    den_A_term1 = x_A + x_B * G_BA\n    den_A_term2 = x_B + x_A * G_AB\n    den_B_term1 = x_B + x_A * G_AB\n    den_B_term2 = x_A + x_B * G_BA\n\n    # Calculate ln(gamma_A)\n    ln_gamma_A = x_B**2 * (\n        tau_BA * (G_BA / den_A_term1)**2 +\n        tau_AB * (G_AB / den_A_term2)**2\n    )\n    gamma_A = np.exp(ln_gamma_A)\n\n    # Calculate ln(gamma_B)\n    ln_gamma_B = x_A**2 * (\n        tau_AB * (G_AB / den_B_term1)**2 +\n        tau_BA * (G_BA / den_B_term2)**2\n    )\n    gamma_B = np.exp(ln_gamma_B)\n\n    # Calculate K-values using modified Raoult's Law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    # Define the three residuals\n\n    # Residual 1: Equilibrium relation for component A (y_A = K_A * x_A)\n    residual_1 = y_A - K_A * x_A\n\n    # Residual 2: Equilibrium relation for component B (y_B = K_B * x_B)\n    residual_2 = y_B - K_B * x_B\n\n    # Residual 3: Component A material balance (F*zA = V*yA + L*xA)\n    # On a 1-mol feed basis, F=1. V = psi*F = psi. L = (1-psi)*F = (1-psi).\n    residual_3 = zA - (psi * y_A + (1.0 - psi) * x_A)\n\n    return [residual_1, residual_2, residual_3]",
+  "raw": "```python\nimport numpy as np\n\ndef residuals(u, params):\n    \"\"\"\n    Calculates the residuals for an isothermal, isobaric flash drum separating a binary feed.\n\n    Args:\n        u (list): A list containing the variables to solve for: [psi, x_A, y_A]\n                  psi: Vapour fraction (V/F)\n                  x_A: Liquid mole fraction of component A\n                  y_A: Vapour mole fraction of component A\n        params (dict): A dictionary containing process parameters:\n                       zA: Feed mole fraction of component A\n                       Psat_A: Pure-component saturation pressure of A\n                       Psat_B: Pure-component saturation pressure of B\n                       P: Drum pressure\n                       tau_AB: NRTL binary interaction parameter tau_AB\n                       tau_BA: NRTL binary interaction parameter tau_BA\n                       alpha: NRTL non-randomness parameter alpha\n\n    Returns:\n        list: A list of three residuals, each of which should be zero at the solution.\n              Residual 1: Equilibrium relation for component A (y_A - K_A * x_A)\n              Residual 2: Equilibrium relation for component B (y_B - K_B * x_B)\n              Residual 3: Component A material balance (zA - psi * y_A - (1 - psi) * x_A)\n    \"\"\"\n    # Unpack variables from u\n    psi, x_A, y_A = u\n\n    # Unpack parameters from params\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n\n    # --- Assumptions ---\n    # 1. The feed is on a 1-mol basis (F=1).\n    # 2. The system is isothermal and isobaric.\n    # 3. Vapor and liquid phases are in equilibrium.\n    # 4. Modified Raoult's Law is used for VLE (K_i = gamma_i * Psat_i / P).\n    # 5. The NRTL model accurately describes liquid-phase non-ideality.\n    # 6. Mole fractions (x_A, y_A) and vapor fraction (psi) are physically valid (between 0 and 1).\n    # 7. The system is binary, meaning x_B = 1 - x_A and y_B = 1 - y_A.\n\n    # Derived liquid and vapor mole fractions for component B\n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n\n    # Calculate NRTL activity coefficients\n    # G_AB and G_BA parameters\n    G_AB = np.exp(-alpha * tau_AB)\n    G_BA = np.exp(-alpha * tau_BA)\n\n    # Denominators for NRTL activity coefficient calculations\n    # These denominators are guaranteed to be positive for valid mole fractions (x_A, x_B > 0)\n    # since G_AB and G_BA are always positive (exp of a real number).\n    den_A_term1 = x_A + x_B * G_BA\n    den_A_term2 = x_B + x_A * G_AB\n    den_B_term1 = x_B + x_A * G_AB\n    den_B_term2 = x_A + x_B * G_BA\n\n    # Calculate ln(gamma_A)\n    ln_gamma_A = x_B**2 * (\n        tau_BA * (G_BA / den_A_term1)**2 +\n        tau_AB * (G_AB / den_A_term2)**2\n    )\n    gamma_A = np.exp(ln_gamma_A)\n\n    # Calculate ln(gamma_B)\n    ln_gamma_B = x_A**2 * (\n        tau_AB * (G_AB / den_B_term1)**2 +\n        tau_BA * (G_BA / den_B_term2)**2\n    )\n    gamma_B = np.exp(ln_gamma_B)\n\n    # Calculate K-values using modified Raoult's Law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n\n    # Define the three residuals\n\n    # Residual 1: Equilibrium relation for component A (y_A = K_A * x_A)\n    residual_1 = y_A - K_A * x_A\n\n    # Residual 2: Equilibrium relation for component B (y_B = K_B * x_B)\n    residual_2 = y_B - K_B * x_B\n\n    # Residual 3: Component A material balance (F*zA = V*yA + L*xA)\n    # On a 1-mol feed basis, F=1. V = psi*F = psi. L = (1-psi)*F = (1-psi).\n    residual_3 = zA - (psi * y_A + (1.0 - psi) * x_A)\n\n    return [residual_1, residual_2, residual_3]\n```"
+}
