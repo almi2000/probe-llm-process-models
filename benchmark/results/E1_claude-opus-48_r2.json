@@ -1,0 +1,40 @@
+{
+  "problem": "E1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-06T01:42:00",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 3.97e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.51e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack state (mol/m^3), fixed order [C_A, C_B, C_C, C_D, C_E]\n    C_A, C_B, C_C, C_D, C_E = y\n\n    # Parameters (SI units)\n    F = params['F']      # volumetric feed = outflow rate, m^3/s\n    V = params['V']      # constant liquid volume, m^3\n    k1 = params['k1']    # 2nd-order rate const for R1, m^3/(mol*s)\n    k2 = params['k2']    # 1st-order rate const for R2, 1/s\n    k3 = params['k3']    # 1st-order rate const for R3, 1/s\n    k4 = params['k4']    # 1st-order rate const for R4, 1/s\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Assumptions:\n    # - Isothermal, perfectly mixed, constant liquid density and constant V.\n    # - Constant density + constant V  =>  volumetric outflow = inflow = F.\n    # - Outlet concentrations equal reactor (well-mixed) concentrations.\n    # - Reaction rates evaluated at current tank concentrations (mass-action).\n\n    r1 = k1 * C_B**2   # R1: 2 B -> C + 2 E\n    r2 = k2 * C_A      # R2: A -> E\n    r3 = k3 * C_B      # R3: B -> C + D\n    r4 = k4 * C_B      # R4: B -> A + D\n\n    gen_A = -r2 + r4\n    gen_B = -2.0 * r1 - r3 - r4\n    gen_C = r1 + r3\n    gen_D = r3 + r4\n    gen_E = 2.0 * r1 + r2\n\n    FV = F / V  # inverse residence time, 1/s\n\n    dCA_dt = FV * (CAin - C_A) + gen_A\n    dCB_dt = FV * (CBin - C_B) + gen_B\n    dCC_dt = FV * (CCin - C_C) + gen_C\n    dCD_dt = FV * (CDin - C_D) + gen_D\n    dCE_dt = FV * (CEin - C_E) + gen_E\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n"
+}

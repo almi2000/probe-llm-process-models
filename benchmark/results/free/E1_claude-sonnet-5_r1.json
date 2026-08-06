@@ -1,0 +1,11 @@
+{
+  "problem": "E1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "condition": "free-ontology",
+  "run": 1,
+  "timestamp": "2026-08-06T22:53:14",
+  "score": 5,
+  "error_classes": [],
+  "code": "import numpy as np\n\n# State ordering: A, B, C, D, E concentrations\nSTATE = [\"C_A\", \"C_B\", \"C_C\", \"C_D\", \"C_E\"]\n\n# Map canonical parameter symbols to my own params dict keys\nPMAP = {\n    \"F\": \"Q\",\n    \"V\": \"V\",\n    \"k1\": \"k1\",\n    \"k2\": \"k2\",\n    \"k3\": \"k3\",\n    \"k4\": \"k4\",\n    \"CAin\": \"cA_in\",\n    \"CBin\": \"cB_in\",\n    \"CCin\": \"cC_in\",\n    \"CDin\": \"cD_in\",\n    \"CEin\": \"cE_in\",\n}\n\n\ndef rhs(t, y, params):\n    cA, cB, cC, cD, cE = y\n\n    Q = params[\"Q\"]\n    V = params[\"V\"]\n    k1 = params[\"k1\"]\n    k2 = params[\"k2\"]\n    k3 = params[\"k3\"]\n    k4 = params[\"k4\"]\n\n    cA_in = params[\"cA_in\"]\n    cB_in = params[\"cB_in\"]\n    cC_in = params[\"cC_in\"]\n    cD_in = params[\"cD_in\"]\n    cE_in = params[\"cE_in\"]\n\n    # Reaction rates\n    r1 = k1 * cB**2      # 2 B -> C + 2 E\n    r2 = k2 * cA         # A -> E\n    r3 = k3 * cB         # B -> C + D\n    r4 = k4 * cB         # B -> A + D\n\n    # Net generation rates per species\n    gen_A = -r2 + r4\n    gen_B = -2.0 * r1 - r3 - r4\n    gen_C = r1 + r3\n    gen_D = r3 + r4\n    gen_E = 2.0 * r1 + r2\n\n    tau_inv = Q / V\n\n    dcA = tau_inv * (cA_in - cA) + gen_A\n    dcB = tau_inv * (cB_in - cB) + gen_B\n    dcC = tau_inv * (cC_in - cC) + gen_C\n    dcD = tau_inv * (cD_in - cD) + gen_D\n    dcE = tau_inv * (cE_in - cE) + gen_E\n\n    return [dcA, dcB, dcC, dcD, dcE]\n"
+}

@@ -35,7 +35,7 @@ def safe(label: str) -> str:
 
 
 def main():
-    pat = re.compile(r"^([A-D]\d)_([a-z0-9]+)_r(\d+)\.py$")
+    pat = re.compile(r"^([A-E]\d)_([a-z0-9]+)_r(\d+)\.py$")
     rows = []
     for f in sorted(CAND.glob("*.py")):
         m = pat.match(f.name)

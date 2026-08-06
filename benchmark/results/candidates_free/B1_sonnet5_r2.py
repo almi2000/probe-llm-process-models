@@ -1,0 +1,24 @@
+import numpy as np
+
+STATE = ["C_A", "C_B", "T"]
+
+PMAP = {
+    "F": "F", "V": "V", "k0": "k0", "Ea": "Ea", "R": "R", "dHr": "dHr",
+    "rho": "rho", "Cp": "Cp", "UA": "UA", "Tin": "Tin", "Tc": "Tc",
+    "CAin": "CAin", "CBin": "CBin",
+}
+
+
+def rhs(t, y, params):
+    CA, CB, T = y
+    F = params["F"]; V = params["V"]; k0 = params["k0"]; Ea = params["Ea"]
+    R = params["R"]; dHr = params["dHr"]; rho = params["rho"]; Cp = params["Cp"]
+    UA = params["UA"]; Tin = params["Tin"]; Tc = params["Tc"]
+    CAin = params["CAin"]; CBin = params["CBin"]
+
+    k = k0 * np.exp(-Ea / (R * T))
+    rate = k * CA
+    dCA = (F / V) * (CAin - CA) - rate
+    dCB = (F / V) * (CBin - CB) + rate
+    dT = (F / V) * (Tin - T) - (dHr * rate) / (rho * Cp) + (UA * (Tc - T)) / (V * rho * Cp)
+    return [dCA, dCB, dT]

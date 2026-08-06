@@ -1,0 +1,11 @@
+{
+  "problem": "E1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "condition": "free-ontology",
+  "run": 4,
+  "timestamp": "2026-08-06T22:53:15",
+  "score": 5,
+  "error_classes": [],
+  "code": "STATE = [\"C_A\", \"C_B\", \"C_C\", \"C_D\", \"C_E\"]\n\nPMAP = {\n    \"F\": \"F\",\n    \"V\": \"V\",\n    \"k1\": \"k1\",\n    \"k2\": \"k2\",\n    \"k3\": \"k3\",\n    \"k4\": \"k4\",\n    \"CAin\": \"CA_in\",\n    \"CBin\": \"CB_in\",\n    \"CCin\": \"CC_in\",\n    \"CDin\": \"CD_in\",\n    \"CEin\": \"CE_in\",\n}\n\n\ndef rhs(t, y, params):\n    C_A, C_B, C_C, C_D, C_E = y\n\n    F = params[\"F\"]\n    V = params[\"V\"]\n    k1 = params[\"k1\"]\n    k2 = params[\"k2\"]\n    k3 = params[\"k3\"]\n    k4 = params[\"k4\"]\n\n    CA_in = params[\"CA_in\"]\n    CB_in = params[\"CB_in\"]\n    CC_in = params[\"CC_in\"]\n    CD_in = params[\"CD_in\"]\n    CE_in = params[\"CE_in\"]\n\n    r1 = k1 * C_B**2\n    r2 = k2 * C_A\n    r3 = k3 * C_B\n    r4 = k4 * C_B\n\n    q = F / V\n\n    dCA_dt = q * (CA_in - C_A) - r2 + r4\n    dCB_dt = q * (CB_in - C_B) - 2.0 * r1 - r3 - r4\n    dCC_dt = q * (CC_in - C_C) + r1 + r3\n    dCD_dt = q * (CD_in - C_D) + r3 + r4\n    dCE_dt = q * (CE_in - C_E) + 2.0 * r1 + r2\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n"
+}

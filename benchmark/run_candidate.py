@@ -30,6 +30,7 @@ PROBLEMS = {
     "D1": HERE / "reference" / "d1_pfr_methodoflines.py",
     "D2": HERE / "reference" / "d2_vandevusse_cstr.py",
     "D3": HERE / "reference" / "d3_flash_nrtl.py",
+    "E1": HERE / "reference" / "e1_random_network_cstr.py",
 }
 
 

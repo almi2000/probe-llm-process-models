@@ -1,0 +1,11 @@
+{
+  "problem": "B1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "condition": "free-ontology",
+  "run": 5,
+  "timestamp": "2026-08-06T22:53:13",
+  "score": 5,
+  "error_classes": [],
+  "code": "import numpy as np\n\nSTATE = [\"T\", \"C_A\", \"C_B\"]\n\nPMAP = {\n    \"F\": \"flow_rate\", \"V\": \"volume\", \"k0\": \"pre_exp_factor\", \"Ea\": \"activation_energy\",\n    \"R\": \"gas_constant\", \"dHr\": \"reaction_enthalpy\", \"rho\": \"density\", \"Cp\": \"heat_capacity\",\n    \"UA\": \"heat_transfer_coeff\", \"Tin\": \"feed_temperature\", \"Tc\": \"coolant_temperature\",\n    \"CAin\": \"feed_conc_A\", \"CBin\": \"feed_conc_B\",\n}\n\n\ndef rhs(t, y, params):\n    T, C_A, C_B = y\n    F = params[\"flow_rate\"]; V = params[\"volume\"]; k0 = params[\"pre_exp_factor\"]\n    Ea = params[\"activation_energy\"]; R = params[\"gas_constant\"]; dHr = params[\"reaction_enthalpy\"]\n    rho = params[\"density\"]; Cp = params[\"heat_capacity\"]; UA = params[\"heat_transfer_coeff\"]\n    Tin = params[\"feed_temperature\"]; Tc = params[\"coolant_temperature\"]\n    CAin = params[\"feed_conc_A\"]; CBin = params[\"feed_conc_B\"]\n\n    k = k0 * np.exp(-Ea / (R * T))\n    r = k * C_A\n    dC_A = F / V * (CAin - C_A) - r\n    dC_B = F / V * (CBin - C_B) + r\n    dT = F / V * (Tin - T) - dHr * r / (rho * Cp) - UA * (T - Tc) / (rho * Cp * V)\n    return [dT, dC_A, dC_B]\n"
+}

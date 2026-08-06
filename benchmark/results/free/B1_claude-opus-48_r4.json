@@ -1,0 +1,11 @@
+{
+  "problem": "B1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "condition": "free-ontology",
+  "run": 4,
+  "timestamp": "2026-08-06T22:53:13",
+  "score": 5,
+  "error_classes": [],
+  "code": "import numpy as np\n\n# State ordering chosen by me: [temperature, concentration of A, concentration of B]\nSTATE = [\"T\", \"C_A\", \"C_B\"]\n\nPMAP = {\n    \"F\": \"flow_rate\", \"V\": \"volume\", \"k0\": \"pre_exp_factor\", \"Ea\": \"activation_energy\",\n    \"R\": \"gas_const\", \"dHr\": \"rxn_enthalpy\", \"rho\": \"density\", \"Cp\": \"heat_capacity\",\n    \"UA\": \"cooling_UA\", \"Tin\": \"feed_temp\", \"Tc\": \"coolant_temp\",\n    \"CAin\": \"feed_conc_A\", \"CBin\": \"feed_conc_B\",\n}\n\n\ndef rhs(t, y, params):\n    T, C_A, C_B = y\n    F = params[\"flow_rate\"]; V = params[\"volume\"]; k0 = params[\"pre_exp_factor\"]\n    Ea = params[\"activation_energy\"]; R = params[\"gas_const\"]; dHr = params[\"rxn_enthalpy\"]\n    rho = params[\"density\"]; Cp = params[\"heat_capacity\"]; UA = params[\"cooling_UA\"]\n    Tin = params[\"feed_temp\"]; Tc = params[\"coolant_temp\"]\n    CAin = params[\"feed_conc_A\"]; CBin = params[\"feed_conc_B\"]\n\n    k = k0 * np.exp(-Ea / (R * T))\n    r = k * C_A\n    dCA_dt = F / V * (CAin - C_A) - r\n    dCB_dt = F / V * (CBin - C_B) + r\n    dT_dt = F / V * (Tin - T) + (-dHr) * r / (rho * Cp) + UA * (Tc - T) / (rho * Cp * V)\n    return [dT_dt, dCA_dt, dCB_dt]\n"
+}

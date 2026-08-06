@@ -1,0 +1,40 @@
+{
+  "problem": "E1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-06T01:42:01",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 3.97e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.51e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # - Isothermal, perfectly mixed, constant liquid volume V and constant density.\n    # - Constant volumetric flow rate F (density constant => F_in = F_out = F).\n    # - Liquid-phase reactions; rate laws exactly as given (mass-action).\n    # - Residence-time term for each species: (F/V)*(C_in - C).\n    C_A, C_B, C_C, C_D, C_E = y\n\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    tau_inv = F / V  # 1/residence time\n\n    r1 = k1 * C_B**2\n    r2 = k2 * C_A\n    r3 = k3 * C_B\n    r4 = k4 * C_B\n\n    RA = -r2 + r4                 # A: consumed in R2, produced in R4\n    RB = -2.0 * r1 - r3 - r4      # B: 2 consumed in R1, 1 each in R3, R4\n    RC = r1 + r3                  # C: produced in R1 and R3\n    RD = r3 + r4                  # D: produced in R3 and R4\n    RE = 2.0 * r1 + r2            # E: 2 produced in R1, 1 in R2\n\n    dCA = tau_inv * (CAin - C_A) + RA\n    dCB = tau_inv * (CBin - C_B) + RB\n    dCC = tau_inv * (CCin - C_C) + RC\n    dCD = tau_inv * (CDin - C_D) + RD\n    dCE = tau_inv * (CEin - C_E) + RE\n\n    return [dCA, dCB, dCC, dCD, dCE]\n"
+}

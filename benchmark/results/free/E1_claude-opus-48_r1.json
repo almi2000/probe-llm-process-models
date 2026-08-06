@@ -1,0 +1,11 @@
+{
+  "problem": "E1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "condition": "free-ontology",
+  "run": 1,
+  "timestamp": "2026-08-06T22:53:13",
+  "score": 5,
+  "error_classes": [],
+  "code": "STATE = [\"C_A\", \"C_B\", \"C_C\", \"C_D\", \"C_E\"]\n\nPMAP = {\n    \"F\": \"F\", \"V\": \"V\",\n    \"k1\": \"k1\", \"k2\": \"k2\", \"k3\": \"k3\", \"k4\": \"k4\",\n    \"CAin\": \"CA_in\", \"CBin\": \"CB_in\", \"CCin\": \"CC_in\",\n    \"CDin\": \"CD_in\", \"CEin\": \"CE_in\",\n}\n\n\ndef rhs(t, y, params):\n    C_A, C_B, C_C, C_D, C_E = y\n\n    F = params[\"F\"]\n    V = params[\"V\"]\n    k1 = params[\"k1\"]\n    k2 = params[\"k2\"]\n    k3 = params[\"k3\"]\n    k4 = params[\"k4\"]\n    CA_in = params[\"CA_in\"]\n    CB_in = params[\"CB_in\"]\n    CC_in = params[\"CC_in\"]\n    CD_in = params[\"CD_in\"]\n    CE_in = params[\"CE_in\"]\n\n    tau = F / V\n\n    # Reaction rates\n    r1 = k1 * C_B**2\n    r2 = k2 * C_A\n    r3 = k3 * C_B\n    r4 = k4 * C_B\n\n    # Net generation per species (stoichiometry)\n    # R1: 2B -> C + 2E\n    # R2: A -> E\n    # R3: B -> C + D\n    # R4: B -> A + D\n    gen_A = -r2 + r4\n    gen_B = -2.0 * r1 - r3 - r4\n    gen_C = r1 + r3\n    gen_D = r3 + r4\n    gen_E = 2.0 * r1 + r2\n\n    dC_A = tau * (CA_in - C_A) + gen_A\n    dC_B = tau * (CB_in - C_B) + gen_B\n    dC_C = tau * (CC_in - C_C) + gen_C\n    dC_D = tau * (CD_in - C_D) + gen_D\n    dC_E = tau * (CE_in - C_E) + gen_E\n\n    return [dC_A, dC_B, dC_C, dC_D, dC_E]\n"
+}

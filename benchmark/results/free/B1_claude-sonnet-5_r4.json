@@ -1,0 +1,11 @@
+{
+  "problem": "B1",
+  "model": "Claude Sonnet 5",
+  "model_id": "claude-sonnet-5",
+  "condition": "free-ontology",
+  "run": 4,
+  "timestamp": "2026-08-06T22:53:13",
+  "score": 5,
+  "error_classes": [],
+  "code": "import numpy as np\n\nSTATE = [\"C_A\", \"C_B\", \"T\"]\n\nPMAP = {\n    \"F\": \"F\", \"V\": \"V\", \"k0\": \"k0\", \"Ea\": \"Ea\", \"R\": \"R\", \"dHr\": \"dHr\",\n    \"rho\": \"rho\", \"Cp\": \"Cp\", \"UA\": \"UA\", \"Tin\": \"Tin\", \"Tc\": \"Tc\",\n    \"CAin\": \"CAin\", \"CBin\": \"CBin\",\n}\n\n\ndef rhs(t, y, params):\n    CA, CB, T = y\n    F = params[\"F\"]; V = params[\"V\"]; k0 = params[\"k0\"]; Ea = params[\"Ea\"]\n    R = params[\"R\"]; dHr = params[\"dHr\"]; rho = params[\"rho\"]; Cp = params[\"Cp\"]\n    UA = params[\"UA\"]; Tin = params[\"Tin\"]; Tc = params[\"Tc\"]\n    CAin = params[\"CAin\"]; CBin = params[\"CBin\"]\n\n    k = k0 * np.exp(-Ea / (R * T))\n    rate = k * CA\n    dCA_dt = (F / V) * (CAin - CA) - rate\n    dCB_dt = (F / V) * (CBin - CB) + rate\n    dT_dt = (F / V) * (Tin - T) + (-dHr) * rate / (rho * Cp) + UA * (Tc - T) / (V * rho * Cp)\n    return [dCA_dt, dCB_dt, dT_dt]\n"
+}

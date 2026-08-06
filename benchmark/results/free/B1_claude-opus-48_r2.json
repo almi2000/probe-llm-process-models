@@ -1,0 +1,11 @@
+{
+  "problem": "B1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "condition": "free-ontology",
+  "run": 2,
+  "timestamp": "2026-08-06T22:53:12",
+  "score": 5,
+  "error_classes": [],
+  "code": "import numpy as np\n\n\ndef rhs(t, y, params):\n    ca, cb, temp = y\n    F = params[\"flow\"]; V = params[\"volume\"]; k0 = params[\"pre_exp\"]\n    Ea = params[\"act_energy\"]; Rgas = params[\"gas_const\"]; dHr = params[\"rxn_enthalpy\"]\n    rho = params[\"density\"]; Cp = params[\"heat_cap\"]; UA = params[\"heat_transfer\"]\n    Tin = params[\"feed_temp\"]; Tc = params[\"coolant_temp\"]\n    CAin = params[\"feed_CA\"]; CBin = params[\"feed_CB\"]\n\n    k = k0 * np.exp(-Ea / (Rgas * temp))\n    r = k * ca\n    dca_dt = F / V * (CAin - ca) - r\n    dcb_dt = F / V * (CBin - cb) + r\n    dT_dt = F / V * (Tin - temp) - dHr * r / (rho * Cp) + UA * (Tc - temp) / (rho * Cp * V)\n    return [dca_dt, dcb_dt, dT_dt]\n\n\nSTATE = [\"C_A\", \"C_B\", \"T\"]\n\nPMAP = {\n    \"F\": \"flow\", \"V\": \"volume\", \"k0\": \"pre_exp\", \"Ea\": \"act_energy\",\n    \"R\": \"gas_const\", \"dHr\": \"rxn_enthalpy\", \"rho\": \"density\", \"Cp\": \"heat_cap\",\n    \"UA\": \"heat_transfer\", \"Tin\": \"feed_temp\", \"Tc\": \"coolant_temp\",\n    \"CAin\": \"feed_CA\", \"CBin\": \"feed_CB\",\n}\n"
+}

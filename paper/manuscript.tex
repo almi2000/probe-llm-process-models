@@ -21,8 +21,8 @@
 Process Models?}\\[2pt]
 \large An Executable Physics-Validation Benchmark, and Where the Gap Lies}
 
-% TODO(author): fill in name, ORCID, and affiliation before submission.
-\author{Author Name\\ \small Affiliation \\ \small ORCID: 0000-0000-0000-0000}
+\author{Alexander Grunwald\\ \small Independent researcher \\
+  \small ORCID: \href{https://orcid.org/0009-0003-7550-1352}{0009-0003-7550-1352}}
 \date{Preprint --- \today}
 
 \begin{document}
@@ -38,16 +38,20 @@ correctness against a reference derivative field, physical invariants (mass/ener
 boundary and limit behavior), and numerical agreement with a reference simulation---with
 \emph{no LLM judges}. The benchmark spans ordinary-differential problems (reactors with mass and
 energy balances), a differential-algebraic problem (vapor--liquid flash / MESH equations), and a
-coupled multi-unit flowsheet with recycle. The benchmark comprises nine problems: six canonical textbook unit operations and a harder tier---a
-method-of-lines plug-flow reactor (a distributed-parameter PDE), the Van de Vusse multiple-reaction
-network, and a non-ideal flash with NRTL activity coefficients. All models---frontier and local---are
-evaluated under one protocol: a single prompt, no tools, no iterative revision, five samples each.
-Two findings emerge. First, the Claude models (Opus~4.8 and Sonnet~5) produce valid models
-deterministically ($5.0{\pm}0.0$ on every one of the nine problems, standard deviation zero), with
-Google Gemini~2.5~Flash near-ceiling (a lone parameter-naming slip aside)---and this holds even on the
-harder tier, so the result is not an artifact of easy problems, contradicting the prevailing
-narrative---and judge-based benchmarks---that process modeling is where LLMs most often fail. We remain explicit that this concerns first-principles unit operations with a
-fixed input/output contract, not full industrial flowsheets. Second, the correctness gap is concentrated in smaller, locally
+coupled multi-unit flowsheet with recycle. The benchmark comprises ten problems: six canonical textbook unit operations, a harder tier (a
+method-of-lines plug-flow reactor, i.e.\ a distributed-parameter PDE; the Van de Vusse
+multiple-reaction network; and a non-ideal flash with NRTL activity coefficients), and one
+\emph{procedurally generated} reaction network that appears in no textbook. All models---frontier and
+local---are evaluated under one protocol: a single prompt, no tools, no iterative revision, five
+samples each. Two findings emerge. First, within the scope of PROBE the Claude models (Opus~4.8 and
+Sonnet~5) are strikingly reliable: across all ten problems we observed no failure in $100$ generations
+($50$ each; upper $95\%$ bound on the per-generation failure rate $\approx 3\%$ by the rule of three),
+including on the harder tier and on the procedurally generated network, with Google Gemini~2.5~Flash
+near-ceiling (a lone parameter-naming slip aside). This is not what judge-based benchmarks report, and
+the novel-network result argues against mere memorization. We are careful \emph{not} to claim that
+LLMs have ``solved'' process modeling: the evidence is that, on first-principles unit operations with
+a fixed input/output contract, current frontier models rarely make physics errors---not a statement
+about full industrial flowsheets or free-form modeling. Second, the correctness gap is concentrated in smaller, locally
 deployable models (3--14\,B), whose outputs are moreover highly stochastic. While a
 physics-validation feedback loop can produce striking within-conversation repairs, at a matched
 generation budget it does \emph{not} outperform simply resampling and keeping the best-scoring
@@ -82,12 +86,14 @@ model by executing it. We use PROBE to ask three questions:
   checks' findings, never the reference solution---close the gap, and for which models?
 \end{itemize}
 
-Our contributions are: (i)~the PROBE benchmark spanning ODE/DAE/flowsheet unit operations;
-(ii)~an executable physics-validation pipeline, itself validated on deliberately mutated models;
-(iii)~an empirical study showing frontier LLMs are near-ceiling on \emph{textbook-scale}
-process-model generation under objective checks, relocating the open problem to smaller/local models;
-and (iv)~a characterization of when validation feedback helps---and, at a matched budget, does not
-beat resampling.
+Our contributions are: (i)~the PROBE benchmark spanning ODE, DAE, distributed-parameter (PDE),
+flowsheet and non-ideal-thermodynamic unit operations, plus a procedurally generated network that
+appears in no textbook; (ii)~an executable physics-validation pipeline, itself validated on
+deliberately mutated models; (iii)~an empirical study showing frontier LLMs are near-ceiling on
+first-principles unit-operation modeling under objective checks---including on the novel generated
+network, an explicit control against memorization---relocating the open problem to smaller/local
+models; and (iv)~a characterization of when validation feedback helps---and, at a matched budget, does
+not beat resampling.
 
 \section{Related Work}
 \textbf{Judge-based PSE benchmarks.} Benchmarks that evaluate LLMs across process-systems-engineering
@@ -116,6 +122,18 @@ the same execution-grounded philosophy to first-principles process models, where
 physical: dimensional consistency, a reference derivative field, conservation laws, and trajectory
 agreement.
 
+\noindent\textbf{Scientific code generation and chemistry benchmarks.} Closest in spirit is
+SciCode~\citep{scicode}, which asks models to write research code across natural-science subfields and
+grades it against scientist-written test cases; PROBE is narrower (process unit operations) but adds
+\emph{physics-specific} checks---units, a derivative-field fingerprint, conservation and limiting
+behavior---rather than only input/output tests, and contributes a procedurally generated,
+non-memorizable instance. A complementary line couples LLMs to a search loop to \emph{discover}
+programs or equations (e.g.\ FunSearch~\citep{funsearch}); we instead measure single-shot synthesis
+from a natural-language specification. Finally, chemistry-focused benchmarks such as
+ChemBench~\citep{chembench} evaluate chemical knowledge and reasoning with curated question--answer
+pairs; our target is orthogonal---not chemical facts but whether the generated \emph{governing
+equations} are physically valid and simulable.
+
 \noindent\textbf{Agentic flowsheet tools.} Other work couples LLM agents to an external flowsheet
 \emph{simulator} to explore designs~\citep{schaefer2026context}. We instead test whether the LLM produces correct
 \emph{governing equations} at the unit and small-flowsheet level. For broader surveys of LLMs and
@@ -126,7 +144,7 @@ Each problem provides (a)~a natural-language description (the prompt), (b)~a han
 implementation, and (c)~a fixed I/O contract. The contract specifies the state-vector order and
 the parameter names, so that generated code is directly and automatically comparable; it reveals
 the \emph{ontology} (which quantities exist) but not the physics (which terms appear, their signs,
-or how they combine). Problems span four groups; the first three are canonical textbook unit
+or how they combine). Problems span five groups; the first three are canonical textbook unit
 operations, and a fourth, harder tier deliberately targets the categories where saturation might be
 expected to break:
 
@@ -171,6 +189,18 @@ thermodynamics}: the binary flash of C1 but with composition-dependent $K_i=\gam
 P^{\mathrm{sat}}_i/P$, the activity coefficients $\gamma_i$ given by the binary NRTL model, so the
 MESH residuals become nonlinear in the liquid composition. All three are hand-verified references and
 pass the mutant-based validation of the pipeline.
+
+\paragraph{Procedurally generated (Stage E).}
+\emph{E1} is a control against training-data memorization. Its reaction network is drawn by a random
+generator: five species are assigned random integer pseudo-atom counts, and reactions are sampled
+subject to two constraints only---each is atom-balanced against those counts, and each is first or
+second order (so rate-constant units stay well-defined). The resulting network,
+$2B\!\to\!C\!+\!2E$, $A\!\to\!E$, $B\!\to\!C\!+\!D$, $B\!\to\!A\!+\!D$ with mass-action kinetics, does
+not correspond to any textbook example, yet the atom balance guarantees a genuine conservation
+invariant ($2C_A+3C_B+2C_C+C_D+2C_E$). The prompt states the network; the task is to assemble the
+correct five species balances---testing whether a model can model an \emph{arbitrary} given network,
+not recall a canonical one. The generator can emit arbitrarily many such instances, so PROBE is
+extensible to a blind, non-textbook test set.
 
 \section{The Validation Pipeline}
 \begin{figure}[t]\centering
@@ -280,8 +310,9 @@ same reason and are discussed rather than tabulated.
 \section{Results}
 \subsection{Frontier vs.\ local (RQ1)}
 Under objective checks, and with all models sampled identically ($n{=}5$, single prompt, no tools),
-the frontier models solve every problem type deterministically while local models degrade sharply on
-the harder physics. Table~\ref{tab:c0} reports the C0 scores as mean$\pm$sd over five runs.
+the frontier models pass essentially every problem while local models degrade sharply on the harder
+physics. Table~\ref{tab:c0} reports the C0 scores as mean$\pm$sd over five runs for the nine tabulated
+problems; the tenth (the procedurally generated network E1) is reported separately below.
 
 \begin{table}[t]\centering
 {\footnotesize
@@ -305,18 +336,21 @@ D3 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & ---$^{\ddagger}$ & $2.0{\pm}0.0$ & $2.0{\pm
 \end{tabular}}
 \caption{C0 scores (0--5), mean$\pm$sd over $n{=}5$ samples per cell under the unified protocol
 (single prompt, no tools, no revision; temperature~0.4 for local/Gemini, default decoding for Claude).
-The Claude models are a deterministic $5.0{\pm}0.0$ on all nine problems; Gemini~2.5~Flash matches
-them except for an occasional parameter-naming slip on C1 (writing \texttt{KA} for \texttt{K\_A}),
-which the strict harness scores $0$. $^{\ddagger}$Gemini~2.5~Flash is partial on the harder tier due
+The Claude models score $5.0{\pm}0.0$ on all nine tabulated problems (and on E1, below);
+Gemini~2.5~Flash matches them except for an occasional parameter-naming slip on C1 (writing
+\texttt{KA} for \texttt{K\_A}), which the strict harness scores $0$. $^{\ddagger}$Gemini~2.5~Flash is partial on the harder tier due
 to the free-tier daily quota (D2 at $n{=}2$; D3 not run); all other cells are $n{=}5$.}
 \label{tab:c0}
 \end{table}
 
 Four observations. (1)~The frontier--local difference is a step, not a gradient. The Claude models
-(Opus~4.8 and Sonnet~5) score a perfect and \emph{deterministic} $5.0{\pm}0.0$ on every problem, with
-zero variance across all five samples; Gemini~2.5~Flash matches them except for a single
-parameter-naming slip on C1 ($4.0{\pm}2.0$), so the near-ceiling behavior spans three vendors and is
-not model-family-specific. Local models, by contrast, fall to $0$--$2$ on the hard problems. (2)~Model
+(Opus~4.8 and Sonnet~5) score $5.0{\pm}0.0$ on every problem with zero variance across all five
+samples; pooled over all ten problems this is no failing model in $100$ generations ($50$ per model),
+a rule-of-three $95\%$ upper bound of $\approx 3\%$ on the per-generation failure rate. We therefore
+avoid the word ``deterministic''---$n{=}5$ per cell cannot establish that---and report the pooled
+evidence instead. Gemini~2.5~Flash matches the Claude models except for a single parameter-naming slip
+on C1 ($4.0{\pm}2.0$), so the near-ceiling behavior spans three vendors and is not
+model-family-specific. Local models, by contrast, fall to $0$--$2$ on the hard problems. (2)~Model
 family dominates size locally: the Qwen models reliably solve A1, whereas both Llama models fail even
 that. (3)~Code specialization does not imply physics skill: the 14\,B \emph{coder} is no better than
 the 8\,B model on the balances (worse on B1). (4)~\textbf{Local correctness is highly stochastic}:
@@ -326,19 +360,31 @@ runs ($3.2\pm1.5$), and Qwen3-VL-8B occasionally collapses on a problem it usual
 single-shot scoring---common in the literature---is therefore misleading for these models, and is
 precisely why we sample every model five times.
 
-\smallskip\noindent\textbf{The harder tier does not break frontier saturation, but it discriminates
-local models.} On D1--D3 (Table~\ref{tab:c0}), Claude Opus~4.8 and Sonnet~5 again score a
-deterministic $5.0{\pm}0.0$ on every problem: a method-of-lines PDE, a four-species reaction network,
-and a nonlinear NRTL flash do not expose them, so the saturation of the textbook tier is not merely
-an artifact of easy problems. The tier is far from trivial, though---it cleanly separates the
+\smallskip\noindent\textbf{The harder tier does not break frontier reliability, but it discriminates
+local models.} On D1--D3 (Table~\ref{tab:c0}), Claude Opus~4.8 and Sonnet~5 again score
+$5.0{\pm}0.0$ on every problem: a method-of-lines PDE, a four-species reaction network, and a
+nonlinear NRTL flash do not expose them, so the near-ceiling behavior on the textbook tier is not
+merely an artifact of easy problems. The tier is far from trivial, though---it cleanly separates the
 mid-capability local models. Qwen2.5-Coder-14B solves the discretized PFR ($5.0{\pm}0.0$) and the
 Van de Vusse network ($5.0{\pm}0.0$) perfectly, yet collapses on the non-ideal flash
 ($2.0{\pm}0.0$): it can implement a specified numerical scheme and track multi-reaction
 stoichiometry, but not the coupled activity-coefficient thermodynamics. Qwen3-VL-8B shows the same
 NRTL wall with high variance ($2.0{\pm}2.4$ on D3), and the Llama models fail the tier broadly. Thus
 the benchmark retains discriminating power exactly where it matters---non-ideal thermodynamics is a
-concrete competence frontier for capable local models---while confirming that the frontier gap on
-first-principles modeling is, for now, closed.
+concrete competence frontier for capable local models---even though, within PROBE's scope, the
+frontier models do not exhibit that gap.
+
+\smallskip\noindent\textbf{Generalization to a procedurally generated network (E1).} The strongest
+objection to a textbook benchmark is memorization: CSTR, PFR, flash and Van de Vusse appear in every
+curriculum, so a frontier model might be reciting rather than deriving. E1 addresses this directly.
+Its five-species reaction network was drawn by a random generator (constrained only to be
+atom-balanced and first/second order), so this specific network appears in no textbook; the model
+must assemble the correct species balances for an arbitrary given network, including a
+stoichiometric-factor trap and a species that is both consumed and produced. Both Claude models again
+score $5.0{\pm}0.0$ over $n{=}5$. That frontier reliability survives a novel, non-memorizable network
+is evidence that the textbook-tier result reflects modeling competence, not recall---the single most
+important control for this paper's claim. (Local and Gemini results on E1 are being collected under
+the same protocol.)
 
 \subsection{Failure modes (RQ2)}
 Because each level attaches an error class, we can aggregate failure modes across all $323$ scored
@@ -428,11 +474,13 @@ of feedback loops (common in the literature) unreliable for stochastic models.
 
 \section{Discussion}
 Under objective, executable checks, and sampled five times each, frontier LLMs from three vendors
-solve these nine first-principles problems---six textbook unit operations and a harder tier spanning
-a distributed-parameter PDE, a multiple-reaction network, and a non-ideal NRTL flash---deterministically
-and essentially without error. This contrasts with judge-based benchmarks that rank process modeling
-as the hardest domain; a documented judge leniency, and the difference between grading prose and
-executing code, likely explain the gap. Saturation is near-total but not absolute, and the exception is instructive. On the flash (C1),
+handle these ten first-principles problems---six textbook unit operations, a harder tier (a
+distributed-parameter PDE, a multiple-reaction network, and a non-ideal NRTL flash), and a
+procedurally generated network---with essentially no physics errors: the Claude models produced no
+failing model in $100$ generations. This contrasts with judge-based benchmarks that rank process
+modeling as the hardest domain; a documented judge leniency, and the difference between grading prose
+and executing code, likely explain the gap. Reliability is high but not absolute, and the exception is
+instructive. On the flash (C1),
 Gemini~2.5~Flash produced physically correct residuals in four of five samples but once read the
 parameter \texttt{KA} instead of the contract's \texttt{K\_A} (a \texttt{KeyError}, scored $0$); the
 preview Gemini~3~Flash made the identical slip. The Claude models never do. This is a physics-correct,
@@ -444,20 +492,38 @@ Gemini~2.5's C1 is $4.0{\pm}2.0$, not a flat~$5$.
 We are deliberately narrow about what this shows. The fixed I/O contract removes the
 ontology-formation step (which quantities to introduce and name), leaving the physics (which terms
 appear, their signs, and how they combine); a perfect score is evidence that frontier models command
-first-principles \emph{unit-operation} modeling under a helpful contract. Importantly, the harder
+first-principles \emph{unit-operation} modeling under a helpful contract. To test how much of that
+score the contract itself supplies, we ran a \emph{free-ontology} probe on B1 and E1: the models were
+told the mechanism but not the state-vector order or the parameter key names, and were instead asked
+to declare their own ordering (a permutation of the canonical symbols) and their own parameter-name
+mapping alongside \texttt{rhs}. A deterministic wrapper remaps each self-described candidate back to
+the reference contract---so grading remains executable, with no judge---and a self-test confirms the
+wrapper scores a deliberately reversed, fully renamed reference at $5/5$. Both Claude models used the
+freedom genuinely (reordering the state to, e.g., $[C_B,C_A,C_C,C_D,C_E]$ and renaming parameters to
+\texttt{Q}, \texttt{Vol}, \texttt{rate\_k1}, \dots) and still scored $5.0{\pm}0.0$ on all $20$
+free-ontology samples ($n{=}5$ per model per problem). The physics competence therefore does not
+depend on the supplied naming or ordering; the contract fixes the reporting interface, not the model's
+grasp of which balances to write. Importantly, the harder
 tier shows this competence extends beyond textbook staples: the frontier models handled a
 method-of-lines discretization with an upwind stencil and boundary condition, a four-species reaction
 network with a stoichiometric trap, and a flash whose $K$-values are nonlinear in composition through
 NRTL activity coefficients---the very non-idealities one might expect to expose them. What remains
 untested is scale and coupling, not category: multi-stage distillation columns solved as full MESH
 cascades, heterogeneous-catalysis or transport-limited kinetics, and tightly coupled control logic,
-which we did not include. Training-data contamination is a plausible contributor to frontier success
-on the textbook tier; the benchmark is designed to be robust to memorized \emph{final answers}---the
-contract fixes only names and ordering, grading is by executable physics rather than string match,
-and D1/D3 supply the governing equations (the upwind scheme, the NRTL formulae) in the prompt so that
-success reflects correct \emph{implementation} rather than recall of a derivation. Still, we cannot
-rule out that textbook derivations were seen in training, and regard extending PROBE to novel,
-larger-scale units as the natural way to further separate competence from recall.
+which we did not include. Training-data contamination deserves a direct answer, because CSTR, PFR,
+flash, NRTL and Van de Vusse appear in essentially every chemical-engineering curriculum, so a model
+could in principle recite rather than derive. Three properties of PROBE bound this concern. First, the
+benchmark is robust to memorized \emph{final answers}: the contract fixes only names and ordering,
+grading is by executable physics rather than string match, and D1/D3 supply the governing equations
+(the upwind scheme, the NRTL formulae) in the prompt, so success reflects correct \emph{implementation}
+rather than recall of a derivation. Second, and most directly, E1's network is procedurally generated
+and appears in no textbook, so it cannot have been memorized; frontier models nonetheless assemble its
+balances at $5.0{\pm}0.0$, which is hard to explain by recall and points to genuine
+network-to-equations competence. Third, because the E1 generator can emit unlimited fresh instances, a
+contaminated model cannot be ``patched'' by memorizing the benchmark---the test set can always be
+regenerated blind. We therefore regard leakage as an unlikely sole explanation for the frontier
+results, while still recommending large-scale blind evaluation (many generated instances, held-out
+non-textbook units) as the definitive control.
 
 The open problem is therefore relocated to smaller, locally deployable models---the regime relevant
 to cost-sensitive or on-premise industrial deployment. There, three effects stand out. Model family
@@ -475,7 +541,7 @@ wrapper buys little over the far simpler strategy of sampling a few times and ke
 that passes the checks.
 
 \section{Limitations}
-The problem set is modest (nine problems). It spans ODE, DAE, distributed-parameter (PDE), and
+The problem set is modest (ten problems). It spans ODE, DAE, distributed-parameter (PDE), and
 non-ideal-thermodynamic units, but each is a single unit operation or a two-unit flowsheet; it does
 not yet include multi-stage separations solved as full MESH cascades, heterogeneous or
 transport-limited kinetics, or embedded control logic, and extending it to those larger, coupled
@@ -486,16 +552,19 @@ test naming, and we expect it to be harder. Scores are an ordinal $0$--$5$ compo
 with means for compactness but report full per-run distributions, and the feedback comparison uses a
 rank-based (Wilcoxon) test that does not assume interval spacing. Coverage is limited by the
 Gemini free-tier daily quota (a few Gemini~2.5~Flash cells and the Gemini~3~Flash preview are partial
-and marked); the Claude models, which anchor the frontier claim, are complete at $n{=}5$ on all nine
-problems, as are all four local models. Some small models exhibit
+and marked); the Claude models, which anchor the frontier claim, are complete at $n{=}5$ on all ten
+problems, and the four local models on the nine tabulated ones (their E1 runs are being collected).
+Some small models exhibit
 repetition collapse, and results depend on decoding settings and 4-bit quantization. An inadequate
 output-token budget can truncate a reasoning model's answer and masquerade as a failure---we use an
 8000-token budget (16000 for reasoning-heavy Gemini models) and re-ran affected cases.
 
 \section{Conclusion}
-An objective, executable benchmark reframes the LLM-process-modeling question. On canonical textbook
-ODE, DAE, and flowsheet unit operations, frontier models are already reliable---deterministically so
-across five samples---while the open problem lives in smaller, locally deployable models, whose
+An objective, executable benchmark reframes the LLM-process-modeling question. On these
+first-principles unit operations---including a distributed-parameter PDE, a non-ideal NRTL flash, and
+a procedurally generated network that appears in no textbook---frontier models are already reliable
+(no failing model in $100$ Claude generations), while the open problem lives in smaller, locally
+deployable models, whose
 correctness is not only lower but highly stochastic. A
 validation-feedback loop yields real within-conversation repairs yet, at a matched budget, does not
 beat best-of-$N$ resampling---so for these tasks the simplest reliable recipe is a capable model,

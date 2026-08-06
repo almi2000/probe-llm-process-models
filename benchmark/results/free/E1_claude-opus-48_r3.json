@@ -1,0 +1,11 @@
+{
+  "problem": "E1",
+  "model": "Claude Opus 4.8",
+  "model_id": "claude-opus-4-8",
+  "condition": "free-ontology",
+  "run": 3,
+  "timestamp": "2026-08-06T22:53:14",
+  "score": 5,
+  "error_classes": [],
+  "code": "# CSTR species mole balances (isothermal, constant V, constant density)\n# State order (my choice): [C_B, C_A, C_C, C_D, C_E]\nSTATE = [\"C_B\", \"C_A\", \"C_C\", \"C_D\", \"C_E\"]\n\n# Parameter key mapping: canonical symbol -> my params key name\nPMAP = {\n    \"F\":    \"Q\",\n    \"V\":    \"Vol\",\n    \"k1\":   \"rate_k1\",\n    \"k2\":   \"rate_k2\",\n    \"k3\":   \"rate_k3\",\n    \"k4\":   \"rate_k4\",\n    \"CAin\": \"A_feed\",\n    \"CBin\": \"B_feed\",\n    \"CCin\": \"C_feed\",\n    \"CDin\": \"D_feed\",\n    \"CEin\": \"E_feed\",\n}\n\n\ndef rhs(t, y, params):\n    # Unpack state in my chosen order\n    C_B, C_A, C_C, C_D, C_E = y\n\n    # Read parameters using my own key names\n    Q  = params[\"Q\"]\n    V  = params[\"Vol\"]\n    k1 = params[\"rate_k1\"]\n    k2 = params[\"rate_k2\"]\n    k3 = params[\"rate_k3\"]\n    k4 = params[\"rate_k4\"]\n    A_in = params[\"A_feed\"]\n    B_in = params[\"B_feed\"]\n    C_in = params[\"C_feed\"]\n    D_in = params[\"D_feed\"]\n    E_in = params[\"E_feed\"]\n\n    tau_inv = Q / V  # dilution rate = F/V\n\n    # Reaction rates (mass-action, as given)\n    r1 = k1 * C_B**2   # 2 B -> C + 2 E\n    r2 = k2 * C_A      # A -> E\n    r3 = k3 * C_B      # B -> C + D\n    r4 = k4 * C_B      # B -> A + D\n\n    # Net generation per species\n    R_A = -r2 + r4\n    R_B = -2.0 * r1 - r3 - r4\n    R_C = r1 + r3\n    R_D = r3 + r4\n    R_E = 2.0 * r1 + r2\n\n    # CSTR balances: dC/dt = (F/V)*(C_in - C) + R\n    dC_B = tau_inv * (B_in - C_B) + R_B\n    dC_A = tau_inv * (A_in - C_A) + R_A\n    dC_C = tau_inv * (C_in - C_C) + R_C\n    dC_D = tau_inv * (D_in - C_D) + R_D\n    dC_E = tau_inv * (E_in - C_E) + R_E\n\n    # Return derivatives in my chosen state order\n    return [dC_B, dC_A, dC_C, dC_D, dC_E]\n"
+}
