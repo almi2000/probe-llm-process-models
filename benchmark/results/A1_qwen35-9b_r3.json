@@ -1,0 +1,41 @@
+{
+  "problem": "A1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T21:59:21",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Parameters (SI units)\n    F = params['F']       # Volumetric flow rate [m^3/s]\n    V = params['V']       # Reactor volume [m^3]\n    k = params['k']       # Rate constant [1/s]\n    CAin = params['CAin'] # Inlet concentration of A [mol/m^3]\n    CBin = params['CBin'] # Inlet concentration of B [mol/m^3]\n\n    # State variables (y = [C_A, C_B])\n    CA = y[0]             # Concentration of A [mol/m^3]\n    CB = y[1]             # Concentration of B [mol/m^3]\n\n    # Assumptions:\n    # 1. Constant liquid volume V and density -> Volumetric flow rate F is constant.\n    # 2. Perfect mixing -> Outlet concentration equals reactor concentration (C_A, C_B).\n    # 3. Isothermal conditions -> Rate constant k is constant.\n    # 4. Irreversible first-order reaction A -> B with stoichiometry 1:1.\n\n    # Mass balance for species A: Accumulation = In - Out + Generation\n    # d(C_A)/dt = (F/V)*(C_Ain - C_A) - k*C_A\n    dCA_dt = (F / V) * (CAin - CA) - k * CA\n\n    # Mass balance for species B: Accumulation = In - Out + Generation\n    # d(C_B)/dt = (F/V)*(C_Bin - C_B) + k*C_A\n    dCB_dt = (F / V) * (CBin - CB) + k * CA\n\n    return [dCA_dt, dCB_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    # Parameters (SI units)\n    F = params['F']       # Volumetric flow rate [m^3/s]\n    V = params['V']       # Reactor volume [m^3]\n    k = params['k']       # Rate constant [1/s]\n    CAin = params['CAin'] # Inlet concentration of A [mol/m^3]\n    CBin = params['CBin'] # Inlet concentration of B [mol/m^3]\n\n    # State variables (y = [C_A, C_B])\n    CA = y[0]             # Concentration of A [mol/m^3]\n    CB = y[1]             # Concentration of B [mol/m^3]\n\n    # Assumptions:\n    # 1. Constant liquid volume V and density -> Volumetric flow rate F is constant.\n    # 2. Perfect mixing -> Outlet concentration equals reactor concentration (C_A, C_B).\n    # 3. Isothermal conditions -> Rate constant k is constant.\n    # 4. Irreversible first-order reaction A -> B with stoichiometry 1:1.\n\n    # Mass balance for species A: Accumulation = In - Out + Generation\n    # d(C_A)/dt = (F/V)*(C_Ain - C_A) - k*C_A\n    dCA_dt = (F / V) * (CAin - CA) - k * CA\n\n    # Mass balance for species B: Accumulation = In - Out + Generation\n    # d(C_B)/dt = (F/V)*(C_Bin - C_B) + k*C_A\n    dCB_dt = (F / V) * (CBin - CB) + k * CA\n\n    return [dCA_dt, dCB_dt]\n```"
+}

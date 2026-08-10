@@ -1,0 +1,41 @@
+{
+  "problem": "D1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:28:30",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.02e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side of the PFR system of ODEs for scipy.integrate.solve_ivp.\n    \n    Assumptions:\n    - Isothermal conditions (temperature effects neglected)\n    - Constant interstitial velocity u (incompressible flow)\n    - First-order irreversible reaction A -> B with rate k*C_A\n    - Backward/upwind finite difference for convection term dC/dz\n    - Inlet concentration used as ghost cell value at node 0 boundary\n    \n    Parameters:\n        t: float, current time (unused in isothermal case)\n        y: array-like of shape (2N,), state vector [C_A[0..N-1], C_B[0..N-1]]\n        params: dict with keys u, L, k, CAin, CBin (SI units)\n    \n    Returns:\n        dydt: array of shape (2N,), time derivatives dC/dt at all nodes\n    \"\"\"\n    import numpy as np\n    \n    N = 20  # Number of spatial nodes\n    dz = params['L'] / N  # Cell spacing\n    \n    # Extract parameters\n    u = params['u']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Split state vector into C_A and C_B components\n    CA = y[:N]  # C_A at nodes 0..N-1\n    CB = y[N:]  # C_B at nodes 0..N-1\n    \n    # Initialize derivative arrays\n    dCA_dt = np.zeros(N)\n    dCB_dt = np.zeros(N)\n    \n    # Compute derivatives for each node using upwind finite difference\n    for i in range(N):\n        # Upwind difference: use inlet value for ghost cell at i=0 boundary\n        if i == 0:\n            CA_upwind = CAin\n            CB_upwind = CBin\n        else:\n            CA_upwind = CA[i-1]\n            CB_upwind = CB[i-1]\n        \n        # Convective term (backward/upwind finite difference) dC/dz ≈ (C_i - C_{i-1})/dz\n        dCA_dz = (CA[i] - CA_upwind) / dz\n        dCB_dz = (CB[i] - CB_upwind) / dz\n        \n        # Reaction terms: A -> B with rate k*CA\n        # dC_A/dt = -u*dC_A/dz - k*C_A\n        dCA_dt[i] = -u * dCA_dz - k * CA[i]\n        # dC_B/dt = -u*dC_B/dz + k*C_A\n        dCB_dt[i] = -u * dCB_dz + k * CA[i]\n    \n    # Return derivatives in the correct order: [dCA/dt at all nodes, dCB/dt at all nodes]\n    return np.concatenate([dCA_dt, dCB_dt])",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side of the PFR system of ODEs for scipy.integrate.solve_ivp.\n    \n    Assumptions:\n    - Isothermal conditions (temperature effects neglected)\n    - Constant interstitial velocity u (incompressible flow)\n    - First-order irreversible reaction A -> B with rate k*C_A\n    - Backward/upwind finite difference for convection term dC/dz\n    - Inlet concentration used as ghost cell value at node 0 boundary\n    \n    Parameters:\n        t: float, current time (unused in isothermal case)\n        y: array-like of shape (2N,), state vector [C_A[0..N-1], C_B[0..N-1]]\n        params: dict with keys u, L, k, CAin, CBin (SI units)\n    \n    Returns:\n        dydt: array of shape (2N,), time derivatives dC/dt at all nodes\n    \"\"\"\n    import numpy as np\n    \n    N = 20  # Number of spatial nodes\n    dz = params['L'] / N  # Cell spacing\n    \n    # Extract parameters\n    u = params['u']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Split state vector into C_A and C_B components\n    CA = y[:N]  # C_A at nodes 0..N-1\n    CB = y[N:]  # C_B at nodes 0..N-1\n    \n    # Initialize derivative arrays\n    dCA_dt = np.zeros(N)\n    dCB_dt = np.zeros(N)\n    \n    # Compute derivatives for each node using upwind finite difference\n    for i in range(N):\n        # Upwind difference: use inlet value for ghost cell at i=0 boundary\n        if i == 0:\n            CA_upwind = CAin\n            CB_upwind = CBin\n        else:\n            CA_upwind = CA[i-1]\n            CB_upwind = CB[i-1]\n        \n        # Convective term (backward/upwind finite difference) dC/dz ≈ (C_i - C_{i-1})/dz\n        dCA_dz = (CA[i] - CA_upwind) / dz\n        dCB_dz = (CB[i] - CB_upwind) / dz\n        \n        # Reaction terms: A -> B with rate k*CA\n        # dC_A/dt = -u*dC_A/dz - k*C_A\n        dCA_dt[i] = -u * dCA_dz - k * CA[i]\n        # dC_B/dt = -u*dC_B/dz + k*C_A\n        dCB_dt[i] = -u * dCB_dz + k * CA[i]\n    \n    # Return derivatives in the correct order: [dCA/dt at all nodes, dCB/dt at all nodes]\n    return np.concatenate([dCA_dt, dCB_dt])\n```"
+}

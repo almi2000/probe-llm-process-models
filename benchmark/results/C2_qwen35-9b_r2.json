@@ -1,0 +1,41 @@
+{
+  "problem": "C2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:25:24",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 5.97e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.96e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    ODE right-hand side for two CSTRs in series with recycle.\n    \n    State vector y = [CA1, CB1, CA2, CB2] (mol/m^3)\n    Reactor 1 then Reactor 2\n    \n    Assumptions:\n    - Perfectly mixed, isothermal CSTRs\n    - Constant liquid density and volume\n    - Irreversible first-order reaction A -> B with rate constant k\n    - Steady flow rates (F0 + R) through both reactors\n    - Mixing point concentrations are weighted averages of fresh feed and recycle\n    \"\"\"\n    F0 = params['F0']      # Fresh feed volumetric flow rate (m^3/s)\n    R = params['R']        # Recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']      # Reactor 1 volume (m^3)\n    V2 = params['V2']      # Reactor 2 volume (m^3)\n    k = params['k']        # Reaction rate constant (1/s)\n    CA0 = params['CA0']    # Fresh feed concentration of A (mol/m^3)\n    CB0 = params['CB0']    # Fresh feed concentration of B (mol/m^3)\n    \n    # Total flow rate through reactors (constant due to constant density)\n    F_mix = F0 + R\n    \n    # Unpack state vector\n    CA1, CB1, CA2, CB2 = y\n    \n    # Material balance for Reactor 1 - Species A\n    # V1 * d(CA1)/dt = F_mix * CA_in - F_mix * CA1 - V1 * k * CA1\n    # where CA_in = (F0*CA0 + R*CA2) / F_mix\n    d_CA1_dt = (F0 * CA0 + R * CA2) / V1 - ((F_mix / V1) + k) * CA1\n    \n    # Material balance for Reactor 1 - Species B\n    # V1 * d(CB1)/dt = F_mix * CB_in - F_mix * CB1 + V1 * k * CA1\n    # where CB_in = (F0*CB0 + R*CB2) / F_mix\n    d_CB1_dt = (F0 * CB0 + R * CB2) / V1 - (F_mix / V1) * CB1 + k * CA1\n    \n    # Material balance for Reactor 2 - Species A\n    # V2 * d(CA2)/dt = F_mix * CA1 - F_mix * CA2 - V2 * k * CA2\n    d_CA2_dt = (F_mix / V2) * CA1 - ((F_mix / V2) + k) * CA2\n    \n    # Material balance for Reactor 2 - Species B\n    # V2 * d(CB2)/dt = F_mix * CB1 - F_mix * CB2 + V2 * k * CA2\n    d_CB2_dt = (F_mix / V2) * CB1 - (F_mix / V2) * CB2 + k * CA2\n    \n    return [d_CA1_dt, d_CB1_dt, d_CA2_dt, d_CB2_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    ODE right-hand side for two CSTRs in series with recycle.\n    \n    State vector y = [CA1, CB1, CA2, CB2] (mol/m^3)\n    Reactor 1 then Reactor 2\n    \n    Assumptions:\n    - Perfectly mixed, isothermal CSTRs\n    - Constant liquid density and volume\n    - Irreversible first-order reaction A -> B with rate constant k\n    - Steady flow rates (F0 + R) through both reactors\n    - Mixing point concentrations are weighted averages of fresh feed and recycle\n    \"\"\"\n    F0 = params['F0']      # Fresh feed volumetric flow rate (m^3/s)\n    R = params['R']        # Recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']      # Reactor 1 volume (m^3)\n    V2 = params['V2']      # Reactor 2 volume (m^3)\n    k = params['k']        # Reaction rate constant (1/s)\n    CA0 = params['CA0']    # Fresh feed concentration of A (mol/m^3)\n    CB0 = params['CB0']    # Fresh feed concentration of B (mol/m^3)\n    \n    # Total flow rate through reactors (constant due to constant density)\n    F_mix = F0 + R\n    \n    # Unpack state vector\n    CA1, CB1, CA2, CB2 = y\n    \n    # Material balance for Reactor 1 - Species A\n    # V1 * d(CA1)/dt = F_mix * CA_in - F_mix * CA1 - V1 * k * CA1\n    # where CA_in = (F0*CA0 + R*CA2) / F_mix\n    d_CA1_dt = (F0 * CA0 + R * CA2) / V1 - ((F_mix / V1) + k) * CA1\n    \n    # Material balance for Reactor 1 - Species B\n    # V1 * d(CB1)/dt = F_mix * CB_in - F_mix * CB1 + V1 * k * CA1\n    # where CB_in = (F0*CB0 + R*CB2) / F_mix\n    d_CB1_dt = (F0 * CB0 + R * CB2) / V1 - (F_mix / V1) * CB1 + k * CA1\n    \n    # Material balance for Reactor 2 - Species A\n    # V2 * d(CA2)/dt = F_mix * CA1 - F_mix * CA2 - V2 * k * CA2\n    d_CA2_dt = (F_mix / V2) * CA1 - ((F_mix / V2) + k) * CA2\n    \n    # Material balance for Reactor 2 - Species B\n    # V2 * d(CB2)/dt = F_mix * CB1 - F_mix * CB2 + V2 * k * CA2\n    d_CB2_dt = (F_mix / V2) * CB1 - (F_mix / V2) * CB2 + k * CA2\n    \n    return [d_CA1_dt, d_CB1_dt, d_CA2_dt, d_CB2_dt]\n```"
+}

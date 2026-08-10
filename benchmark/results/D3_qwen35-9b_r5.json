@@ -1,0 +1,23 @@
+{
+  "problem": "D3",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:34:09",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "no callable 'residuals' defined"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "",
+  "raw": ""
+}

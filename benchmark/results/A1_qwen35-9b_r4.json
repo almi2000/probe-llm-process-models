@@ -1,0 +1,41 @@
+{
+  "problem": "A1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T22:00:30",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR with irreversible first-order reaction A -> B\n    \n    State vector y = [C_A, C_B] in mol/m^3\n    \n    Assumptions:\n    - Constant liquid volume V (given)\n    - Perfect mixing (CSTR assumption)\n    - Isothermal operation (k constant)\n    - Constant density (no volume change due to reaction)\n    - Irreversible first-order reaction A -> B\n    - Feed concentrations are constant\n    \n    Parameters read from dict: F, V, k, CAin, CBin (SI units)\n    \n    Returns: dy/dt = [dCA/dt, dCB/dt]\n    \"\"\"\n    F = params['F']  # volumetric flow rate m^3/s\n    V = params['V']  # reactor volume m^3\n    k = params['k']  # reaction rate constant 1/s\n    CAin = params['CAin']  # inlet concentration of A mol/m^3\n    CBin = params['CBin']  # inlet concentration of B mol/m^3\n    \n    C_A = y[0]  # concentration of A in reactor mol/m^3\n    C_B = y[1]  # concentration of B in reactor mol/m^3\n    \n    D = F / V  # dilution rate 1/s\n    \n    dCA_dt = D * (CAin - C_A) - k * C_A\n    dCB_dt = D * (CBin - C_B) + k * C_A\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR with irreversible first-order reaction A -> B\n    \n    State vector y = [C_A, C_B] in mol/m^3\n    \n    Assumptions:\n    - Constant liquid volume V (given)\n    - Perfect mixing (CSTR assumption)\n    - Isothermal operation (k constant)\n    - Constant density (no volume change due to reaction)\n    - Irreversible first-order reaction A -> B\n    - Feed concentrations are constant\n    \n    Parameters read from dict: F, V, k, CAin, CBin (SI units)\n    \n    Returns: dy/dt = [dCA/dt, dCB/dt]\n    \"\"\"\n    F = params['F']  # volumetric flow rate m^3/s\n    V = params['V']  # reactor volume m^3\n    k = params['k']  # reaction rate constant 1/s\n    CAin = params['CAin']  # inlet concentration of A mol/m^3\n    CBin = params['CBin']  # inlet concentration of B mol/m^3\n    \n    C_A = y[0]  # concentration of A in reactor mol/m^3\n    C_B = y[1]  # concentration of B in reactor mol/m^3\n    \n    D = F / V  # dilution rate 1/s\n    \n    dCA_dt = D * (CAin - C_A) - k * C_A\n    dCB_dt = D * (CBin - C_B) + k * C_A\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

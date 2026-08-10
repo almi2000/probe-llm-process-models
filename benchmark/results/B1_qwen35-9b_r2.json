@@ -1,0 +1,41 @@
+{
+  "problem": "B1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T22:14:30",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.53e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 2.20e-13 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import math\n\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR dynamics (A -> B).\n    \n    State vector y = [C_A, C_B, T] (mol/m^3, mol/m^3, K).\n    \n    Assumptions:\n    - Constant liquid volume V (incompressible).\n    - Constant density rho and heat capacity Cp.\n    - Perfect mixing (CSTR).\n    - Irreversible first-order reaction A -> B.\n    - Heat transfer coefficient UA is constant.\n    \"\"\"\n    # Unpack state variables\n    CA = y[0]\n    CB = y[1]\n    T = y[2]\n\n    # Extract parameters from dict\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate rate constant using Arrhenius equation\n    k = k0 * math.exp(-Ea / (R * T))\n\n    # Reaction rate rA = -dCA/dt_reaction (mol/m^3/s)\n    rA = k * CA\n\n    # Mass balance for A: Accumulation = Inflow - Outflow - Consumption\n    dCA_dt = (F / V) * (CAin - CA) - rA\n\n    # Mass balance for B: Accumulation = Inflow - Outflow + Production\n    dCB_dt = (F / V) * (CBin - CB) + rA\n\n    # Energy balance: Accumulation = Enthalpy In - Enthalpy Out + Heat Generation - Heat Loss\n    # Heat generation term uses -dHr because dHr is negative for exothermic reaction.\n    dT_dt = (F / V) * (Tin - T) + (-dHr / (rho * Cp)) * rA - (UA / (V * rho * Cp)) * (T - Tc)\n\n    return [dCA_dt, dCB_dt, dT_dt]",
+  "raw": "\n\n```python\nimport math\n\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR dynamics (A -> B).\n    \n    State vector y = [C_A, C_B, T] (mol/m^3, mol/m^3, K).\n    \n    Assumptions:\n    - Constant liquid volume V (incompressible).\n    - Constant density rho and heat capacity Cp.\n    - Perfect mixing (CSTR).\n    - Irreversible first-order reaction A -> B.\n    - Heat transfer coefficient UA is constant.\n    \"\"\"\n    # Unpack state variables\n    CA = y[0]\n    CB = y[1]\n    T = y[2]\n\n    # Extract parameters from dict\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # Calculate rate constant using Arrhenius equation\n    k = k0 * math.exp(-Ea / (R * T))\n\n    # Reaction rate rA = -dCA/dt_reaction (mol/m^3/s)\n    rA = k * CA\n\n    # Mass balance for A: Accumulation = Inflow - Outflow - Consumption\n    dCA_dt = (F / V) * (CAin - CA) - rA\n\n    # Mass balance for B: Accumulation = Inflow - Outflow + Production\n    dCB_dt = (F / V) * (CBin - CB) + rA\n\n    # Energy balance: Accumulation = Enthalpy In - Enthalpy Out + Heat Generation - Heat Loss\n    # Heat generation term uses -dHr because dHr is negative for exothermic reaction.\n    dT_dt = (F / V) * (Tin - T) + (-dHr / (rho * Cp)) * rA - (UA / (V * rho * Cp)) * (T - Tc)\n\n    return [dCA_dt, dCB_dt, dT_dt]\n```"
+}

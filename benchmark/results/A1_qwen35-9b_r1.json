@@ -1,0 +1,41 @@
+{
+  "problem": "A1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T21:50:40",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Assumptions:\n    # 1. Constant liquid volume V and density (incompressible liquid).\n    # 2. Perfect mixing (C_out = C_reactor).\n    # 3. Isothermal operation (k is constant).\n    # 4. Stoichiometry A -> B is 1:1.\n    \n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    CA, CB = y\n    \n    # Rate of change for A: Convection in - Convection out - Reaction consumption\n    dCA_dt = (F / V) * (CAin - CA) - k * CA\n    \n    # Rate of change for B: Convection in - Convection out + Reaction production\n    dCB_dt = (F / V) * (CBin - CB) + k * CA\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    # Assumptions:\n    # 1. Constant liquid volume V and density (incompressible liquid).\n    # 2. Perfect mixing (C_out = C_reactor).\n    # 3. Isothermal operation (k is constant).\n    # 4. Stoichiometry A -> B is 1:1.\n    \n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    CA, CB = y\n    \n    # Rate of change for A: Convection in - Convection out - Reaction consumption\n    dCA_dt = (F / V) * (CAin - CA) - k * CA\n    \n    # Rate of change for B: Convection in - Convection out + Reaction production\n    dCB_dt = (F / V) * (CBin - CB) + k * CA\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

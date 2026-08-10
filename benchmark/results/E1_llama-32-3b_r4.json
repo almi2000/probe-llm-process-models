@@ -1,0 +1,45 @@
+{
+  "problem": "E1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:40:49",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole / second / meter ** 3' ([substance] / [length] ** 3 / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.36e+06 (e.g. at (0.558, [10.321492327320314, 83.53853404090712, 39.35787477175231, 21.049169998209727, 80.97583799607347], {'F': 0.021326987788832127, 'V': 0.9948437487409038, 'k1': 0.0949309988706269, 'k2': 0.09982458516987154, 'k3': 0.17804341445943378, 'k4': 0.013361848093988897, 'CAin': 8.168404556847808, 'CBin': 138.3418733633562, 'CCin': 118.38713223790144, 'CDin': 16.70506470161971, 'CEin': 6.673601879740808}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 2.32e+00 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and input parameters\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # constant liquid volume (m^3)\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Inflow concentrations\n    Ca_in = F * (CAin - y[0])  # species A\n    Cb_in = F * (CBin - y[1])  # species B\n    Cc_in = F * (CCin - y[2])  # species C\n    Cd_in = F * (CDin - y[3])  # species D\n    Ce_in = F * (CEin - y[4])  # species E\n\n    # Species mole balances\n    dC_A_dt = Ca_in - k2 * y[0] + k1 * y[1]**2 / V * y[4]\n    dC_B_dt = Cb_in - k3 * y[1] + k4 * y[1] / V * y[3] - 2 * k1 * y[1]**2 / V * y[4]\n    dC_C_dt = Cc_in + k3 * y[1] - k1 * y[1]**2 / V * y[4] + k2 * y[0] / V * y[4]\n    dC_D_dt = Cd_in + k4 * y[1] / V * y[3] - k3 * y[1] / V * y[4]\n    dC_E_dt = Ce_in + 2 * k1 * y[1]**2 / V * y[4] - k2 * y[0] / V * y[4] + k2 * y[0] / V * y[3]\n\n    # Return the derivative vector\n    return np.array([dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Constants and input parameters\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # constant liquid volume (m^3)\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Inflow concentrations\n    Ca_in = F * (CAin - y[0])  # species A\n    Cb_in = F * (CBin - y[1])  # species B\n    Cc_in = F * (CCin - y[2])  # species C\n    Cd_in = F * (CDin - y[3])  # species D\n    Ce_in = F * (CEin - y[4])  # species E\n\n    # Species mole balances\n    dC_A_dt = Ca_in - k2 * y[0] + k1 * y[1]**2 / V * y[4]\n    dC_B_dt = Cb_in - k3 * y[1] + k4 * y[1] / V * y[3] - 2 * k1 * y[1]**2 / V * y[4]\n    dC_C_dt = Cc_in + k3 * y[1] - k1 * y[1]**2 / V * y[4] + k2 * y[0] / V * y[4]\n    dC_D_dt = Cd_in + k4 * y[1] / V * y[3] - k3 * y[1] / V * y[4]\n    dC_E_dt = Ce_in + 2 * k1 * y[1]**2 / V * y[4] - k2 * y[0] / V * y[4] + k2 * y[0] / V * y[3]\n\n    # Return the derivative vector\n    return np.array([dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt])\n```"
+}

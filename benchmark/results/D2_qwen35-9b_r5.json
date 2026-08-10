@@ -1,0 +1,41 @@
+{
+  "problem": "D2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:31:27",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.84e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR with Van de Vusse reaction scheme.\n    \n    State vector: y = [C_A, C_B, C_C, C_D] (mol/m^3)\n    \n    Assumptions:\n    - Isothermal operation (T constant, so k1, k2, k3 constant)\n    - Constant liquid density and volume V\n    - Perfect mixing (CSTR assumption)\n    - Irreversible reactions\n    - No accumulation in inlet streams for species not fed\n    \n    Parameters from dict: F, V, k1, k2, k3, CAin, CBin, CCin, CDin\n    \"\"\"\n    # Extract state variables and parameters\n    CA, CB, CC, CD = y\n    F, V, k1, k2, k3 = params['F'], params['V'], params['k1'], params['k2'], params['k3']\n    CAin, CBin, CCin, CDin = params['CAin'], params['CBin'], params['CCin'], params['CDin']\n    \n    # Calculate residence time\n    tau = V / F\n    \n    # Reaction rates (mol/m^3/s)\n    r1 = k1 * CA                    # A -> B (first order in A)\n    r2 = k2 * CB                    # B -> C (first order in B)\n    r3 = k3 * CA ** 2               # 2A -> D (second order in A)\n    \n    # Stoichiometric coefficients for each species:\n    # dC_A/dt = (F/V)*(CAin - CA) + v_A1*r1 + v_A2*r2 + v_A3*r3\n    # dC_B/dt = (F/V)*(CBin - CB) + v_B1*r1 + v_B2*r2 + v_B3*r3\n    # dC_C/dt = (F/V)*(CCin - CC) + v_C1*r1 + v_C2*r2 + v_C3*r3\n    # dC_D/dt = (F/V)*(CDin - CD) + v_D1*r1 + v_D2*r2 + v_D3*r3\n    \n    # Stoichiometry: A -> B, B -> C, 2A -> D\n    # Species A: consumed in r1 (-1), consumed in r3 (-2)\n    # Species B: produced in r1 (+1), consumed in r2 (-1)\n    # Species C: produced in r2 (+1)\n    # Species D: produced in r3 (+1)\n    \n    dCA_dt = (F / V) * (CAin - CA) + (-1) * r1 + 0 * r2 + (-2) * r3\n    dCB_dt = (F / V) * (CBin - CB) + (+1) * r1 + (-1) * r2 + 0 * r3\n    dCC_dt = (F / V) * (CCin - CC) + 0 * r1 + (+1) * r2 + 0 * r3\n    dCD_dt = (F / V) * (CDin - CD) + 0 * r1 + 0 * r2 + (+1) * r3\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR with Van de Vusse reaction scheme.\n    \n    State vector: y = [C_A, C_B, C_C, C_D] (mol/m^3)\n    \n    Assumptions:\n    - Isothermal operation (T constant, so k1, k2, k3 constant)\n    - Constant liquid density and volume V\n    - Perfect mixing (CSTR assumption)\n    - Irreversible reactions\n    - No accumulation in inlet streams for species not fed\n    \n    Parameters from dict: F, V, k1, k2, k3, CAin, CBin, CCin, CDin\n    \"\"\"\n    # Extract state variables and parameters\n    CA, CB, CC, CD = y\n    F, V, k1, k2, k3 = params['F'], params['V'], params['k1'], params['k2'], params['k3']\n    CAin, CBin, CCin, CDin = params['CAin'], params['CBin'], params['CCin'], params['CDin']\n    \n    # Calculate residence time\n    tau = V / F\n    \n    # Reaction rates (mol/m^3/s)\n    r1 = k1 * CA                    # A -> B (first order in A)\n    r2 = k2 * CB                    # B -> C (first order in B)\n    r3 = k3 * CA ** 2               # 2A -> D (second order in A)\n    \n    # Stoichiometric coefficients for each species:\n    # dC_A/dt = (F/V)*(CAin - CA) + v_A1*r1 + v_A2*r2 + v_A3*r3\n    # dC_B/dt = (F/V)*(CBin - CB) + v_B1*r1 + v_B2*r2 + v_B3*r3\n    # dC_C/dt = (F/V)*(CCin - CC) + v_C1*r1 + v_C2*r2 + v_C3*r3\n    # dC_D/dt = (F/V)*(CDin - CD) + v_D1*r1 + v_D2*r2 + v_D3*r3\n    \n    # Stoichiometry: A -> B, B -> C, 2A -> D\n    # Species A: consumed in r1 (-1), consumed in r3 (-2)\n    # Species B: produced in r1 (+1), consumed in r2 (-1)\n    # Species C: produced in r2 (+1)\n    # Species D: produced in r3 (+1)\n    \n    dCA_dt = (F / V) * (CAin - CA) + (-1) * r1 + 0 * r2 + (-2) * r3\n    dCB_dt = (F / V) * (CBin - CB) + (+1) * r1 + (-1) * r2 + 0 * r3\n    dCC_dt = (F / V) * (CCin - CC) + 0 * r1 + (+1) * r2 + 0 * r3\n    dCD_dt = (F / V) * (CDin - CD) + 0 * r1 + 0 * r2 + (+1) * r3\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```"
+}

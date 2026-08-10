@@ -1,0 +1,41 @@
+{
+  "problem": "B3",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:19:34",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side for CSTR dynamics: d[C_A]/dt, d[C_B]/dt\n    \n    Reaction: 2A -> B (irreversible, second order in A)\n    Rate: r = k * C_A^2 (mol reaction / m³/s)\n    \n    Stoichiometry:\n      - A consumption rate: r_A = -2 * r = -2*k*C_A^2\n      - B production rate:  r_B = +1 * r = +k*C_A^2\n    \n    Mass balances (V constant, density constant):\n      V*d(C_A)/dt = F*(C_Ain - C_A) + V*r_A\n      V*d(C_B)/dt = F*(CBin - C_B) + V*r_B\n    \n    Assumptions:\n      - Perfect mixing (CSTR)\n      - Constant volume and density\n      - Isothermal operation\n      - Irreversible reaction\n    \"\"\"\n    F, V, k, CAin, CBin = params['F'], params['V'], params['k'], \\\n                            params['CAin'], params['CBin']\n    \n    CA, CB = y[0], y[1]\n    \n    # Volumetric flow rate per unit volume (inverse residence time)\n    F_over_V = F / V\n    \n    # Reaction rate (mol reaction / m³/s)\n    r = k * CA**2\n    \n    # Rate of change for A: accumulation = in - out + generation\n    # d(C_A)/dt = (F/V)*(C_Ain - C_A) + r_A where r_A = -2*r\n    dCA_dt = F_over_V * (CAin - CA) - 2 * k * CA**2\n    \n    # Rate of change for B: accumulation = in - out + generation\n    # d(C_B)/dt = (F/V)*(CBin - C_B) + r_B where r_B = +r\n    dCB_dt = F_over_V * (CBin - CB) + k * CA**2\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side for CSTR dynamics: d[C_A]/dt, d[C_B]/dt\n    \n    Reaction: 2A -> B (irreversible, second order in A)\n    Rate: r = k * C_A^2 (mol reaction / m³/s)\n    \n    Stoichiometry:\n      - A consumption rate: r_A = -2 * r = -2*k*C_A^2\n      - B production rate:  r_B = +1 * r = +k*C_A^2\n    \n    Mass balances (V constant, density constant):\n      V*d(C_A)/dt = F*(C_Ain - C_A) + V*r_A\n      V*d(C_B)/dt = F*(CBin - C_B) + V*r_B\n    \n    Assumptions:\n      - Perfect mixing (CSTR)\n      - Constant volume and density\n      - Isothermal operation\n      - Irreversible reaction\n    \"\"\"\n    F, V, k, CAin, CBin = params['F'], params['V'], params['k'], \\\n                            params['CAin'], params['CBin']\n    \n    CA, CB = y[0], y[1]\n    \n    # Volumetric flow rate per unit volume (inverse residence time)\n    F_over_V = F / V\n    \n    # Reaction rate (mol reaction / m³/s)\n    r = k * CA**2\n    \n    # Rate of change for A: accumulation = in - out + generation\n    # d(C_A)/dt = (F/V)*(C_Ain - C_A) + r_A where r_A = -2*r\n    dCA_dt = F_over_V * (CAin - CA) - 2 * k * CA**2\n    \n    # Rate of change for B: accumulation = in - out + generation\n    # d(C_B)/dt = (F/V)*(CBin - C_B) + r_B where r_B = +r\n    dCB_dt = F_over_V * (CBin - CB) + k * CA**2\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

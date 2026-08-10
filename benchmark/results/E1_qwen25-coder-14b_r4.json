@@ -1,0 +1,40 @@
+{
+  "problem": "E1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:36:17",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 6.72e-16)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.29e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters and state vector\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k1 = params['k1']  # reaction rate constant for R1 (mol^2/(m^6*s))\n    k2 = params['k2']  # reaction rate constant for R2 (mol/(m^3*s))\n    k3 = params['k3']  # reaction rate constant for R3 (mol/(m^3*s))\n    k4 = params['k4']  # reaction rate constant for R4 (mol/(m^3*s))\n    \n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # inlet concentration of D (mol/m^3)\n    CEin = params['CEin']  # inlet concentration of E (mol/m^3)\n    \n    CA, CB, CC, CD, CE = y  # current concentrations (mol/m^3)\n    \n    # Reaction rates\n    r1 = k1 * CB**2  # rate for R1: 2 B -> C + 2 E\n    r2 = k2 * CA     # rate for R2: A -> E\n    r3 = k3 * CB     # rate for R3: B -> C + D\n    r4 = k4 * CB     # rate for R4: B -> A + D\n    \n    # Material balances (accumulation = inflow - outflow + net generation)\n    dCA_dt = F/V * (CAin - CA) - r2 + r4  # A is consumed in R2 and produced in R4\n    dCB_dt = F/V * (CBin - CB) - 2*r1 - r3 - r4  # B is consumed in R1, R3, and R4\n    dCC_dt = F/V * (CCin - CC) + r1 + r3  # C is produced in R1 and R3\n    dCD_dt = F/V * (CDin - CD) + r3 + r4  # D is produced in R3 and R4\n    dCE_dt = F/V * (CEin - CE) + 2*r1 + r2  # E is produced in R1 and R2\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n\n# Assumptions:\n# - The reactor is perfectly mixed and operates at constant volume.\n# - The liquid density is constant, so molar flow rates equal volumetric flow rates times concentrations.\n# - All reactions are irreversible with mass-action kinetics.",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters and state vector\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k1 = params['k1']  # reaction rate constant for R1 (mol^2/(m^6*s))\n    k2 = params['k2']  # reaction rate constant for R2 (mol/(m^3*s))\n    k3 = params['k3']  # reaction rate constant for R3 (mol/(m^3*s))\n    k4 = params['k4']  # reaction rate constant for R4 (mol/(m^3*s))\n    \n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # inlet concentration of D (mol/m^3)\n    CEin = params['CEin']  # inlet concentration of E (mol/m^3)\n    \n    CA, CB, CC, CD, CE = y  # current concentrations (mol/m^3)\n    \n    # Reaction rates\n    r1 = k1 * CB**2  # rate for R1: 2 B -> C + 2 E\n    r2 = k2 * CA     # rate for R2: A -> E\n    r3 = k3 * CB     # rate for R3: B -> C + D\n    r4 = k4 * CB     # rate for R4: B -> A + D\n    \n    # Material balances (accumulation = inflow - outflow + net generation)\n    dCA_dt = F/V * (CAin - CA) - r2 + r4  # A is consumed in R2 and produced in R4\n    dCB_dt = F/V * (CBin - CB) - 2*r1 - r3 - r4  # B is consumed in R1, R3, and R4\n    dCC_dt = F/V * (CCin - CC) + r1 + r3  # C is produced in R1 and R3\n    dCD_dt = F/V * (CDin - CD) + r3 + r4  # D is produced in R3 and R4\n    dCE_dt = F/V * (CEin - CE) + 2*r1 + r2  # E is produced in R1 and R2\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n\n# Assumptions:\n# - The reactor is perfectly mixed and operates at constant volume.\n# - The liquid density is constant, so molar flow rates equal volumetric flow rates times concentrations.\n# - All reactions are irreversible with mass-action kinetics.\n```"
+}

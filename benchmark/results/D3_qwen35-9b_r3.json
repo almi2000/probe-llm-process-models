@@ -1,0 +1,23 @@
+{
+  "problem": "D3",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:33:00",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised NameError(\"name 'exp' is not defined\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Calculate residuals for isothermal, isobaric flash drum with NRTL VLE model.\n    \n    Assumptions:\n    - Isothermal operation (T constant)\n    - Isobaric operation (P constant)\n    - Binary mixture only (components A and B)\n    - Equilibrium between vapor and liquid phases\n    - Modified Raoult's law applies with NRTL activity coefficients\n    \n    Args:\n        u = [psi, x_A, y_A]: unknowns where psi=V/F, x_A=liquid mole fraction of A, y_A=vapor mole fraction of A\n        params = dict containing: zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha\n    \n    Returns:\n        List of 3 residuals (each should be zero at solution)\n    \"\"\"\n    psi, x_A, y_A = u\n    \n    # Extract parameters\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Calculate mole fractions of B\n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n    \n    # Calculate G terms for NRTL model\n    G_AB = (-alpha * tau_AB) ** (1.0 / alpha) if alpha != 0 else 1.0\n    G_BA = (-alpha * tau_BA) ** (1.0 / alpha) if alpha != 0 else 1.0\n    \n    # Calculate activity coefficients using NRTL model\n    ln_gamma_A = x_B**2 * (tau_BA*(G_BA/(x_A + x_B*G_BA))**2 + tau_AB*G_AB/(x_B + x_A*G_AB)**2)\n    ln_gamma_B = x_A**2 * (tau_AB*(G_AB/(x_B + x_A*G_AB))**2 + tau_BA*G_BA/(x_A + x_B*G_BA)**2)\n    \n    gamma_A = exp(ln_gamma_A) if ln_gamma_A else 1.0\n    gamma_B = exp(ln_gamma_B) if ln_gamma_B else 1.0\n    \n    # Calculate K-values using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Residual 1: Component A material balance (zA = y_A*psi + x_A*(1-psi))\n    R1 = zA - (y_A * psi + x_A * (1.0 - psi))\n    \n    # Residual 2: Equilibrium relation for component A (K_A*x_A = y_A)\n    R2 = K_A * x_A - y_A\n    \n    # Residual 3: Equilibrium relation for component B (K_B*x_B = y_B)\n    R3 = K_B * x_B - y_B\n    \n    return [R1, R2, R3]",
+  "raw": "\n\n```python\ndef residuals(u, params):\n    \"\"\"\n    Calculate residuals for isothermal, isobaric flash drum with NRTL VLE model.\n    \n    Assumptions:\n    - Isothermal operation (T constant)\n    - Isobaric operation (P constant)\n    - Binary mixture only (components A and B)\n    - Equilibrium between vapor and liquid phases\n    - Modified Raoult's law applies with NRTL activity coefficients\n    \n    Args:\n        u = [psi, x_A, y_A]: unknowns where psi=V/F, x_A=liquid mole fraction of A, y_A=vapor mole fraction of A\n        params = dict containing: zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha\n    \n    Returns:\n        List of 3 residuals (each should be zero at solution)\n    \"\"\"\n    psi, x_A, y_A = u\n    \n    # Extract parameters\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    # Calculate mole fractions of B\n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n    \n    # Calculate G terms for NRTL model\n    G_AB = (-alpha * tau_AB) ** (1.0 / alpha) if alpha != 0 else 1.0\n    G_BA = (-alpha * tau_BA) ** (1.0 / alpha) if alpha != 0 else 1.0\n    \n    # Calculate activity coefficients using NRTL model\n    ln_gamma_A = x_B**2 * (tau_BA*(G_BA/(x_A + x_B*G_BA))**2 + tau_AB*G_AB/(x_B + x_A*G_AB)**2)\n    ln_gamma_B = x_A**2 * (tau_AB*(G_AB/(x_B + x_A*G_AB))**2 + tau_BA*G_BA/(x_A + x_B*G_BA)**2)\n    \n    gamma_A = exp(ln_gamma_A) if ln_gamma_A else 1.0\n    gamma_B = exp(ln_gamma_B) if ln_gamma_B else 1.0\n    \n    # Calculate K-values using modified Raoult's law\n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    # Residual 1: Component A material balance (zA = y_A*psi + x_A*(1-psi))\n    R1 = zA - (y_A * psi + x_A * (1.0 - psi))\n    \n    # Residual 2: Equilibrium relation for component A (K_A*x_A = y_A)\n    R2 = K_A * x_A - y_A\n    \n    # Residual 3: Equilibrium relation for component B (K_B*x_B = y_B)\n    R3 = K_B * x_B - y_B\n    \n    return [R1, R2, R3]\n```"
+}

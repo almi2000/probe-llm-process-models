@@ -1,0 +1,43 @@
+{
+  "problem": "C1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:22:19",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "solution vs reference: max rel dev 9.40e-01"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "max rel dev 9.40e-01 over 2 scenarios"
+    }
+  ],
+  "error_classes": [
+    "structure"
+  ],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Residuals for isothermal flash drum calculations.\n    \n    Unknown vector u = [psi, x_A, y_A] where:\n    - psi = V/F (vapour fraction)\n    - x_A = liquid mole fraction of A\n    - y_A = vapour mole fraction of A\n    \n    Assumptions:\n    - Isothermal operation (K-values constant at given T,P)\n    - Binary mixture (components A and B only)\n    - VLE relationship: y_i = K_i * x_i\n    - Feed basis F = 1 mol\n    \"\"\"\n    psi, x_A, y_A = u\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Residual 1: Component A material balance\n    # zA * F = psi * y_A + (1 - psi) * x_A, with F = 1\n    r1 = zA - (psi * y_A + (1 - psi) * x_A)\n    \n    # Residual 2: Component B material balance\n    # zB * F = psi * y_B + (1 - psi) * x_B\n    # where zB = 1 - zA, y_B = 1 - y_A, x_B = 1 - x_A\n    r2 = (1 - zA) - (psi * (1 - y_A) + (1 - psi) * (1 - x_A))\n    \n    # Residual 3: VLE relationship for component A\n    # y_A = K_A * x_A\n    r3 = y_A - K_A * x_A\n    \n    return [r1, r2, r3]",
+  "raw": "\n\n```python\ndef residuals(u, params):\n    \"\"\"\n    Residuals for isothermal flash drum calculations.\n    \n    Unknown vector u = [psi, x_A, y_A] where:\n    - psi = V/F (vapour fraction)\n    - x_A = liquid mole fraction of A\n    - y_A = vapour mole fraction of A\n    \n    Assumptions:\n    - Isothermal operation (K-values constant at given T,P)\n    - Binary mixture (components A and B only)\n    - VLE relationship: y_i = K_i * x_i\n    - Feed basis F = 1 mol\n    \"\"\"\n    psi, x_A, y_A = u\n    zA = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n    \n    # Residual 1: Component A material balance\n    # zA * F = psi * y_A + (1 - psi) * x_A, with F = 1\n    r1 = zA - (psi * y_A + (1 - psi) * x_A)\n    \n    # Residual 2: Component B material balance\n    # zB * F = psi * y_B + (1 - psi) * x_B\n    # where zB = 1 - zA, y_B = 1 - y_A, x_B = 1 - x_A\n    r2 = (1 - zA) - (psi * (1 - y_A) + (1 - psi) * (1 - x_A))\n    \n    # Residual 3: VLE relationship for component A\n    # y_A = K_A * x_A\n    r3 = y_A - K_A * x_A\n    \n    return [r1, r2, r3]\n```"
+}

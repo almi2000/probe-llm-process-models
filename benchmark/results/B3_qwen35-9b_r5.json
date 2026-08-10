@@ -1,0 +1,23 @@
+{
+  "problem": "B3",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:22:05",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised TypeError(\"unsupported operand type(s) for /: 'str' and 'str'\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR with reaction 2A -> B\n    \n    State vector y = [C_A, C_B] (mol/m^3)\n    Reaction: 2A -> B, second order in A with rate r = k*CA^2 (mol of reaction per m^3 per s)\n    \n    Assumptions:\n    - Constant liquid volume V (incompressible flow)\n    - Isothermal operation (k constant)\n    - Perfect mixing (C_A = C_A_out, C_B = C_B_out)\n    - Density constant (volumetric flow rate F constant)\n    - r is the rate of reaction events; stoichiometry: 2 mol A consumed per 1 mol B produced\n    \n    Mass balances:\n    d(CA)/dt = (F/V)*(CAin - CA) - 2*k*CA^2   (A consumption via stoichiometry)\n    d(CB)/dt = (F/V)*(CBin - CB) + k*CA^2     (B production via stoichiometry)\n    \"\"\"\n    F, V, k, CAin, CBin = params\n    \n    CA, CB = y[0], y[1]\n    \n    # Residence time\n    tau = V / F\n    \n    # Rate of reaction events per unit volume\n    r = k * CA**2\n    \n    # Stoichiometry: 2A -> B means 2 mol A consumed per 1 mol reaction, \n    # and 1 mol B produced per 1 mol reaction\n    dCA_dt = (F / V) * (CAin - CA) - 2 * r\n    dCB_dt = (F / V) * (CBin - CB) + r\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR with reaction 2A -> B\n    \n    State vector y = [C_A, C_B] (mol/m^3)\n    Reaction: 2A -> B, second order in A with rate r = k*CA^2 (mol of reaction per m^3 per s)\n    \n    Assumptions:\n    - Constant liquid volume V (incompressible flow)\n    - Isothermal operation (k constant)\n    - Perfect mixing (C_A = C_A_out, C_B = C_B_out)\n    - Density constant (volumetric flow rate F constant)\n    - r is the rate of reaction events; stoichiometry: 2 mol A consumed per 1 mol B produced\n    \n    Mass balances:\n    d(CA)/dt = (F/V)*(CAin - CA) - 2*k*CA^2   (A consumption via stoichiometry)\n    d(CB)/dt = (F/V)*(CBin - CB) + k*CA^2     (B production via stoichiometry)\n    \"\"\"\n    F, V, k, CAin, CBin = params\n    \n    CA, CB = y[0], y[1]\n    \n    # Residence time\n    tau = V / F\n    \n    # Rate of reaction events per unit volume\n    r = k * CA**2\n    \n    # Stoichiometry: 2A -> B means 2 mol A consumed per 1 mol reaction, \n    # and 1 mol B produced per 1 mol reaction\n    dCA_dt = (F / V) * (CAin - CA) - 2 * r\n    dCB_dt = (F / V) * (CBin - CB) + r\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

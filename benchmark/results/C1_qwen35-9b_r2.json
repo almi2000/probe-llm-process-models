@@ -1,0 +1,23 @@
+{
+  "problem": "C1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:22:33",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised KeyError('KA')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Compute residuals for isothermal flash drum equilibrium problem.\n    \n    Unknown vector u = [psi, xA, yA] where:\n        psi = V/F (vapour fraction)\n        xA = liquid mole fraction of A\n        yA = vapour mole fraction of A\n    \n    Assumptions:\n        1. Isothermal operation at constant T and P\n        2. Constant K-values independent of composition\n        3. Ideal vapor-liquid equilibrium (y_i = K_i * x_i)\n        4. Feed basis of 1 mol total\n    \n    Material balances and VLE equations:\n        - Component A material balance: zA = psi*yA + (1-psi)*xA\n        - VLE for A: yA = K_A * xA\n        - VLE for B: (1-yA) = K_B * (1-xA)  [using xB=1-xA, yB=1-yA]\n    \"\"\"\n    psi, xA, yA = u\n    zA = params['zA']\n    KA = params['KA']\n    KB = params['KB']\n    \n    r1 = zA - (psi * yA + (1 - psi) * xA)  # Component A material balance\n    r2 = yA - KA * xA                       # VLE for component A\n    r3 = (1 - yA) - KB * (1 - xA)           # VLE for component B\n    \n    return [r1, r2, r3]",
+  "raw": "\n\n```python\ndef residuals(u, params):\n    \"\"\"\n    Compute residuals for isothermal flash drum equilibrium problem.\n    \n    Unknown vector u = [psi, xA, yA] where:\n        psi = V/F (vapour fraction)\n        xA = liquid mole fraction of A\n        yA = vapour mole fraction of A\n    \n    Assumptions:\n        1. Isothermal operation at constant T and P\n        2. Constant K-values independent of composition\n        3. Ideal vapor-liquid equilibrium (y_i = K_i * x_i)\n        4. Feed basis of 1 mol total\n    \n    Material balances and VLE equations:\n        - Component A material balance: zA = psi*yA + (1-psi)*xA\n        - VLE for A: yA = K_A * xA\n        - VLE for B: (1-yA) = K_B * (1-xA)  [using xB=1-xA, yB=1-yA]\n    \"\"\"\n    psi, xA, yA = u\n    zA = params['zA']\n    KA = params['KA']\n    KB = params['KB']\n    \n    r1 = zA - (psi * yA + (1 - psi) * xA)  # Component A material balance\n    r2 = yA - KA * xA                       # VLE for component A\n    r3 = (1 - yA) - KB * (1 - xA)           # VLE for component B\n    \n    return [r1, r2, r3]\n```"
+}

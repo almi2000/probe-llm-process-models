@@ -1,0 +1,46 @@
+{
+  "problem": "E1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:40:53",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second ** 2' ([substance] / [time] ** 2) to 'mole / second' ([substance] / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 5.19e+01 (e.g. at (0.924, [99.27283468637721, 7.9956170601002885, 18.315192321156694, 109.69177854761722, 111.10292432298829], {'F': 0.02146314160571075, 'V': 1.4119629477995885, 'k1': 0.01532677911129526, 'k2': 0.19499331568380918, 'k3': 0.08149955461987925, 'k4': 0.07813851788075457, 'CAin': 1.800674574929667, 'CBin': 126.2763051304437, 'CCin': 58.001832095890684, 'CDin': 27.91083045476191, 'CEin': 2.3939350557458616}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.98e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Constants and input parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Input concentrations\n    C_A_in = CAin * F / V\n    C_B_in = CBin * F / V\n    C_C_in = CCin * F / V\n    C_D_in = CDin * F / V\n    C_E_in = CEin * F / V\n\n    # Net generation rates\n    r1 = k1 * y[1]**2  # Reaction R1: 2 B -> C + 2 E\n    r2 = k2 * y[0]     # Reaction R2: A   -> E\n    r3 = k3 * y[1]     # Reaction R3: B   -> C + D\n    r4 = k4 * y[1]     # Reaction R4: B   -> A + D\n\n    # Species mole balances (accumulation = inflow - outflow + net generation)\n    dC_A_dt = F * C_A_in - F * y[0]\n    dC_B_dt = F * C_B_in - F * y[1] - r1 - r4\n    dC_C_dt = F * C_C_in + r1 - F * y[2]\n    dC_D_dt = F * C_D_in + r3 - F * y[3]\n    dC_E_dt = F * C_E_in + 2*r1 + r2 - F * y[4]\n\n    return np.array([dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Constants and input parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    # Input concentrations\n    C_A_in = CAin * F / V\n    C_B_in = CBin * F / V\n    C_C_in = CCin * F / V\n    C_D_in = CDin * F / V\n    C_E_in = CEin * F / V\n\n    # Net generation rates\n    r1 = k1 * y[1]**2  # Reaction R1: 2 B -> C + 2 E\n    r2 = k2 * y[0]     # Reaction R2: A   -> E\n    r3 = k3 * y[1]     # Reaction R3: B   -> C + D\n    r4 = k4 * y[1]     # Reaction R4: B   -> A + D\n\n    # Species mole balances (accumulation = inflow - outflow + net generation)\n    dC_A_dt = F * C_A_in - F * y[0]\n    dC_B_dt = F * C_B_in - F * y[1] - r1 - r4\n    dC_C_dt = F * C_C_in + r1 - F * y[2]\n    dC_D_dt = F * C_D_in + r3 - F * y[3]\n    dC_E_dt = F * C_E_in + 2*r1 + r2 - F * y[4]\n\n    return np.array([dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt])\n```"
+}

@@ -1,0 +1,44 @@
+{
+  "problem": "E1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:35:42",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.03e+02 (e.g. at (0.126, [51.9976003184448, 101.45473501928163, 31.85911563978138, 113.0327503047756, 13.422881568147016], {'F': 0.039613212073164004, 'V': 0.530279679514579, 'k1': 0.031268859718736, 'k2': 0.26763832607754834, 'k3': 0.1375262499528218, 'k4': 0.14054712902823005, 'CAin': 46.47085003114284, 'CBin': 130.01925768935052, 'CCin': 59.415817383722356, 'CDin': 25.74805510307932, 'CEin': 13.71313010786458}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.98e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Volume of the reactor (m^3)\n    k1 = params['k1']  # Rate constant for R1 (mol/(m^3*s))\n    k2 = params['k2']  # Rate constant for R2 (s^-1)\n    k3 = params['k3']  # Rate constant for R3 (s^-1)\n    k4 = params['k4']  # Rate constant for R4 (s^-1)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # Inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # Inlet concentration of D (mol/m^3)\n    CEin = params['CEin']  # Inlet concentration of E (mol/m^3)\n\n    # Unpack state variables\n    CA, CB, CC, CD, CE = y\n\n    # Rate laws\n    r1 = k1 * CB**2\n    r2 = k2 * CA\n    r3 = k3 * CB\n    r4 = k4 * CB\n\n    # Species balances (accumulation = inflow - outflow + net generation)\n    dCA_dt = F/V * (CAin - CA) - r2  # A is consumed in R2 and not produced\n    dCB_dt = F/V * (CBin - CB) - 2*r1 - r3 - r4  # B is consumed in R1, R3, and R4\n    dCC_dt = F/V * (CCin - CC) + r1 + r3  # C is produced in R1 and R3\n    dCD_dt = F/V * (CDin - CD) + r3 + r4  # D is produced in R3 and R4\n    dCE_dt = F/V * (CEin - CE) + 2*r1 + r2  # E is produced in R1 and R2\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters\n    F = params['F']  # Volumetric flow rate (m^3/s)\n    V = params['V']  # Volume of the reactor (m^3)\n    k1 = params['k1']  # Rate constant for R1 (mol/(m^3*s))\n    k2 = params['k2']  # Rate constant for R2 (s^-1)\n    k3 = params['k3']  # Rate constant for R3 (s^-1)\n    k4 = params['k4']  # Rate constant for R4 (s^-1)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # Inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # Inlet concentration of D (mol/m^3)\n    CEin = params['CEin']  # Inlet concentration of E (mol/m^3)\n\n    # Unpack state variables\n    CA, CB, CC, CD, CE = y\n\n    # Rate laws\n    r1 = k1 * CB**2\n    r2 = k2 * CA\n    r3 = k3 * CB\n    r4 = k4 * CB\n\n    # Species balances (accumulation = inflow - outflow + net generation)\n    dCA_dt = F/V * (CAin - CA) - r2  # A is consumed in R2 and not produced\n    dCB_dt = F/V * (CBin - CB) - 2*r1 - r3 - r4  # B is consumed in R1, R3, and R4\n    dCC_dt = F/V * (CCin - CC) + r1 + r3  # C is produced in R1 and R3\n    dCD_dt = F/V * (CDin - CD) + r3 + r4  # D is produced in R3 and R4\n    dCE_dt = F/V * (CEin - CE) + 2*r1 + r2  # E is produced in R1 and R2\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n```"
+}

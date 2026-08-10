@@ -1,0 +1,23 @@
+{
+  "problem": "E1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:36:24",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "no callable 'rhs' defined"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "",
+  "raw": ""
+}

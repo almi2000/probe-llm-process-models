@@ -1,0 +1,44 @@
+{
+  "problem": "E1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:38:22",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.88e+01 (e.g. at (0.924, [99.27283468637721, 7.9956170601002885, 18.315192321156694, 109.69177854761722, 111.10292432298829], {'F': 0.02146314160571075, 'V': 1.4119629477995885, 'k1': 0.01532677911129526, 'k2': 0.19499331568380918, 'k3': 0.08149955461987925, 'k4': 0.07813851788075457, 'CAin': 1.800674574929667, 'CBin': 126.2763051304437, 'CCin': 58.001832095890684, 'CDin': 27.91083045476191, 'CEin': 2.3939350557458616}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 2.89e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B, C_C, C_D, C_E] in mol/m^3\n    C_A, C_B, C_C, C_D, C_E = y\n    \n    # Extract parameters\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k1 = params['k1']  # rate constant for R1 (1/s)\n    k2 = params['k2']  # rate constant for R2 (1/s)\n    k3 = params['k3']  # rate constant for R3 (1/s)\n    k4 = params['k4']  # rate constant for R4 (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # inlet concentration of D (mol/m^3)\n    CEin = params['CEin']  # inlet concentration of E (mol/m^3)\n    \n    # Reaction rates (mass-action kinetics, irreversible)\n    r1 = k1 * C_B**2  # R1: 2B -> C + 2E\n    r2 = k2 * C_A     # R2: A -> E\n    r3 = k3 * C_B     # R3: B -> C + D\n    r4 = k4 * C_B     # R4: B -> A + D\n    \n    # Accumulation = Inflow - Outflow + Net Generation\n    # For isothermal, perfectly mixed CSTR with constant volume, outflow = F * y\n    # Net generation: sum of production minus consumption for each species\n    \n    dC_A_dt = (F/V) * (CAin - C_A) + (r4 - r2)  # R4 produces A, R2 consumes A\n    dC_B_dt = (F/V) * (CBin - C_B) + (r1 - 2*r1 - r3 - r4)  # R1 consumes 2B, R3 and R4 consume 1B each\n    dC_C_dt = (F/V) * (CCin - C_C) + (r1 + r3)  # R1 and R3 produce C\n    dC_D_dt = (F/V) * (CDin - C_D) + (r3)  # R3 produces D\n    dC_E_dt = (F/V) * (CEin - C_E) + (r1 + r2)  # R1 and R2 produce E\n    \n    # Simplify stoichiometric coefficients for each species\n    # For B: R1 consumes 2B, R3 and R4 consume 1B each => net change: -2*r1 - r3 - r4\n    # For C: R1 and R3 produce C => net change: +r1 + r3\n    # For D: R3 produces D => net change: +r3\n    # For E: R1 and R2 produce E => net change: +r1 + r2\n    # For A: R4 produces A, R2 consumes A => net change: +r4 - r2\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [C_A, C_B, C_C, C_D, C_E] in mol/m^3\n    C_A, C_B, C_C, C_D, C_E = y\n    \n    # Extract parameters\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k1 = params['k1']  # rate constant for R1 (1/s)\n    k2 = params['k2']  # rate constant for R2 (1/s)\n    k3 = params['k3']  # rate constant for R3 (1/s)\n    k4 = params['k4']  # rate constant for R4 (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    CCin = params['CCin']  # inlet concentration of C (mol/m^3)\n    CDin = params['CDin']  # inlet concentration of D (mol/m^3)\n    CEin = params['CEin']  # inlet concentration of E (mol/m^3)\n    \n    # Reaction rates (mass-action kinetics, irreversible)\n    r1 = k1 * C_B**2  # R1: 2B -> C + 2E\n    r2 = k2 * C_A     # R2: A -> E\n    r3 = k3 * C_B     # R3: B -> C + D\n    r4 = k4 * C_B     # R4: B -> A + D\n    \n    # Accumulation = Inflow - Outflow + Net Generation\n    # For isothermal, perfectly mixed CSTR with constant volume, outflow = F * y\n    # Net generation: sum of production minus consumption for each species\n    \n    dC_A_dt = (F/V) * (CAin - C_A) + (r4 - r2)  # R4 produces A, R2 consumes A\n    dC_B_dt = (F/V) * (CBin - C_B) + (r1 - 2*r1 - r3 - r4)  # R1 consumes 2B, R3 and R4 consume 1B each\n    dC_C_dt = (F/V) * (CCin - C_C) + (r1 + r3)  # R1 and R3 produce C\n    dC_D_dt = (F/V) * (CDin - C_D) + (r3)  # R3 produces D\n    dC_E_dt = (F/V) * (CEin - C_E) + (r1 + r2)  # R1 and R2 produce E\n    \n    # Simplify stoichiometric coefficients for each species\n    # For B: R1 consumes 2B, R3 and R4 consume 1B each => net change: -2*r1 - r3 - r4\n    # For C: R1 and R3 produce C => net change: +r1 + r3\n    # For D: R3 produces D => net change: +r3\n    # For E: R1 and R2 produce E => net change: +r1 + r2\n    # For A: R4 produces A, R2 consumes A => net change: +r4 - r2\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt]\n```"
+}

@@ -1,0 +1,41 @@
+{
+  "problem": "D1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:28:48",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for PFR ODE system.\n    \n    State vector y = [CA[0], CA[1], ..., CA[N-1], CB[0], CB[1], ..., CB[N-1]]\n    \n    Assumptions:\n    - N = 20 fixed number of spatial nodes (cell-centered discretization)\n    - First-order upwind/backward difference for convection at all nodes\n    - Inlet values used as ghost cell values for node 0 boundary condition\n    - Isothermal, constant density, constant velocity flow\n    - No axial dispersion/diffusion terms included\n    \"\"\"\n    import math\n    \n    N = 20  # Fixed number of spatial nodes\n    u = params['u']       # Interstitial velocity (m/s)\n    L = params['L']       # Reactor length (m)\n    k = params['k']       # First-order rate constant (1/s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    dz = L / N  # Cell spacing\n    \n    # Extract concentrations from state vector\n    CA = y[:N]      # First N elements: CA at nodes 0..N-1\n    CB = y[N:]      # Next N elements: CB at nodes 0..N-1\n    \n    # Initialize derivative arrays\n    dCA_dt = np.zeros(N)\n    dCB_dt = np.zeros(N)\n    \n    for i in range(N):\n        # Upwind finite difference for convective term\n        if i == 0:\n            CA_upwind = CAin\n            CB_upwind = CBin\n        else:\n            CA_upwind = CA[i-1]\n            CB_upwind = CB[i-1]\n        \n        # Convective-diffusive terms (upwind first-order)\n        conv_CA = -u * (CA[i] - CA_upwind) / dz\n        conv_CB = -u * (CB[i] - CB_upwind) / dz\n        \n        # Reaction terms: A -> B with rate k*CA\n        react_A = -k * CA[i]   # Consumption of A\n        react_B = +k * CA[i]   # Production of B\n        \n        dCA_dt[i] = conv_CA + react_A\n        dCB_dt[i] = conv_CB + react_B\n    \n    return np.concatenate([dCA_dt, dCB_dt])",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for PFR ODE system.\n    \n    State vector y = [CA[0], CA[1], ..., CA[N-1], CB[0], CB[1], ..., CB[N-1]]\n    \n    Assumptions:\n    - N = 20 fixed number of spatial nodes (cell-centered discretization)\n    - First-order upwind/backward difference for convection at all nodes\n    - Inlet values used as ghost cell values for node 0 boundary condition\n    - Isothermal, constant density, constant velocity flow\n    - No axial dispersion/diffusion terms included\n    \"\"\"\n    import math\n    \n    N = 20  # Fixed number of spatial nodes\n    u = params['u']       # Interstitial velocity (m/s)\n    L = params['L']       # Reactor length (m)\n    k = params['k']       # First-order rate constant (1/s)\n    CAin = params['CAin']  # Inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # Inlet concentration of B (mol/m^3)\n    \n    dz = L / N  # Cell spacing\n    \n    # Extract concentrations from state vector\n    CA = y[:N]      # First N elements: CA at nodes 0..N-1\n    CB = y[N:]      # Next N elements: CB at nodes 0..N-1\n    \n    # Initialize derivative arrays\n    dCA_dt = np.zeros(N)\n    dCB_dt = np.zeros(N)\n    \n    for i in range(N):\n        # Upwind finite difference for convective term\n        if i == 0:\n            CA_upwind = CAin\n            CB_upwind = CBin\n        else:\n            CA_upwind = CA[i-1]\n            CB_upwind = CB[i-1]\n        \n        # Convective-diffusive terms (upwind first-order)\n        conv_CA = -u * (CA[i] - CA_upwind) / dz\n        conv_CB = -u * (CB[i] - CB_upwind) / dz\n        \n        # Reaction terms: A -> B with rate k*CA\n        react_A = -k * CA[i]   # Consumption of A\n        react_B = +k * CA[i]   # Production of B\n        \n        dCA_dt[i] = conv_CA + react_A\n        dCB_dt[i] = conv_CB + react_B\n    \n    return np.concatenate([dCA_dt, dCB_dt])\n```"
+}

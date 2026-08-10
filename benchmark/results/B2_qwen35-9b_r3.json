@@ -1,0 +1,41 @@
+{
+  "problem": "B2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:18:06",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 6.29e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.97e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS function for semi-batch stirred reactor ODE system.\n    \n    State vector y = [C_A, C_B, V] (mol/m³, mol/m³, m³)\n    \n    Assumptions:\n    - Perfect mixing (uniform concentration throughout reactor)\n    - Isothermal operation (constant k)\n    - Constant liquid density (volume change only from inflow)\n    - No outflow (semi-batch operation)\n    - First-order irreversible reaction A -> B\n    \n    Parameters from dict: Fin, k, CAin, CBin (SI units)\n    \"\"\"\n    C_A, C_B, V = y\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume balance: dV/dt = Fin (no outflow)\n    dVdt = Fin\n    \n    # Species A balance from accumulation = inflow - reaction consumption\n    # d(C_A*V)/dt = Fin*CAin - k*C_A*V\n    # V*dC_A/dt + C_A*dV/dt = Fin*CAin - k*C_A*V\n    # dC_A/dt = (Fin*CAin - k*C_A*V - C_A*Fin) / V\n    dC_Ad_t = (Fin * CAin - k * C_A * V - C_A * Fin) / V\n    \n    # Species B balance from accumulation = inflow + reaction production\n    # d(C_B*V)/dt = Fin*CBin + k*C_A*V\n    # V*dC_B/dt + C_B*dV/dt = Fin*CBin + k*C_A*V\n    # dC_B/dt = (Fin*CBin + k*C_A*V - C_B*Fin) / V\n    dC_Bdt = (Fin * CBin + k * C_A * V - C_B * Fin) / V\n    \n    return [dC_Ad_t, dC_Bdt, dVdt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for semi-batch stirred reactor ODE system.\n    \n    State vector y = [C_A, C_B, V] (mol/m³, mol/m³, m³)\n    \n    Assumptions:\n    - Perfect mixing (uniform concentration throughout reactor)\n    - Isothermal operation (constant k)\n    - Constant liquid density (volume change only from inflow)\n    - No outflow (semi-batch operation)\n    - First-order irreversible reaction A -> B\n    \n    Parameters from dict: Fin, k, CAin, CBin (SI units)\n    \"\"\"\n    C_A, C_B, V = y\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume balance: dV/dt = Fin (no outflow)\n    dVdt = Fin\n    \n    # Species A balance from accumulation = inflow - reaction consumption\n    # d(C_A*V)/dt = Fin*CAin - k*C_A*V\n    # V*dC_A/dt + C_A*dV/dt = Fin*CAin - k*C_A*V\n    # dC_A/dt = (Fin*CAin - k*C_A*V - C_A*Fin) / V\n    dC_Ad_t = (Fin * CAin - k * C_A * V - C_A * Fin) / V\n    \n    # Species B balance from accumulation = inflow + reaction production\n    # d(C_B*V)/dt = Fin*CBin + k*C_A*V\n    # V*dC_B/dt + C_B*dV/dt = Fin*CBin + k*C_A*V\n    # dC_B/dt = (Fin*CBin + k*C_A*V - C_B*Fin) / V\n    dC_Bdt = (Fin * CBin + k * C_A * V - C_B * Fin) / V\n    \n    return [dC_Ad_t, dC_Bdt, dVdt]\n```"
+}

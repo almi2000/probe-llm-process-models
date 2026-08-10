@@ -1,0 +1,41 @@
+{
+  "problem": "D1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:29:14",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS function for PFR convection-reaction system (A -> B first-order irreversible).\n    \n    State vector y = [C_A[0], ..., C_A[N-1], C_B[0], ..., C_B[N-1]] (all mol/m^3)\n    \n    Assumptions:\n    - Isothermal conditions (T constant, k constant)\n    - Constant density and interstitial velocity u (incompressible liquid)\n    - First-order irreversible reaction A -> B with rate = k*C_A\n    - Backward upwind finite difference for convective term dC/dz\n    - Boundary condition: C[-1] = CAin/CBin at node 0 for upwind neighbor\n    \"\"\"\n    import numpy as np\n    \n    u = params['u']      # interstitial velocity (m/s)\n    L = params['L']      # reactor length (m)\n    k = params['k']      # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    \n    N = 20  # number of spatial nodes\n    dz = L / N  # cell spacing (m)\n    \n    # Split state vector: first N elements are C_A, next N are C_B\n    CA = y[:N]      # C_A concentrations at nodes 0..N-1\n    CB = y[N:]      # C_B concentrations at nodes 0..N-1\n    \n    # Initialize derivative arrays\n    dCA_dt = np.zeros(N)\n    dCB_dt = np.zeros(N)\n    \n    # Compute derivatives for each node i = 0 to N-1\n    for i in range(N):\n        # Upwind neighbor concentration (backward difference)\n        if i == 0:\n            CA_upwind = CAin\n            CB_upwind = CBin\n        else:\n            CA_upwind = CA[i-1]\n            CB_upwind = CB[i-1]\n        \n        # Convective term: -u * dC/dz = -u * (C_i - C_{i-1})/dz\n        conv_A = -u * (CA[i] - CA_upwind) / dz\n        conv_B = -u * (CB[i] - CB_upwind) / dz\n        \n        # Reaction term: A -> B, rate = k*C_A\n        reaction_A = -k * CA[i]  # consumption of A\n        reaction_B = +k * CA[i]  # production of B\n        \n        dCA_dt[i] = conv_A + reaction_A\n        dCB_dt[i] = conv_B + reaction_B\n    \n    # Combine into single output vector [dC_A/dt..., dC_B/dt...]\n    return np.concatenate([dCA_dt, dCB_dt])",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for PFR convection-reaction system (A -> B first-order irreversible).\n    \n    State vector y = [C_A[0], ..., C_A[N-1], C_B[0], ..., C_B[N-1]] (all mol/m^3)\n    \n    Assumptions:\n    - Isothermal conditions (T constant, k constant)\n    - Constant density and interstitial velocity u (incompressible liquid)\n    - First-order irreversible reaction A -> B with rate = k*C_A\n    - Backward upwind finite difference for convective term dC/dz\n    - Boundary condition: C[-1] = CAin/CBin at node 0 for upwind neighbor\n    \"\"\"\n    import numpy as np\n    \n    u = params['u']      # interstitial velocity (m/s)\n    L = params['L']      # reactor length (m)\n    k = params['k']      # reaction rate constant (1/s)\n    CAin = params['CAin']  # inlet concentration of A (mol/m^3)\n    CBin = params['CBin']  # inlet concentration of B (mol/m^3)\n    \n    N = 20  # number of spatial nodes\n    dz = L / N  # cell spacing (m)\n    \n    # Split state vector: first N elements are C_A, next N are C_B\n    CA = y[:N]      # C_A concentrations at nodes 0..N-1\n    CB = y[N:]      # C_B concentrations at nodes 0..N-1\n    \n    # Initialize derivative arrays\n    dCA_dt = np.zeros(N)\n    dCB_dt = np.zeros(N)\n    \n    # Compute derivatives for each node i = 0 to N-1\n    for i in range(N):\n        # Upwind neighbor concentration (backward difference)\n        if i == 0:\n            CA_upwind = CAin\n            CB_upwind = CBin\n        else:\n            CA_upwind = CA[i-1]\n            CB_upwind = CB[i-1]\n        \n        # Convective term: -u * dC/dz = -u * (C_i - C_{i-1})/dz\n        conv_A = -u * (CA[i] - CA_upwind) / dz\n        conv_B = -u * (CB[i] - CB_upwind) / dz\n        \n        # Reaction term: A -> B, rate = k*C_A\n        reaction_A = -k * CA[i]  # consumption of A\n        reaction_B = +k * CA[i]  # production of B\n        \n        dCA_dt[i] = conv_A + reaction_A\n        dCB_dt[i] = conv_B + reaction_B\n    \n    # Combine into single output vector [dC_A/dt..., dC_B/dt...]\n    return np.concatenate([dCA_dt, dCB_dt])\n```"
+}

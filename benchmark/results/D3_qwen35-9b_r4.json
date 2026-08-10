@@ -1,0 +1,41 @@
+{
+  "problem": "D3",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:33:15",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 0.00e+00"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; NRTL equilibrium y=K(x)*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 0.00e+00 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Calculate residuals for isothermal, isobaric flash drum separation.\n    \n    Assumptions:\n    - Isothermal, isobaric conditions (T and P constant)\n    - Ideal vapor phase behavior (modified Raoult's law applies)\n    - Binary mixture with components A and B\n    - NRTL activity coefficient model for non-ideal liquid phase\n    \n    Args:\n        u = [psi, x_A, y_A] where:\n            psi = V/F (vapor fraction)\n            x_A = liquid mole fraction of A\n            y_A = vapor mole fraction of A\n        params = dict with keys: zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha\n    \n    Returns:\n        list of 3 residuals (zero at solution)\n    \"\"\"\n    import math\n    \n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n    \n    G_AB = math.exp(-alpha * tau_AB)\n    G_BA = math.exp(-alpha * tau_BA)\n    \n    ln_gamma_A = (x_B**2) * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2 + \n                             tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    gamma_A = math.exp(ln_gamma_A)\n    \n    ln_gamma_B = (x_A**2) * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2 + \n                             tau_BA * G_BA / (x_A + x_B * G_BA)**2)\n    gamma_B = math.exp(ln_gamma_B)\n    \n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    residual_eqn1 = y_A - K_A * x_A\n    residual_eqn2 = y_B - K_B * x_B\n    residual_mass = zA - (psi * y_A + (1.0 - psi) * x_A)\n    \n    return [residual_eqn1, residual_eqn2, residual_mass]",
+  "raw": "\n\n```python\ndef residuals(u, params):\n    \"\"\"\n    Calculate residuals for isothermal, isobaric flash drum separation.\n    \n    Assumptions:\n    - Isothermal, isobaric conditions (T and P constant)\n    - Ideal vapor phase behavior (modified Raoult's law applies)\n    - Binary mixture with components A and B\n    - NRTL activity coefficient model for non-ideal liquid phase\n    \n    Args:\n        u = [psi, x_A, y_A] where:\n            psi = V/F (vapor fraction)\n            x_A = liquid mole fraction of A\n            y_A = vapor mole fraction of A\n        params = dict with keys: zA, Psat_A, Psat_B, P, tau_AB, tau_BA, alpha\n    \n    Returns:\n        list of 3 residuals (zero at solution)\n    \"\"\"\n    import math\n    \n    psi, x_A, y_A = u\n    zA = params['zA']\n    Psat_A = params['Psat_A']\n    Psat_B = params['Psat_B']\n    P = params['P']\n    tau_AB = params['tau_AB']\n    tau_BA = params['tau_BA']\n    alpha = params['alpha']\n    \n    x_B = 1.0 - x_A\n    y_B = 1.0 - y_A\n    \n    G_AB = math.exp(-alpha * tau_AB)\n    G_BA = math.exp(-alpha * tau_BA)\n    \n    ln_gamma_A = (x_B**2) * (tau_BA * (G_BA / (x_A + x_B * G_BA))**2 + \n                             tau_AB * G_AB / (x_B + x_A * G_AB)**2)\n    gamma_A = math.exp(ln_gamma_A)\n    \n    ln_gamma_B = (x_A**2) * (tau_AB * (G_AB / (x_B + x_A * G_AB))**2 + \n                             tau_BA * G_BA / (x_A + x_B * G_BA)**2)\n    gamma_B = math.exp(ln_gamma_B)\n    \n    K_A = gamma_A * Psat_A / P\n    K_B = gamma_B * Psat_B / P\n    \n    residual_eqn1 = y_A - K_A * x_A\n    residual_eqn2 = y_B - K_B * x_B\n    residual_mass = zA - (psi * y_A + (1.0 - psi) * x_A)\n    \n    return [residual_eqn1, residual_eqn2, residual_mass]\n```"
+}

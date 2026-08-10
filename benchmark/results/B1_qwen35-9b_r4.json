@@ -1,0 +1,45 @@
+{
+  "problem": "B1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:16:02",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'meter ** 3 * kelvin / second / kilogram' ([length] ** 3 * [temperature] / [time] / [mass]) to 'kelvin / second' ([temperature] / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.39e+02 (e.g. at (0.195, [535.8989295791143, 671.9028034776904, 376.048659866525], {'F': 0.0009942254872875901, 'V': 1.4374114425019753, 'k0': 4198163.236405408, 'Ea': 64568.05742671815, 'R': 8.314, 'dHr': -44871.224854362685, 'rho': 1093.154430743486, 'Cp': 3780.037885806972, 'UA': 165.71695228231795, 'Tin': 341.4707546179414, 'Tc': 286.87455009990117, 'CAin': 1103.892737919364, 'CBin': 34.78556764062289}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 1.84e+01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for CSTR with exothermic first-order reaction A -> B\n    \n    State vector: y = [CA, CB, T] (mol/m^3, mol/m^3, K)\n    \n    Assumptions:\n    1. Perfect mixing (CSTR assumption - outlet concentrations equal to reactor contents)\n    2. Constant liquid density rho and heat capacity Cp\n    3. First-order irreversible reaction A -> B with Arrhenius kinetics\n    4. Jacket coolant temperature Tc is constant\n    5. No accumulation of species in jacket (jacket dynamics neglected)\n    6. Reaction enthalpy dHr is negative for exothermic reactions\n    \"\"\"\n    CA = y[0]\n    CB = y[1]\n    T = y[2]\n    \n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Arrhenius rate constant (k in 1/s)\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Mass balance for A: accumulation = inlet - outlet - reaction consumption\n    dCA_dt = (F/V)*(CAin - CA) - k*CA\n    \n    # Mass balance for B: accumulation = inlet - outlet + reaction production\n    dCB_dt = (F/V)*(CBin - CB) + k*CA\n    \n    # Energy balance: accumulation = inlet enthalpy - outlet enthalpy + heat of reaction - cooling\n    dT_dt = (F/(rho*V))*(Tin - T) + (-dHr/(rho*Cp))*k*CA - (UA/(rho*Cp*V))*(T - Tc)\n    \n    return [dCA_dt, dCB_dt, dT_dt]",
+  "raw": "\n\n```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for CSTR with exothermic first-order reaction A -> B\n    \n    State vector: y = [CA, CB, T] (mol/m^3, mol/m^3, K)\n    \n    Assumptions:\n    1. Perfect mixing (CSTR assumption - outlet concentrations equal to reactor contents)\n    2. Constant liquid density rho and heat capacity Cp\n    3. First-order irreversible reaction A -> B with Arrhenius kinetics\n    4. Jacket coolant temperature Tc is constant\n    5. No accumulation of species in jacket (jacket dynamics neglected)\n    6. Reaction enthalpy dHr is negative for exothermic reactions\n    \"\"\"\n    CA = y[0]\n    CB = y[1]\n    T = y[2]\n    \n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Arrhenius rate constant (k in 1/s)\n    k = k0 * np.exp(-Ea / (R * T))\n    \n    # Mass balance for A: accumulation = inlet - outlet - reaction consumption\n    dCA_dt = (F/V)*(CAin - CA) - k*CA\n    \n    # Mass balance for B: accumulation = inlet - outlet + reaction production\n    dCB_dt = (F/V)*(CBin - CB) + k*CA\n    \n    # Energy balance: accumulation = inlet enthalpy - outlet enthalpy + heat of reaction - cooling\n    dT_dt = (F/(rho*V))*(Tin - T) + (-dHr/(rho*Cp))*k*CA - (UA/(rho*Cp*V))*(T - Tc)\n    \n    return [dCA_dt, dCB_dt, dT_dt]\n```"
+}

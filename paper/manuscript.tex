@@ -56,6 +56,10 @@ physics-validation feedback loop can produce striking within-conversation repair
 generation budget it does \emph{not} outperform simply resampling and keeping the best-scoring
 candidate (paired Wilcoxon signed-rank: no significant difference). That comparison is made essential
 by the same stochasticity, which also renders single-run evaluations of such loops misleading.
+Test-time reasoning does not close the gap either: a same-size open reasoning model lifts the mean
+only marginally, still fails the flash on the identical contract-naming slip, and on some hard
+problems reasons past a large token budget without ever emitting an answer---so the bottleneck is
+model capability, not the amount of feedback or inference-time computation.
 \end{abstract}
 
 \section{Introduction}
@@ -76,13 +80,15 @@ it does not; a simulated trajectory either matches a reference or it does not. T
 We introduce \textbf{PROBE} (\emph{Process-model Benchmark, Executable}): a set of
 first-principles modeling problems, each with a hand-verified reference model and a fixed
 input/output contract, together with a five-level validation pipeline that scores a generated
-model by executing it. We use PROBE to ask three questions:
+model by executing it. We use PROBE to ask four questions:
 \begin{itemize}
   \item[\textbf{RQ1}] How well do LLMs generate correct, simulable first-principles models across
   ODE, DAE, and flowsheet problems, under objective checks?
   \item[\textbf{RQ2}] What are the failure modes, and how do they depend on model capability?
   \item[\textbf{RQ3}] Does a physics-validation feedback loop---returning only the executable
   checks' findings, never the reference solution---close the gap, and for which models?
+  \item[\textbf{RQ4}] Does \emph{test-time reasoning}---a small model that thinks before it
+  answers---close the gap where feedback did not?
 \end{itemize}
 
 Our contributions are: (i)~the PROBE benchmark spanning ODE, DAE, distributed-parameter (PDE),
@@ -283,6 +289,9 @@ We evaluate three frontier models---Claude Sonnet~5 (\texttt{claude-sonnet-5}), 
 (\texttt{claude-opus-4-8}), and Google Gemini~2.5~Flash (\texttt{gemini-2.5-flash})---and four
 locally deployable models runnable on a single consumer GPU: Qwen2.5-Coder-14B-Instruct, Qwen3-VL-8B,
 Llama-3.1-8B-Instruct, and Llama-3.2-3B-Instruct (served via LM Studio, 4-bit GGUF quantization).
+For the reasoning experiment (RQ4) we add one open reasoning model, Qwen3.5-9B, served the same way
+with its thinking trace enabled and a generous $32{,}000$-token generation budget; we score only its
+final answer, discarding the trace.
 
 \paragraph{Unified protocol.} Every model is queried identically: a single prompt containing the
 problem description and the I/O contract, no tools, and no iterative revision; each returns one
@@ -397,16 +406,26 @@ competence, not recall---the single most important control for this paper's clai
 aces E1 despite its D3 wobble, confirming that its harder-tier difficulty is specific to non-ideal
 thermodynamics rather than to unfamiliar problems as such.
 
+Crucially, E1 is not trivial: the local models span the full range on it, which rules out the reading
+that the frontier score merely reflects an easy task. Qwen2.5-Coder-14B assembles the network in most
+runs ($4.4{\pm}1.2$), but Qwen3-VL-8B produces the \emph{wrong} balances every time ($2.0{\pm}0.0$,
+flagging a conservation violation and a structural error on all five samples), and the two Llama
+models fall to $1.2{\pm}0.7$ and $1.2{\pm}0.4$. E1 thus discriminates sharply among local
+models---exactly the anti-memorization control the design intends---while the frontier models clear
+it. Because the generator can emit unlimited fresh instances, this also gives a renewable,
+contamination-proof test that a memorizing model cannot defeat.
+
 \subsection{Failure modes (RQ2)}
-Because each level attaches an error class, we can aggregate failure modes across all $346$ scored
+Because each level attaches an error class, we can aggregate failure modes across all $416$ scored
 runs (Table~\ref{tab:errors}). The distribution is stark. Frontier runs are essentially error-free:
 just four flags in $166$ runs---three are the same parameter-naming slip (twice on the flash C1,
 once on D3, all Gemini; the Claude models flag nothing at all), and one is a single genuine
 equilibrium error on the NRTL flash. All other failures come from local models, and they cluster at
-the \emph{structural} level---a wrong derivative field (115), a violated conservation law (89), and a
-wrong or misread parameter (82)---rather than at the level of syntax (20) or numerics (10). In other
+the \emph{structural} level---a wrong derivative field (133), a violated conservation law (105), and a
+wrong or misread parameter (95)---rather than at the level of syntax (35) or numerics (10). In other
 words, small models usually produce code that runs and is even dimensionally plausible, but encodes
-the wrong physics.
+the wrong physics. (The local syntax count includes the eight runaway-reasoning no-answers from the
+RQ4 reasoning model, discussed below---a failure to emit any code rather than malformed code.)
 
 \begin{table}[t]\centering
 {\footnotesize
@@ -414,18 +433,18 @@ the wrong physics.
 \toprule
 Error class & All runs & Frontier & Local\\
 \midrule
-structure (wrong derivative field) & 116 & 1 & 115\\
-conservation-violation             &  89 & 0 &  89\\
-wrong-parameter                    &  82 & 0 &  82\\
-boundary/limit                     &  66 & 0 &  66\\
-units                              &  44 & 0 &  44\\
-syntax                             &  23 & 3 &  20\\
-missing-term                       &  12 & 0 &  12\\
+structure (wrong derivative field) & 134 & 1 & 133\\
+conservation-violation             & 105 & 0 & 105\\
+wrong-parameter                    &  95 & 0 &  95\\
+boundary/limit                     &  75 & 0 &  75\\
+units                              &  51 & 0 &  51\\
+syntax                             &  38 & 3 &  35\\
+missing-term                       &  16 & 0 &  16\\
 numeric                            &  10 & 0 &  10\\
 \bottomrule
 \end{tabular}}
 \caption{Error-class frequency (number of runs flagging each class; a run may flag several) over all
-$346$ scored generations---$166$ frontier (Claude Opus~4.8, Sonnet~5, Gemini~2.5/3~Flash) and $180$
+$416$ scored generations---$166$ frontier (Claude Opus~4.8, Sonnet~5, Gemini~2.5/3~Flash) and $250$
 local. The four frontier flags are three instances of the Gemini parameter-naming slip (classed as
 syntax) plus one genuine NRTL equilibrium error on D3 (structure); local failures concentrate on
 structural physics.}
@@ -486,6 +505,45 @@ systematic feedback effect. The within-conversation repair remains genuine and c
 added the missing term in direct response to the conservation-violation message---but at the
 population level the loop does \emph{not} beat simply resampling. This makes single-run evaluations
 of feedback loops (common in the literature) unreliable for stochastic models.
+
+\subsection{Does test-time reasoning close the gap? (RQ4)}
+Feedback returns external information; test-time reasoning instead lets the model spend more of its
+own computation before answering. To test whether that closes the gap, we ran \emph{Qwen3.5-9B}, an
+open reasoning model in the same size class as the weakest local models, under the identical protocol
+(single prompt, no tools, $n{=}5$). It is a like-for-like probe: does adding a reasoning trace to a
+$\sim$9\,B model buy what raw capability did not? Table~\ref{tab:reason} pairs it against
+Qwen3-VL-8B, a non-reasoning model of the same size.
+
+\begin{table}[t]\centering
+{\footnotesize
+\begin{tabular}{lcccccccccc c}
+\toprule
+& A1 & B1 & B2 & B3 & C1 & C2 & D1 & D2 & D3 & E1 & \emph{mean}\\
+\midrule
+Qwen3.5-9B (reasoning)   & 5.0 & 3.2 & 4.4 & 2.0 & 0.4 & 4.0 & 5.0 & 4.0 & 2.0 & 4.0 & 3.40\\
+Qwen3-VL-8B (no reasoning) & 5.0 & 1.6 & 2.0 & 2.0 & 4.0 & 2.6 & 5.0 & 3.8 & 2.0 & 2.0 & 3.00\\
+\bottomrule
+\end{tabular}}
+\caption{Test-time reasoning vs.\ a same-size non-reasoning baseline (C0 mean over $n{=}5$). Reasoning
+lifts the mean only from $3.00$ to $3.40$ and does not reach frontier reliability ($5.0$); it helps on
+some balances (B1, B2, C2, E1) but \emph{collapses} on the flash (C1, $0.4$), where it repeats the
+Gemini contract-naming slip.}
+\label{tab:reason}
+\end{table}
+
+Three findings. First, reasoning gives only a \emph{modest} lift---mean $3.40$ vs.\ $3.00$---and comes
+nowhere near the frontier ceiling of $5.0$; adding a thinking trace does not turn a $9$\,B model into a
+reliable process modeler. Second, it is still highly stochastic (per-cell sd up to $2.4$, the
+familiar $[5,5,5,0,0]$ pattern) and does \emph{not} fix the contract fragility: on the flash (C1) it
+scores $0.4$---\emph{below} the non-reasoning baseline's $4.0$---because it commits the same
+\texttt{KA}-for-\texttt{K\_A} naming slip three times out of five, the identical error the Gemini
+models make. Reasoning did not help the model read the interface correctly. Third, it introduces a
+\emph{new} failure mode: on $8$ of $50$ generations the model enters runaway reasoning and never emits
+an answer, exhausting a generous $32{,}000$-token budget on its thinking trace alone
+(\texttt{finish\_reason=length}, with the model's chosen context window at its $262$k maximum, so this
+is genuine non-termination and not truncation). Taken with RQ3, the picture is consistent: neither
+returning executable feedback nor spending more test-time computation rescues a small model. The
+bottleneck is capability and reliability, not the amount of information or thinking at inference time.
 
 \section{Discussion}
 Under objective, executable checks, and sampled five times each, frontier LLMs from three vendors
@@ -556,12 +614,16 @@ regardless of specialization. And correctness is
 stochastic: the same model can solve a problem on one sample and fail it on the next, so
 \emph{reliability}, not mean accuracy, is the deficiency, and single-shot evaluation is misleading.
 
-Against this backdrop, the validation-feedback loop underdelivers. It can repair a model that is
-one localized term from correct, but at a matched generation budget it did not outperform
-best-of-$N$ resampling, and it never rescues a fundamentally wrong or under-capable model. For
-practitioners the implication is sobering: on these tasks model choice dominates, and a validation
-wrapper buys little over the far simpler strategy of sampling a few times and keeping the candidate
-that passes the checks.
+Against this backdrop, two inference-time remedies both underdeliver. The validation-feedback loop can
+repair a model that is one localized term from correct, but at a matched generation budget it did not
+outperform best-of-$N$ resampling, and it never rescues a fundamentally wrong or under-capable model.
+Test-time reasoning fares no better: a same-size reasoning model lifts the mean only from $3.00$ to
+$3.40$, still commits the flash naming slip, and sometimes reasons past a large budget without
+answering at all. That two orthogonal interventions---extra information (feedback) and extra
+computation (reasoning)---both fail points to capability, not inference-time effort, as the binding
+constraint. For practitioners the implication is sobering: on these tasks model choice dominates, and
+a validation wrapper buys little over the far simpler strategy of sampling a few times and keeping the
+candidate that passes the checks.
 
 \section{Limitations}
 The problem set is modest (ten problems). It spans ODE, DAE, distributed-parameter (PDE), and
@@ -577,12 +639,16 @@ summarize with means for compactness but report full per-run distributions, and 
 comparison uses a rank-based (Wilcoxon) test that does not assume interval spacing. Coverage is
 limited by the Gemini free-tier daily quota: Gemini~2.5~Flash is now complete at $n{=}5$ on all ten
 problems, but the Gemini~3~Flash preview remains partial and is discussed rather than tabulated. The
-Claude models, which anchor the frontier claim, are complete at $n{=}5$ on all ten problems, and the
-four local models on the nine tabulated ones (local E1 is still being collected).
+Claude models, which anchor the frontier claim, are complete at $n{=}5$ on all ten problems, as are
+the four local models (nine tabulated problems plus E1).
 Some small models exhibit
 repetition collapse, and results depend on decoding settings and 4-bit quantization. An inadequate
 output-token budget can truncate a reasoning model's answer and masquerade as a failure---we use an
-8000-token budget (16000 for reasoning-heavy Gemini models) and re-ran affected cases.
+8000-token budget (16000 for reasoning-heavy Gemini models, 32000 for the RQ4 reasoning model) and
+re-ran affected cases; we also verified that the RQ4 model's context window was at its maximum, so its
+eight no-answer runs are genuine non-termination rather than context truncation. That reasoning model
+is a single point in a large design space (one family, one size, one quantization); whether a larger
+or differently trained reasoning model would close the gap is open.
 
 \section{Conclusion}
 An objective, executable benchmark reframes the LLM-process-modeling question. On these

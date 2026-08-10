@@ -1,0 +1,22 @@
+{
+  "problem": "E1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:39:51",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised TypeError(\"'dict_values' object is not subscriptable\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assume constant liquid density and volumetric flow rate\n    F = params['F']\n    V = params['V']\n    \n    CAin, CBin, CCin, CDin, CEin = params.values()[5:]\n    \n    k1, k2, k3, k4 = params['k1'], params['k2'], params['k3'], params['k4']\n    \n    # Calculate net generation rates (mass-action kinetics)\n    r1 = k1 * y[1]**2  # R1:  2 B -> C + 2 E\n    r2 = k2 * y[0]     # R2:  A   -> E\n    r3 = k3 * y[1]     # R3:  B   -> C + D\n    r4 = k4 * y[1]     # R4:  B   -> A + D\n    \n    # Calculate accumulation terms (inflow - outflow)\n    dCA_dt = (F * CAin / V) - F * y[0] / V\n    dCB_dt = (F * CBin / V) - F * y[1] / V - r3 - r4  # R3 and R4 consume B\n    dCC_dt = (F * CCin / V) + r1 + r3              # R1 produces C, R3 produces C\n    dCD_dt = (F * CDin / V) + r3                  # R3 produces D\n    dCE_dt = (F * CEin / V) + r2 + 2*r1            # R2 and R1 produce E\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assume constant liquid density and volumetric flow rate\n    F = params['F']\n    V = params['V']\n    \n    CAin, CBin, CCin, CDin, CEin = params.values()[5:]\n    \n    k1, k2, k3, k4 = params['k1'], params['k2'], params['k3'], params['k4']\n    \n    # Calculate net generation rates (mass-action kinetics)\n    r1 = k1 * y[1]**2  # R1:  2 B -> C + 2 E\n    r2 = k2 * y[0]     # R2:  A   -> E\n    r3 = k3 * y[1]     # R3:  B   -> C + D\n    r4 = k4 * y[1]     # R4:  B   -> A + D\n    \n    # Calculate accumulation terms (inflow - outflow)\n    dCA_dt = (F * CAin / V) - F * y[0] / V\n    dCB_dt = (F * CBin / V) - F * y[1] / V - r3 - r4  # R3 and R4 consume B\n    dCC_dt = (F * CCin / V) + r1 + r3              # R1 produces C, R3 produces C\n    dCD_dt = (F * CDin / V) + r3                  # R3 produces D\n    dCE_dt = (F * CEin / V) + r2 + 2*r1            # R2 and R1 produce E\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n```"
+}

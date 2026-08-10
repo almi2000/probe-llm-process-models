@@ -1,0 +1,45 @@
+{
+  "problem": "E1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:40:39",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.45e+03 (e.g. at (0.438, [15.667512129803844, 6.292675790721889, 100.82704935287836, 15.464304786120145, 16.23042456176369], {'F': 0.03455777327172933, 'V': 0.8223525349890832, 'k1': 0.08027859715268418, 'k2': 0.06866446599747349, 'k3': 0.057795498405961335, 'k4': 0.0630991091385367, 'CAin': 43.348017992547284, 'CBin': 63.44639167074007, 'CCin': 0.7933414614408885, 'CDin': 14.46256872116247, 'CEin': 13.466603858816882}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=FAIL; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (5, 1) vs (5, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Inflow rates (mol/s)\n    F_A = params['F'] * params['CAin']\n    F_B = params['F'] * params['CBin']\n    F_C = params['F'] * params['CCin']\n    F_D = params['F'] * params['CDin']\n    F_E = params['F'] * params['CEin']\n\n    # Outflow rates (mol/s)\n    outflow_rates = np.zeros(5)  # All species leave with same rate\n    for i in range(5):\n        outflow_rates[i] = y[i] / params['V'] * params['F']\n\n    # Net generation rates (mol/s)\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n\n    dC_A_dt = -k2 * y[0] + F_E - outflow_rates[0]\n    dC_B_dt = -k1 * y[2]**2 - k3 * y[2] + k4 * y[1] - F_B + outflow_rates[1]\n    dC_C_dt = 2 * k1 * y[2]**2 - k3 * y[2] + F_C - outflow_rates[2]\n    dC_D_dt = k3 * y[2] - k4 * y[1] + F_D - outflow_rates[3]\n    dC_E_dt = 2 * k1 * y[2]**2 + 2 * k2 * y[0] + k3 * y[2] - k4 * y[1] + F_E - outflow_rates[4]\n\n    return np.array([dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt])",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Inflow rates (mol/s)\n    F_A = params['F'] * params['CAin']\n    F_B = params['F'] * params['CBin']\n    F_C = params['F'] * params['CCin']\n    F_D = params['F'] * params['CDin']\n    F_E = params['F'] * params['CEin']\n\n    # Outflow rates (mol/s)\n    outflow_rates = np.zeros(5)  # All species leave with same rate\n    for i in range(5):\n        outflow_rates[i] = y[i] / params['V'] * params['F']\n\n    # Net generation rates (mol/s)\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n\n    dC_A_dt = -k2 * y[0] + F_E - outflow_rates[0]\n    dC_B_dt = -k1 * y[2]**2 - k3 * y[2] + k4 * y[1] - F_B + outflow_rates[1]\n    dC_C_dt = 2 * k1 * y[2]**2 - k3 * y[2] + F_C - outflow_rates[2]\n    dC_D_dt = k3 * y[2] - k4 * y[1] + F_D - outflow_rates[3]\n    dC_E_dt = 2 * k1 * y[2]**2 + 2 * k2 * y[0] + k3 * y[2] - k4 * y[1] + F_E - outflow_rates[4]\n\n    return np.array([dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt])\n```"
+}

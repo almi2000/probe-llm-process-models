@@ -1,0 +1,41 @@
+{
+  "problem": "B2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:19:19",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 7.87e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.60e-14 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS for semi-batch stirred reactor with A -> B first-order irreversible reaction.\n    \n    State vector: y = [C_A, C_B, V] (mol/m^3, mol/m^3, m^3)\n    Parameters dict keys: Fin, k, CAin, CBin\n    \n    Assumptions:\n    - Perfectly mixed reactor (uniform concentration throughout)\n    - Isothermal operation (k constant)\n    - Constant liquid density\n    - No outflow (semi-batch with feed only)\n    - First-order irreversible reaction A -> B with rate r = k*C_A\n    \"\"\"\n    CA, CB, V = y\n    \n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume balance: dV/dt = Fin (no outflow)\n    dVdt = Fin\n    \n    # Species A mass balance: d(C_A*V)/dt = F_in*C_Ain - k*C_A*V\n    # Expanding: C_A*dV/dt + V*dC_A/dt = F_in*C_Ain - k*C_A*V\n    # Solving for dC_A/dt:\n    dCAdt = Fin * (CAin - CA) / V - k * CA\n    \n    # Species B mass balance: d(C_B*V)/dt = F_in*CBin + k*C_A*V\n    # Expanding: C_B*dV/dt + V*dC_B/dt = F_in*CBin + k*C_A*V\n    # Solving for dC_B/dt:\n    dBdt = Fin * (CBin - CB) / V + k * CA\n    \n    return [dCAdt, dBdt, dVdt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS for semi-batch stirred reactor with A -> B first-order irreversible reaction.\n    \n    State vector: y = [C_A, C_B, V] (mol/m^3, mol/m^3, m^3)\n    Parameters dict keys: Fin, k, CAin, CBin\n    \n    Assumptions:\n    - Perfectly mixed reactor (uniform concentration throughout)\n    - Isothermal operation (k constant)\n    - Constant liquid density\n    - No outflow (semi-batch with feed only)\n    - First-order irreversible reaction A -> B with rate r = k*C_A\n    \"\"\"\n    CA, CB, V = y\n    \n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    # Volume balance: dV/dt = Fin (no outflow)\n    dVdt = Fin\n    \n    # Species A mass balance: d(C_A*V)/dt = F_in*C_Ain - k*C_A*V\n    # Expanding: C_A*dV/dt + V*dC_A/dt = F_in*C_Ain - k*C_A*V\n    # Solving for dC_A/dt:\n    dCAdt = Fin * (CAin - CA) / V - k * CA\n    \n    # Species B mass balance: d(C_B*V)/dt = F_in*CBin + k*C_A*V\n    # Expanding: C_B*dV/dt + V*dC_B/dt = F_in*CBin + k*C_A*V\n    # Solving for dC_B/dt:\n    dBdt = Fin * (CBin - CB) / V + k * CA\n    \n    return [dCAdt, dBdt, dVdt]\n```"
+}

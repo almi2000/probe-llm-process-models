@@ -1,0 +1,41 @@
+{
+  "problem": "B1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T22:24:04",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.53e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 2.20e-13 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Unpack parameters from dict\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']  # Enthalpy of reaction (J/mol), negative for exothermic\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # State variables (mol/m^3, mol/m^3, K)\n    CA = y[0]\n    CB = y[1]\n    T = y[2]\n\n    # Assumptions:\n    # 1. Constant density (rho) and heat capacity (Cp).\n    # 2. Perfect mixing (CSTR assumption).\n    # 3. Isothermal coolant temperature (Tc).\n    # 4. Negligible pressure drop effects on volumetric flow/concentration.\n    # 5. Heat capacities of reactants/products are lumped into Cp and dHr is constant.\n\n    # Calculate rate constant k(T) using Arrhenius equation\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Volumetric flow rate per volume (inverse residence time)\n    F_over_V = F / V\n\n    # Reaction rate for A consumption (-r_A) and B production (r_B)\n    rA_rate = k * CA  # mol/m^3/s\n\n    # Mass balance for A: Accumulation = In - Out + Generation\n    dCA_dt = F_over_V * (CAin - CA) - rA_rate\n\n    # Mass balance for B: Accumulation = In - Out + Generation\n    dCB_dt = F_over_V * (CBin - CB) + rA_rate\n\n    # Energy balance: rho*V*Cp*dT/dt = Flow Enthalpy Change + Reaction Heat + Cooling\n    # Rearranged for dT/dt:\n    # Term 1: Convective heat loss/gain with feed\n    term_flow = F_over_V * (Tin - T)\n    # Term 2: Heat generation from reaction (-dHr is positive for exothermic)\n    term_rxn = (-dHr / (rho * Cp)) * rA_rate\n    # Term 3: Heat removal via jacket\n    term_cooling = (UA / (rho * V * Cp)) * (Tc - T)\n\n    dT_dt = term_flow + term_rxn + term_cooling\n\n    return [dCA_dt, dCB_dt, dT_dt]",
+  "raw": "\n\n```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Unpack parameters from dict\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']  # Enthalpy of reaction (J/mol), negative for exothermic\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # State variables (mol/m^3, mol/m^3, K)\n    CA = y[0]\n    CB = y[1]\n    T = y[2]\n\n    # Assumptions:\n    # 1. Constant density (rho) and heat capacity (Cp).\n    # 2. Perfect mixing (CSTR assumption).\n    # 3. Isothermal coolant temperature (Tc).\n    # 4. Negligible pressure drop effects on volumetric flow/concentration.\n    # 5. Heat capacities of reactants/products are lumped into Cp and dHr is constant.\n\n    # Calculate rate constant k(T) using Arrhenius equation\n    k = k0 * np.exp(-Ea / (R * T))\n\n    # Volumetric flow rate per volume (inverse residence time)\n    F_over_V = F / V\n\n    # Reaction rate for A consumption (-r_A) and B production (r_B)\n    rA_rate = k * CA  # mol/m^3/s\n\n    # Mass balance for A: Accumulation = In - Out + Generation\n    dCA_dt = F_over_V * (CAin - CA) - rA_rate\n\n    # Mass balance for B: Accumulation = In - Out + Generation\n    dCB_dt = F_over_V * (CBin - CB) + rA_rate\n\n    # Energy balance: rho*V*Cp*dT/dt = Flow Enthalpy Change + Reaction Heat + Cooling\n    # Rearranged for dT/dt:\n    # Term 1: Convective heat loss/gain with feed\n    term_flow = F_over_V * (Tin - T)\n    # Term 2: Heat generation from reaction (-dHr is positive for exothermic)\n    term_rxn = (-dHr / (rho * Cp)) * rA_rate\n    # Term 3: Heat removal via jacket\n    term_cooling = (UA / (rho * V * Cp)) * (Tc - T)\n\n    dT_dt = term_flow + term_rxn + term_cooling\n\n    return [dCA_dt, dCB_dt, dT_dt]\n```"
+}

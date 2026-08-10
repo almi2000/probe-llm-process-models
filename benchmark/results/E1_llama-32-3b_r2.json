@@ -1,0 +1,46 @@
+{
+  "problem": "E1",
+  "model": "Llama-3.2-3B",
+  "model_id": "llama-3.2-3b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:40:43",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole ** 2 / meter ** 9' ([substance] ** 2 / [length] ** 9) to 'mole / meter ** 6 / second' ([substance] / [length] ** 6 / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 6.53e+04 (e.g. at (0.126, [51.9976003184448, 101.45473501928163, 31.85911563978138, 113.0327503047756, 13.422881568147016], {'F': 0.039613212073164004, 'V': 0.530279679514579, 'k1': 0.031268859718736, 'k2': 0.26763832607754834, 'k3': 0.1375262499528218, 'k4': 0.14054712902823005, 'CAin': 46.47085003114284, 'CBin': 130.01925768935052, 'CCin': 59.415817383722356, 'CDin': 25.74805510307932, 'CEin': 13.71313010786458}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 9.98e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # Assume constant inlet concentrations and flow rates\n    FA, FB, FC, FD, FE = params['CAin'], params['CBin'], params['CCin'], params['CDin'], params['CEin']\n    \n    F, V = params['F'], params['V']  # volumetric flow rate and liquid volume\n    \n    k1, k2, k3, k4 = params['k1'], params['k2'], params['k3'], params['k4']\n    \n    CA, CB, CC, CD, CE = y  # species concentrations (mol/m^3)\n    \n    # Inflow rates\n    dCA_dt_in = -FA * CA / V\n    dB_dt_in = -FB * CB / V\n    dCC_dt_in = FC * CB / V + k1 * CB **2 / V\n    dCD_dt_in = FD * CB / V + k3 * CB / V\n    dCE_dt_in = FE * CB / V + k2 * CA / V + 2 * k1 * CB **2 / V\n    \n    # Outflow rates (assuming constant flow rate)\n    dCA_dt_out = -F * CA\n    dB_dt_out = -F * CB\n    dCC_dt_out = -F * CC\n    dCD_dt_out = -F * CD\n    dCE_dt_out = -F * CE\n    \n    # Net generation rates\n    dCA_dt = dCA_dt_in + dCA_dt_out - k2 * CA / V\n    dB_dt = dB_dt_in + dB_dt_out + k3 * CB / V - k4 * CB / V\n    dCC_dt = dCC_dt_in + dCC_dt_out + k1 * CB **2 / V\n    dCD_dt = dCD_dt_in + dCD_dt_out + k3 * CB / V - k4 * CB / V\n    dCE_dt = dCE_dt_in + dCE_dt_out + k2 * CA / V + 2 * k1 * CB **2 / V\n    \n    return [dCA_dt, dB_dt, dCC_dt, dCD_dt, dCE_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Assume constant inlet concentrations and flow rates\n    FA, FB, FC, FD, FE = params['CAin'], params['CBin'], params['CCin'], params['CDin'], params['CEin']\n    \n    F, V = params['F'], params['V']  # volumetric flow rate and liquid volume\n    \n    k1, k2, k3, k4 = params['k1'], params['k2'], params['k3'], params['k4']\n    \n    CA, CB, CC, CD, CE = y  # species concentrations (mol/m^3)\n    \n    # Inflow rates\n    dCA_dt_in = -FA * CA / V\n    dB_dt_in = -FB * CB / V\n    dCC_dt_in = FC * CB / V + k1 * CB **2 / V\n    dCD_dt_in = FD * CB / V + k3 * CB / V\n    dCE_dt_in = FE * CB / V + k2 * CA / V + 2 * k1 * CB **2 / V\n    \n    # Outflow rates (assuming constant flow rate)\n    dCA_dt_out = -F * CA\n    dB_dt_out = -F * CB\n    dCC_dt_out = -F * CC\n    dCD_dt_out = -F * CD\n    dCE_dt_out = -F * CE\n    \n    # Net generation rates\n    dCA_dt = dCA_dt_in + dCA_dt_out - k2 * CA / V\n    dB_dt = dB_dt_in + dB_dt_out + k3 * CB / V - k4 * CB / V\n    dCC_dt = dCC_dt_in + dCC_dt_out + k1 * CB **2 / V\n    dCD_dt = dCD_dt_in + dCD_dt_out + k3 * CB / V - k4 * CB / V\n    dCE_dt = dCE_dt_in + dCE_dt_out + k2 * CA / V + 2 * k1 * CB **2 / V\n    \n    return [dCA_dt, dB_dt, dCC_dt, dCD_dt, dCE_dt]\n```"
+}

@@ -1,0 +1,41 @@
+{
+  "problem": "D1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 5,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:29:39",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.02e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS function for PFR convection-reaction equations.\n    \n    Assumptions:\n    - Isothermal conditions (T constant)\n    - Constant density and velocity (u constant)\n    - First-order irreversible reaction A -> B\n    - Upwind spatial discretization with N=20 cell-centered nodes\n    - dz = L/N\n    - State vector y[0:N] = C_A at nodes 0..N-1, y[N:2N] = C_B at nodes 0..N-1\n    \"\"\"\n    import numpy as np\n    \n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    N = 20\n    dz = L / N\n    \n    # Extract concentration arrays from state vector\n    CA = y[:N]\n    CB = y[N:]\n    \n    derivatives = np.zeros(2 * N)\n    \n    for i in range(N):\n        # Upwind difference for dC/dz at node i (backward/first-order upwind)\n        if i == 0:\n            # Inlet boundary condition for upwind neighbor of node 0\n            C_upwind_A = CAin\n            C_upwind_B = CBin\n        else:\n            C_upwind_A = CA[i - 1]\n            C_upwind_B = CB[i - 1]\n        \n        # First-order upwind finite difference: (C_i - C_{i-1})/dz\n        dCA_dz = (CA[i] - C_upwind_A) / dz\n        dCB_dz = (CB[i] - C_upwind_B) / dz\n        \n        # Reaction terms from PDEs:\n        # dC_A/dt = -u*dC_A/dz - k*C_A\n        # dC_B/dt = -u*dC_B/dz + k*C_A\n        dCA_dt = -u * dCA_dz - k * CA[i]\n        dCB_dt = -u * dCB_dz + k * CA[i]\n        \n        derivatives[i] = dCA_dt\n        derivatives[N + i] = dCB_dt\n    \n    return derivatives",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for PFR convection-reaction equations.\n    \n    Assumptions:\n    - Isothermal conditions (T constant)\n    - Constant density and velocity (u constant)\n    - First-order irreversible reaction A -> B\n    - Upwind spatial discretization with N=20 cell-centered nodes\n    - dz = L/N\n    - State vector y[0:N] = C_A at nodes 0..N-1, y[N:2N] = C_B at nodes 0..N-1\n    \"\"\"\n    import numpy as np\n    \n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    N = 20\n    dz = L / N\n    \n    # Extract concentration arrays from state vector\n    CA = y[:N]\n    CB = y[N:]\n    \n    derivatives = np.zeros(2 * N)\n    \n    for i in range(N):\n        # Upwind difference for dC/dz at node i (backward/first-order upwind)\n        if i == 0:\n            # Inlet boundary condition for upwind neighbor of node 0\n            C_upwind_A = CAin\n            C_upwind_B = CBin\n        else:\n            C_upwind_A = CA[i - 1]\n            C_upwind_B = CB[i - 1]\n        \n        # First-order upwind finite difference: (C_i - C_{i-1})/dz\n        dCA_dz = (CA[i] - C_upwind_A) / dz\n        dCB_dz = (CB[i] - C_upwind_B) / dz\n        \n        # Reaction terms from PDEs:\n        # dC_A/dt = -u*dC_A/dz - k*C_A\n        # dC_B/dt = -u*dC_B/dz + k*C_A\n        dCA_dt = -u * dCA_dz - k * CA[i]\n        dCB_dt = -u * dCB_dz + k * CA[i]\n        \n        derivatives[i] = dCA_dt\n        derivatives[N + i] = dCB_dt\n    \n    return derivatives\n```"
+}

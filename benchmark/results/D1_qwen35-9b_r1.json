@@ -1,0 +1,41 @@
+{
+  "problem": "D1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:27:59",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 8.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.02e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for PFR discretized in space using first-order upwind scheme.\n    \n    Assumptions:\n    - Isothermal liquid phase at constant interstitial velocity u\n    - Irreversible first-order reaction A -> B with rate k*C_A\n    - First-order upwind (backward) finite difference for convective term dC/dz\n    - Inlet boundary conditions C_A[-1]=CAin, C_B[-1]=CBin applied at node 0\n    - Cell-centered nodes with spacing dz = L/N\n    \n    Parameters:\n        t: time (unused but required by solve_ivp interface)\n        y: state vector [C_A[0],...,C_A[N-1], C_B[0],...,C_B[N-1]] (mol/m^3)\n        params: dict with keys u, L, k, CAin, CBin (SI units)\n    \n    Returns:\n        dydt: array of 2N derivatives [dC_A/dt for nodes 0..N-1, dC_B/dt for nodes 0..N-1]\n    \"\"\"\n    import numpy as np\n    \n    N = 20\n    L = params['L']\n    u = params['u']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    dz = L / N\n    \n    # Extract C_A and C_B from state vector y (first N are C_A, next N are C_B)\n    CA = y[:N]\n    CB = y[N:]\n    \n    # Initialize derivative array\n    dydt = np.zeros(2 * N)\n    \n    # Compute derivatives for each node using upwind scheme\n    for i in range(N):\n        # Upwind neighbor concentration (use inlet at boundary node 0)\n        CA_upwind = CA[i - 1] if i > 0 else CAin\n        CB_upwind = CB[i - 1] if i > 0 else CBin\n        \n        # First-order upwind finite difference: dC/dz ≈ (C_i - C_{i-1})/dz\n        dCA_dz = (CA[i] - CA_upwind) / dz\n        dCB_dz = (CB[i] - CB_upwind) / dz\n        \n        # Governing equations: dC_A/dt = -u*dC_A/dz - k*C_A, dC_B/dt = -u*dC_B/dz + k*C_A\n        dCA_dt = -u * dCA_dz - k * CA[i]\n        dCB_dt = -u * dCB_dz + k * CA[i]\n        \n        # Store derivatives in correct positions in dydt\n        dydt[i] = dCA_dt\n        dydt[N + i] = dCB_dt\n    \n    return dydt",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for PFR discretized in space using first-order upwind scheme.\n    \n    Assumptions:\n    - Isothermal liquid phase at constant interstitial velocity u\n    - Irreversible first-order reaction A -> B with rate k*C_A\n    - First-order upwind (backward) finite difference for convective term dC/dz\n    - Inlet boundary conditions C_A[-1]=CAin, C_B[-1]=CBin applied at node 0\n    - Cell-centered nodes with spacing dz = L/N\n    \n    Parameters:\n        t: time (unused but required by solve_ivp interface)\n        y: state vector [C_A[0],...,C_A[N-1], C_B[0],...,C_B[N-1]] (mol/m^3)\n        params: dict with keys u, L, k, CAin, CBin (SI units)\n    \n    Returns:\n        dydt: array of 2N derivatives [dC_A/dt for nodes 0..N-1, dC_B/dt for nodes 0..N-1]\n    \"\"\"\n    import numpy as np\n    \n    N = 20\n    L = params['L']\n    u = params['u']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    \n    dz = L / N\n    \n    # Extract C_A and C_B from state vector y (first N are C_A, next N are C_B)\n    CA = y[:N]\n    CB = y[N:]\n    \n    # Initialize derivative array\n    dydt = np.zeros(2 * N)\n    \n    # Compute derivatives for each node using upwind scheme\n    for i in range(N):\n        # Upwind neighbor concentration (use inlet at boundary node 0)\n        CA_upwind = CA[i - 1] if i > 0 else CAin\n        CB_upwind = CB[i - 1] if i > 0 else CBin\n        \n        # First-order upwind finite difference: dC/dz ≈ (C_i - C_{i-1})/dz\n        dCA_dz = (CA[i] - CA_upwind) / dz\n        dCB_dz = (CB[i] - CB_upwind) / dz\n        \n        # Governing equations: dC_A/dt = -u*dC_A/dz - k*C_A, dC_B/dt = -u*dC_B/dz + k*C_A\n        dCA_dt = -u * dCA_dz - k * CA[i]\n        dCB_dt = -u * dCB_dz + k * CA[i]\n        \n        # Store derivatives in correct positions in dydt\n        dydt[i] = dCA_dt\n        dydt[N + i] = dCB_dt\n    \n    return dydt\n```"
+}

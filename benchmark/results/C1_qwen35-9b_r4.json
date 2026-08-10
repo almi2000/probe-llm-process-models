@@ -1,0 +1,23 @@
+{
+  "problem": "C1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:23:05",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised KeyError('KA')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Compute residuals for isothermal flash drum VLE problem.\n    \n    Unknowns u = [psi, x_A, y_A] where:\n        psi = V/F (vapor fraction)\n        x_A = liquid mole fraction of A\n        y_A = vapor mole fraction of A\n    \n    Assumptions:\n        - Isothermal operation at constant T and P\n        - K-values are constant (K-value method)\n        - Ideal equilibrium behavior: y_i = K_i * x_i\n        - Binary system with zA + zB = 1, xA + xB = 1, yA + yB = 1\n    \n    Material balances used:\n        - Component A: zA = psi*yA + (1-psi)*xA\n        - Equilibrium A: yA = K_A * xA\n        - Equilibrium B: yB = K_B * xB => 1-yA = K_B*(1-xA)\n    \"\"\"\n    psi, xA, yA = u\n    zA, KA, KB = params['zA'], params['KA'], params['KB']\n    \n    # Residual 1: Component A material balance (F=1 mol basis)\n    r1 = zA - psi * yA - (1 - psi) * xA\n    \n    # Residual 2: Equilibrium relation for component A\n    r2 = yA - KA * xA\n    \n    # Residual 3: Equilibrium relation for component B (using yB = 1 - yA and xB = 1 - xA)\n    r3 = (1 - yA) - KB * (1 - xA)\n    \n    return [r1, r2, r3]",
+  "raw": "\n\n```python\ndef residuals(u, params):\n    \"\"\"\n    Compute residuals for isothermal flash drum VLE problem.\n    \n    Unknowns u = [psi, x_A, y_A] where:\n        psi = V/F (vapor fraction)\n        x_A = liquid mole fraction of A\n        y_A = vapor mole fraction of A\n    \n    Assumptions:\n        - Isothermal operation at constant T and P\n        - K-values are constant (K-value method)\n        - Ideal equilibrium behavior: y_i = K_i * x_i\n        - Binary system with zA + zB = 1, xA + xB = 1, yA + yB = 1\n    \n    Material balances used:\n        - Component A: zA = psi*yA + (1-psi)*xA\n        - Equilibrium A: yA = K_A * xA\n        - Equilibrium B: yB = K_B * xB => 1-yA = K_B*(1-xA)\n    \"\"\"\n    psi, xA, yA = u\n    zA, KA, KB = params['zA'], params['KA'], params['KB']\n    \n    # Residual 1: Component A material balance (F=1 mol basis)\n    r1 = zA - psi * yA - (1 - psi) * xA\n    \n    # Residual 2: Equilibrium relation for component A\n    r2 = yA - KA * xA\n    \n    # Residual 3: Equilibrium relation for component B (using yB = 1 - yA and xB = 1 - xA)\n    r3 = (1 - yA) - KB * (1 - xA)\n    \n    return [r1, r2, r3]\n```"
+}

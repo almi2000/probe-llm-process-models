@@ -1,0 +1,23 @@
+{
+  "problem": "D2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:31:08",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised TypeError(\"unsupported operand type(s) for /: 'str' and 'str'\")"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS for Van de Vusse reaction scheme in CSTR.\n    \n    State vector: y = [C_A, C_B, C_C, C_D] (mol/m³)\n    \n    Assumptions:\n    - Isothermal operation (k1, k2, k3 constant)\n    - Constant liquid volume V and density\n    - Perfect mixing (outlet concentrations = reactor concentrations)\n    - Irreversible reactions\n    - Liquid phase with constant volumetric flow rate F\n    \n    Stoichiometry:\n    A -> B        : r1 = k1*C_A\n    B -> C        : r2 = k2*C_B\n    2A -> D       : r3 = k3*C_A**2 (2 moles A consumed per mole D)\n    \n    Species balances (dC_i/dt = dilution + net reaction):\n    dC_A/dt = (F/V)*(CAin - C_A) - k1*C_A - 2*k3*C_A**2\n    dC_B/dt = (F/V)*(CBin - C_B) + k1*C_A - k2*C_B\n    dC_C/dt = (F/V)*(CCin - C_C) + k2*C_B\n    dC_D/dt = (F/V)*(CDin - C_D) + k3*C_A**2\n    \"\"\"\n    F, V, k1, k2, k3, CAin, CBin, CCin, CDin = params\n    \n    # Space velocity (inverse residence time)\n    tau_inv = F / V\n    \n    # State variables\n    CA, CB, CC, CD = y\n    \n    # Reaction rates\n    r1 = k1 * CA\n    r2 = k2 * CB\n    r3 = k3 * CA**2\n    \n    # Species balances (dilution + net production/consumption)\n    dCA_dt = tau_inv * (CAin - CA) - r1 - 2 * r3\n    dCB_dt = tau_inv * (CBin - CB) + r1 - r2\n    dCC_dt = tau_inv * (CCin - CC) + r2\n    dCD_dt = tau_inv * (CDin - CD) + r3\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS for Van de Vusse reaction scheme in CSTR.\n    \n    State vector: y = [C_A, C_B, C_C, C_D] (mol/m³)\n    \n    Assumptions:\n    - Isothermal operation (k1, k2, k3 constant)\n    - Constant liquid volume V and density\n    - Perfect mixing (outlet concentrations = reactor concentrations)\n    - Irreversible reactions\n    - Liquid phase with constant volumetric flow rate F\n    \n    Stoichiometry:\n    A -> B        : r1 = k1*C_A\n    B -> C        : r2 = k2*C_B\n    2A -> D       : r3 = k3*C_A**2 (2 moles A consumed per mole D)\n    \n    Species balances (dC_i/dt = dilution + net reaction):\n    dC_A/dt = (F/V)*(CAin - C_A) - k1*C_A - 2*k3*C_A**2\n    dC_B/dt = (F/V)*(CBin - C_B) + k1*C_A - k2*C_B\n    dC_C/dt = (F/V)*(CCin - C_C) + k2*C_B\n    dC_D/dt = (F/V)*(CDin - C_D) + k3*C_A**2\n    \"\"\"\n    F, V, k1, k2, k3, CAin, CBin, CCin, CDin = params\n    \n    # Space velocity (inverse residence time)\n    tau_inv = F / V\n    \n    # State variables\n    CA, CB, CC, CD = y\n    \n    # Reaction rates\n    r1 = k1 * CA\n    r2 = k2 * CB\n    r3 = k3 * CA**2\n    \n    # Species balances (dilution + net production/consumption)\n    dCA_dt = tau_inv * (CAin - CA) - r1 - 2 * r3\n    dCB_dt = tau_inv * (CBin - CB) + r1 - r2\n    dCC_dt = tau_inv * (CCin - CC) + r2\n    dCD_dt = tau_inv * (CDin - CD) + r3\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```"
+}

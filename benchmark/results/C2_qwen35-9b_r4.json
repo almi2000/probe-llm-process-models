@@ -1,0 +1,41 @@
+{
+  "problem": "C2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:26:35",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 4.09e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 8.31e-11 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS function for two CSTRs in series with recycle for scipy.integrate.solve_ivp.\n    \n    State vector y = [CA1, CB1, CA2, CB2] (mol/m^3) for reactors 1 then 2.\n    \n    Assumptions:\n    - Isothermal operation (constant k)\n    - Constant liquid density (constant volumetric flow rates throughout)\n    - Perfectly mixed CSTRs (uniform concentration in each reactor)\n    - First-order irreversible reaction A -> B with rate rA = -k*CA, rB = +k*CA\n    - Recycle stream has same composition as reactor 2 outlet (steady recycle assumption)\n    - Constant volume reactors V1 and V2\n    \n    Parameters dict keys: F0, R, V1, V2, k, CA0, CB0 (all SI units)\n    \"\"\"\n    F0 = params['F0']      # Fresh feed volumetric flow rate (m^3/s)\n    R = params['R']        # Recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']      # Reactor 1 volume (m^3)\n    V2 = params['V2']      # Reactor 2 volume (m^3)\n    k = params['k']        # Rate constant (1/s)\n    CA0 = params['CA0']    # Fresh feed concentration of A (mol/m^3)\n    CB0 = params['CB0']    # Fresh feed concentration of B (mol/m^3)\n    \n    # Total flow rate through reactors (constant density assumption)\n    Q1 = F0 + R\n    \n    # Mixing point concentrations (fresh feed mixed with recycle from reactor 2 outlet)\n    CA_in = (F0 * CA0 + R * y[2]) / Q1  # y[2] is CA2 from reactor 2 outlet\n    CB_in = (F0 * CB0 + R * y[3]) / Q1  # y[3] is CB2 from reactor 2 outlet\n    \n    # Reactor 1 mass balances: d(Ci)/dt = (Q/V)*(C_in - C) + r_i/ρ\n    # For A: consumption by reaction, for B: production from A conversion\n    dCA1_dt = (Q1/V1) * (CA_in - y[0]) - k * y[0]\n    dCB1_dt = (Q1/V1) * (CB_in - y[1]) + k * y[0]\n    \n    # Reactor 2 mass balances: inlet is reactor 1 outlet\n    dCA2_dt = (Q1/V2) * (y[0] - y[2]) - k * y[2]\n    dCB2_dt = (Q1/V2) * (y[1] - y[3]) + k * y[2]\n    \n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for two CSTRs in series with recycle for scipy.integrate.solve_ivp.\n    \n    State vector y = [CA1, CB1, CA2, CB2] (mol/m^3) for reactors 1 then 2.\n    \n    Assumptions:\n    - Isothermal operation (constant k)\n    - Constant liquid density (constant volumetric flow rates throughout)\n    - Perfectly mixed CSTRs (uniform concentration in each reactor)\n    - First-order irreversible reaction A -> B with rate rA = -k*CA, rB = +k*CA\n    - Recycle stream has same composition as reactor 2 outlet (steady recycle assumption)\n    - Constant volume reactors V1 and V2\n    \n    Parameters dict keys: F0, R, V1, V2, k, CA0, CB0 (all SI units)\n    \"\"\"\n    F0 = params['F0']      # Fresh feed volumetric flow rate (m^3/s)\n    R = params['R']        # Recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']      # Reactor 1 volume (m^3)\n    V2 = params['V2']      # Reactor 2 volume (m^3)\n    k = params['k']        # Rate constant (1/s)\n    CA0 = params['CA0']    # Fresh feed concentration of A (mol/m^3)\n    CB0 = params['CB0']    # Fresh feed concentration of B (mol/m^3)\n    \n    # Total flow rate through reactors (constant density assumption)\n    Q1 = F0 + R\n    \n    # Mixing point concentrations (fresh feed mixed with recycle from reactor 2 outlet)\n    CA_in = (F0 * CA0 + R * y[2]) / Q1  # y[2] is CA2 from reactor 2 outlet\n    CB_in = (F0 * CB0 + R * y[3]) / Q1  # y[3] is CB2 from reactor 2 outlet\n    \n    # Reactor 1 mass balances: d(Ci)/dt = (Q/V)*(C_in - C) + r_i/ρ\n    # For A: consumption by reaction, for B: production from A conversion\n    dCA1_dt = (Q1/V1) * (CA_in - y[0]) - k * y[0]\n    dCB1_dt = (Q1/V1) * (CB_in - y[1]) + k * y[0]\n    \n    # Reactor 2 mass balances: inlet is reactor 1 outlet\n    dCA2_dt = (Q1/V2) * (y[0] - y[2]) - k * y[2]\n    dCB2_dt = (Q1/V2) * (y[1] - y[3]) + k * y[2]\n    \n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n```"
+}

@@ -1,0 +1,23 @@
+{
+  "problem": "C1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:22:49",
+  "score": 0,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "fail",
+      "detail": "call raised KeyError('KA')"
+    }
+  ],
+  "error_classes": [
+    "syntax"
+  ],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Compute residuals for isothermal flash drum equations.\n    \n    Unknowns u = [psi, xA, yA] where:\n        psi = V/F (vapor fraction)\n        xA = liquid mole fraction of A\n        yA = vapor mole fraction of A\n    \n    Assumptions:\n        - Isothermal operation at constant T and P\n        - Constant K-values (K_A, K_B)\n        - Ideal vapor-liquid equilibrium (y_i = K_i * x_i)\n        - Binary mixture (xA + xB = 1, yA + yB = 1)\n    \"\"\"\n    psi, xA, yA = u\n    zA = params['zA']\n    KA = params['KA']\n    KB = params['KB']\n    \n    # Residual 1: Component A overall material balance (F*zA = V*yA + L*xA)\n    # Normalized by F: zA = psi*yA + (1-psi)*xA\n    r1 = psi * yA + (1 - psi) * xA - zA\n    \n    # Residual 2: Vapor-liquid equilibrium for component A\n    # yA = KA * xA\n    r2 = yA - KA * xA\n    \n    # Residual 3: Vapor mole fraction sum constraint (yA + yB = 1)\n    # where yB = KB * xB and xB = 1 - xA\n    yB = KB * (1 - xA)\n    r3 = yA + yB - 1\n    \n    return [r1, r2, r3]",
+  "raw": "\n\n```python\ndef residuals(u, params):\n    \"\"\"\n    Compute residuals for isothermal flash drum equations.\n    \n    Unknowns u = [psi, xA, yA] where:\n        psi = V/F (vapor fraction)\n        xA = liquid mole fraction of A\n        yA = vapor mole fraction of A\n    \n    Assumptions:\n        - Isothermal operation at constant T and P\n        - Constant K-values (K_A, K_B)\n        - Ideal vapor-liquid equilibrium (y_i = K_i * x_i)\n        - Binary mixture (xA + xB = 1, yA + yB = 1)\n    \"\"\"\n    psi, xA, yA = u\n    zA = params['zA']\n    KA = params['KA']\n    KB = params['KB']\n    \n    # Residual 1: Component A overall material balance (F*zA = V*yA + L*xA)\n    # Normalized by F: zA = psi*yA + (1-psi)*xA\n    r1 = psi * yA + (1 - psi) * xA - zA\n    \n    # Residual 2: Vapor-liquid equilibrium for component A\n    # yA = KA * xA\n    r2 = yA - KA * xA\n    \n    # Residual 3: Vapor mole fraction sum constraint (yA + yB = 1)\n    # where yB = KB * xB and xB = 1 - xA\n    yB = KB * (1 - xA)\n    r3 = yA + yB - 1\n    \n    return [r1, r2, r3]\n```"
+}

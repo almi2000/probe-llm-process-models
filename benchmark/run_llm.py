@@ -43,7 +43,10 @@ def main():
     ap.add_argument("--label", default=None, help="human label for filenames/records")
     ap.add_argument("--base-url", default=None, help="override server URL (e.g. remote LM Studio)")
     ap.add_argument("--max-tokens", type=int, default=8000)
+    ap.add_argument("--thinking", choices=["default", "on", "off"], default="default",
+                    help="reasoning-model toggle: force /think, /no_think, or leave the model default")
     args = ap.parse_args()
+    thinking = {"default": None, "on": True, "off": False}[args.thinking]
 
     model = args.model
     if model == "auto":
@@ -67,7 +70,8 @@ def main():
         for run in range(1, args.runs + 1):
             try:
                 raw = llm.generate(args.provider, model, user_prompt, temperature=args.temperature,
-                                   max_tokens=args.max_tokens, base_url=args.base_url)
+                                   max_tokens=args.max_tokens, base_url=args.base_url,
+                                   thinking=thinking)
             except Exception as e:
                 print(f"[{pid} r{run}] generation FAILED: {e!r}")
                 summary.append((pid, run, "ERR"))
@@ -77,7 +81,7 @@ def main():
             res = validate.evaluate(code, mod)
             record = {
                 "problem": pid, "model": label, "model_id": model, "provider": args.provider,
-                "run": run, "temperature": args.temperature,
+                "run": run, "temperature": args.temperature, "thinking": args.thinking,
                 "timestamp": datetime.datetime.now().isoformat(timespec="seconds"),
                 "score": res.score,
                 "levels": [{"name": lv.name, "status": lv.status, "detail": lv.detail}

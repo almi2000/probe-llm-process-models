@@ -1,0 +1,41 @@
+{
+  "problem": "E1",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:34:27",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 3.97e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.51e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS function for CSTR mole balances (dC/dt = F/V*(C_in - C) + r).\n    \n    Assumptions:\n    - Isothermal operation (k values constant)\n    - Constant liquid density and volume V\n    - Perfect mixing (exit concentrations = reactor concentrations)\n    - Irreversible reactions with mass-action kinetics\n    \n    State vector y = [C_A, C_B, C_C, C_D, C_E] (mol/m^3)\n    \"\"\"\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n    \n    # Species concentrations from state vector\n    C_A, C_B, C_C, C_D, C_E = y\n    \n    # Reaction rates (mol/m^3/s)\n    r1 = k1 * C_B**2      # R1: 2B -> C + 2E\n    r2 = k2 * C_A         # R2: A -> E\n    r3 = k3 * C_B         # R3: B -> C + D\n    r4 = k4 * C_B         # R4: B -> A + D\n    \n    # Net generation rates from reactions (mol/m^3/s)\n    r_A = -r2 + r4        # A consumed by R2, produced by R4\n    r_B = -2*r1 - r3 - r4 # B consumed by all reactions (R1 uses 2B)\n    r_C = r1 + r3         # C produced by R1 and R3\n    r_D = r3 + r4         # D produced by R3 and R4\n    r_E = 2*r1 + r2       # E produced by R1 (2E) and R2\n    \n    # Volumetric flow rate per volume (1/s)\n    space_velocity = F / V\n    \n    # Mole balances: dC/dt = space_velocity*(C_in - C) + r_reaction\n    dCA_dt = space_velocity * (CAin - C_A) + r_A\n    dCB_dt = space_velocity * (CBin - C_B) + r_B\n    dCC_dt = space_velocity * (CCin - C_C) + r_C\n    dCD_dt = space_velocity * (CDin - C_D) + r_D\n    dCE_dt = space_velocity * (CEin - C_E) + r_E\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for CSTR mole balances (dC/dt = F/V*(C_in - C) + r).\n    \n    Assumptions:\n    - Isothermal operation (k values constant)\n    - Constant liquid density and volume V\n    - Perfect mixing (exit concentrations = reactor concentrations)\n    - Irreversible reactions with mass-action kinetics\n    \n    State vector y = [C_A, C_B, C_C, C_D, C_E] (mol/m^3)\n    \"\"\"\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n    \n    # Species concentrations from state vector\n    C_A, C_B, C_C, C_D, C_E = y\n    \n    # Reaction rates (mol/m^3/s)\n    r1 = k1 * C_B**2      # R1: 2B -> C + 2E\n    r2 = k2 * C_A         # R2: A -> E\n    r3 = k3 * C_B         # R3: B -> C + D\n    r4 = k4 * C_B         # R4: B -> A + D\n    \n    # Net generation rates from reactions (mol/m^3/s)\n    r_A = -r2 + r4        # A consumed by R2, produced by R4\n    r_B = -2*r1 - r3 - r4 # B consumed by all reactions (R1 uses 2B)\n    r_C = r1 + r3         # C produced by R1 and R3\n    r_D = r3 + r4         # D produced by R3 and R4\n    r_E = 2*r1 + r2       # E produced by R1 (2E) and R2\n    \n    # Volumetric flow rate per volume (1/s)\n    space_velocity = F / V\n    \n    # Mole balances: dC/dt = space_velocity*(C_in - C) + r_reaction\n    dCA_dt = space_velocity * (CAin - C_A) + r_A\n    dCB_dt = space_velocity * (CBin - C_B) + r_B\n    dCC_dt = space_velocity * (CCin - C_C) + r_C\n    dCD_dt = space_velocity * (CDin - C_D) + r_D\n    dCE_dt = space_velocity * (CEin - C_E) + r_E\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n```"
+}

@@ -1,0 +1,41 @@
+{
+  "problem": "D2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:30:52",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.56e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS function for Van de Vusse CSTR model.\n    \n    State vector y = [C_A, C_B, C_C, C_D] (mol/m³)\n    \n    Assumptions:\n    - Isothermal operation (T constant, so k values are constant)\n    - Constant liquid density and volume\n    - Perfect mixing (uniform composition throughout reactor)\n    - Irreversible reactions\n    - No accumulation of heat effects considered\n    \n    Parameters dict keys: F, V, k1, k2, k3, CAin, CBin, CCin, CDin\n    \"\"\"\n    # Extract state variables\n    CA = y[0]\n    CB = y[1]\n    CC = y[2]\n    CD = y[3]\n    \n    # Extract parameters\n    F = params['F']      # Volumetric flow rate (m³/s)\n    V = params['V']      # Reactor volume (m³)\n    k1 = params['k1']    # Rate constant for A -> B (1/s)\n    k2 = params['k2']    # Rate constant for B -> C (1/s)\n    k3 = params['k3']    # Rate constant for 2A -> D (m³/(mol·s))\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    \n    # Space time tau = V/F\n    tau = V / F\n    \n    # Reaction rates (mol/(m³·s))\n    r1 = k1 * CA          # A -> B\n    r2 = k2 * CB          # B -> C\n    r3 = k3 * CA**2       # 2A -> D\n    \n    # Stoichiometric coefficients for each species in each reaction:\n    # Reaction 1 (A->B): A:-1, B:+1, C:0, D:0\n    # Reaction 2 (B->C): A:0, B:-1, C:+1, D:0\n    # Reaction 3 (2A->D): A:-2, B:0, C:0, D:+1\n    \n    # Net reaction rates for each species\n    r_A = -r1 - 2*r3      # A consumed in r1 and r3\n    r_B = r1 - r2         # B produced in r1, consumed in r2\n    r_C = r2              # C produced in r2\n    r_D = r3              # D produced in r3\n    \n    # ODEs: dC_i/dt = (F/V)*(C_ii - C_i) + r_i\n    dCA_dt = (1/tau)*(CAin - CA) + r_A\n    dCB_dt = (1/tau)*(CBin - CB) + r_B\n    dCC_dt = (1/tau)*(CCin - CC) + r_C\n    dCD_dt = (1/tau)*(CDin - CD) + r_D\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for Van de Vusse CSTR model.\n    \n    State vector y = [C_A, C_B, C_C, C_D] (mol/m³)\n    \n    Assumptions:\n    - Isothermal operation (T constant, so k values are constant)\n    - Constant liquid density and volume\n    - Perfect mixing (uniform composition throughout reactor)\n    - Irreversible reactions\n    - No accumulation of heat effects considered\n    \n    Parameters dict keys: F, V, k1, k2, k3, CAin, CBin, CCin, CDin\n    \"\"\"\n    # Extract state variables\n    CA = y[0]\n    CB = y[1]\n    CC = y[2]\n    CD = y[3]\n    \n    # Extract parameters\n    F = params['F']      # Volumetric flow rate (m³/s)\n    V = params['V']      # Reactor volume (m³)\n    k1 = params['k1']    # Rate constant for A -> B (1/s)\n    k2 = params['k2']    # Rate constant for B -> C (1/s)\n    k3 = params['k3']    # Rate constant for 2A -> D (m³/(mol·s))\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    \n    # Space time tau = V/F\n    tau = V / F\n    \n    # Reaction rates (mol/(m³·s))\n    r1 = k1 * CA          # A -> B\n    r2 = k2 * CB          # B -> C\n    r3 = k3 * CA**2       # 2A -> D\n    \n    # Stoichiometric coefficients for each species in each reaction:\n    # Reaction 1 (A->B): A:-1, B:+1, C:0, D:0\n    # Reaction 2 (B->C): A:0, B:-1, C:+1, D:0\n    # Reaction 3 (2A->D): A:-2, B:0, C:0, D:+1\n    \n    # Net reaction rates for each species\n    r_A = -r1 - 2*r3      # A consumed in r1 and r3\n    r_B = r1 - r2         # B produced in r1, consumed in r2\n    r_C = r2              # C produced in r2\n    r_D = r3              # D produced in r3\n    \n    # ODEs: dC_i/dt = (F/V)*(C_ii - C_i) + r_i\n    dCA_dt = (1/tau)*(CAin - CA) + r_A\n    dCB_dt = (1/tau)*(CBin - CB) + r_B\n    dCC_dt = (1/tau)*(CCin - CC) + r_C\n    dCD_dt = (1/tau)*(CDin - CD) + r_D\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```"
+}

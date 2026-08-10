@@ -1,0 +1,41 @@
+{
+  "problem": "B3",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:19:51",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    CSTR mass balance ODEs for species A and B\n    \n    State vector: y = [C_A, C_B] (mol/m^3)\n    \n    Assumptions:\n    - Perfect mixing (C_outlet = C_reactor)\n    - Constant volume V\n    - Isothermal operation\n    - Constant liquid density\n    - Irreversible reaction 2A -> B\n    - Rate r = k*C_A^2 is defined per mole of reaction events\n    \"\"\"\n    F, V, k, CAin, CBin = params['F'], params['V'], params['k'], params['CAin'], params['CBin']\n    \n    CA, CB = y[0], y[1]\n    \n    # Dilution rate (s^-1)\n    dilution = F / V\n    \n    # Reaction rate (mol/m^3/s per reaction event)\n    r = k * CA**2\n    \n    # Stoichiometry: 2A -> B\n    # A consumption: 2*r, B production: 1*r\n    \n    dCA_dt = dilution * (CAin - CA) - 2 * r\n    dCB_dt = dilution * (CBin - CB) + r\n    \n    return [dCA_dt, dCB_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    CSTR mass balance ODEs for species A and B\n    \n    State vector: y = [C_A, C_B] (mol/m^3)\n    \n    Assumptions:\n    - Perfect mixing (C_outlet = C_reactor)\n    - Constant volume V\n    - Isothermal operation\n    - Constant liquid density\n    - Irreversible reaction 2A -> B\n    - Rate r = k*C_A^2 is defined per mole of reaction events\n    \"\"\"\n    F, V, k, CAin, CBin = params['F'], params['V'], params['k'], params['CAin'], params['CBin']\n    \n    CA, CB = y[0], y[1]\n    \n    # Dilution rate (s^-1)\n    dilution = F / V\n    \n    # Reaction rate (mol/m^3/s per reaction event)\n    r = k * CA**2\n    \n    # Stoichiometry: 2A -> B\n    # A consumption: 2*r, B production: 1*r\n    \n    dCA_dt = dilution * (CAin - CA) - 2 * r\n    dCB_dt = dilution * (CBin - CB) + r\n    \n    return [dCA_dt, dCB_dt]\n```"
+}

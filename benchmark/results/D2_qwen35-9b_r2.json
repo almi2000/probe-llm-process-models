@@ -1,0 +1,41 @@
+{
+  "problem": "D2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:30:35",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 5.56e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS function for CSTR with Van de Vusse kinetics\n    \n    State vector y = [CA, CB, CC, CD] (mol/m³) in this exact order\n    \n    Assumptions:\n    - Isothermal operation (T constant, k values constant)\n    - Constant liquid density (V constant)\n    - Perfect mixing (CSTR assumption)\n    - Irreversible reactions\n    - Inlet concentrations are constant over time\n    \n    Parameters from dict: F, V, k1, k2, k3, CAin, CBin, CCin, CDin (SI units)\n    \"\"\"\n    # Extract state variables\n    CA = y[0]\n    CB = y[1]\n    CC = y[2]\n    CD = y[3]\n    \n    # Extract parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    \n    # Residence time (s)\n    tau = V / F\n    \n    # Reaction rates (mol/(m³·s))\n    r1 = k1 * CA\n    r2 = k2 * CB\n    r3 = k3 * CA**2\n    \n    # Net production/consumption rates for each species (mol/(m³·s))\n    # Species A: consumed in rxn1 (-1) and rxn3 (-2)\n    r_A = -r1 - 2*r3\n    # Species B: produced in rxn1 (+1), consumed in rxn2 (-1)\n    r_B = r1 - r2\n    # Species C: produced in rxn2 (+1)\n    r_C = r2\n    # Species D: produced in rxn3 (+1)\n    r_D = r3\n    \n    # Mass balance equations (dCi/dt = F/V*(Cin - Ci) + ri)\n    dCA_dt = (F/V) * (CAin - CA) + r_A\n    dCB_dt = (F/V) * (CBin - CB) + r_B\n    dCC_dt = (F/V) * (CCin - CC) + r_C\n    dCD_dt = (F/V) * (CDin - CD) + r_D\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for CSTR with Van de Vusse kinetics\n    \n    State vector y = [CA, CB, CC, CD] (mol/m³) in this exact order\n    \n    Assumptions:\n    - Isothermal operation (T constant, k values constant)\n    - Constant liquid density (V constant)\n    - Perfect mixing (CSTR assumption)\n    - Irreversible reactions\n    - Inlet concentrations are constant over time\n    \n    Parameters from dict: F, V, k1, k2, k3, CAin, CBin, CCin, CDin (SI units)\n    \"\"\"\n    # Extract state variables\n    CA = y[0]\n    CB = y[1]\n    CC = y[2]\n    CD = y[3]\n    \n    # Extract parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    \n    # Residence time (s)\n    tau = V / F\n    \n    # Reaction rates (mol/(m³·s))\n    r1 = k1 * CA\n    r2 = k2 * CB\n    r3 = k3 * CA**2\n    \n    # Net production/consumption rates for each species (mol/(m³·s))\n    # Species A: consumed in rxn1 (-1) and rxn3 (-2)\n    r_A = -r1 - 2*r3\n    # Species B: produced in rxn1 (+1), consumed in rxn2 (-1)\n    r_B = r1 - r2\n    # Species C: produced in rxn2 (+1)\n    r_C = r2\n    # Species D: produced in rxn3 (+1)\n    r_D = r3\n    \n    # Mass balance equations (dCi/dt = F/V*(Cin - Ci) + ri)\n    dCA_dt = (F/V) * (CAin - CA) + r_A\n    dCB_dt = (F/V) * (CBin - CB) + r_B\n    dCC_dt = (F/V) * (CCin - CC) + r_C\n    dCD_dt = (F/V) * (CDin - CD) + r_D\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```"
+}

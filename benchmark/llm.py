@@ -47,7 +47,8 @@ def _client(provider, base_url=None):
             raise RuntimeError(f"missing API key ({' or '.join(names)}) - put it in the .env file")
     else:
         key = cfg["dummy_key"]
-    return OpenAI(base_url=base_url or cfg["base_url"], api_key=key)
+    # generous timeout: reasoning models can spend many minutes on the thinking trace
+    return OpenAI(base_url=base_url or cfg["base_url"], api_key=key, timeout=1800.0)
 
 
 def list_models(provider, base_url=None):
@@ -61,7 +62,17 @@ def chat(provider, model, messages, temperature=0.0, max_tokens=8000, base_url=N
 
 
 def generate(provider, model, user_prompt, system=SYSTEM_PROMPT, temperature=0.0,
-             max_tokens=8000, base_url=None):
+             max_tokens=8000, base_url=None, thinking=None):
+    """thinking: None = model default; True = force reasoning; False = suppress it.
+
+    Qwen3/Qwen3.5 honour the soft-switch tokens ``/think`` and ``/no_think`` anywhere in the prompt,
+    which is the most runtime-portable way to toggle the reasoning trace over an OpenAI-compatible
+    endpoint (works through LM Studio / llama.cpp without server-specific extra_body).
+    """
+    if thinking is True:
+        user_prompt = user_prompt + "\n\n/think"
+    elif thinking is False:
+        user_prompt = user_prompt + "\n\n/no_think"
     return chat(provider, model,
                 [{"role": "system", "content": system},
                  {"role": "user", "content": user_prompt}],

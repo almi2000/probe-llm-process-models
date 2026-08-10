@@ -1,0 +1,45 @@
+{
+  "problem": "E1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 2,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:39:45",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 1.18e+04 (e.g. at (0.856, [12.226181173612286, 2.7293096294577657, 69.9229290720902, 88.1102999246633, 100.68307752074084], {'F': 0.01839047070490714, 'V': 1.1455349008317235, 'k1': 0.0653341486518695, 'k2': 0.14124218305957809, 'k3': 0.2849045054066759, 'k4': 0.09061650442774977, 'CAin': 15.50399099465944, 'CBin': 117.06605612028339, 'CCin': 108.17583901143922, 'CDin': 29.326578324332296, 'CEin': 11.498422617381612}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=FAIL; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (5, 14) vs (5, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    F = params['F']  # mol/s\n    V = params['V']  # m^3\n    k1 = params['k1']  # s^-1\n    k2 = params['k2']  # s^-1\n    k3 = params['k3']  # s^-1\n    k4 = params['k4']  # s^-1\n    CAin, CBin, CCin, CDin, CEin = params['CAin'], params['CBin'], params['CCin'], params['CDin'], params['CEin']  # mol/m^3\n    \n    # Calculate outflow rates (mol/s)\n    FA, FB, FC, FD, FE = F * (y[0] + CAin), F * (y[1] + CBin), F * (y[2] + CCin), F * (y[3] + CDin), F * (y[4] + CEin)\n    \n    # Net generation rates (mol/s) using mass-action kinetics\n    r1 = k1 * (y[1] + CBin)**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * (y[0] + CAin)  # R2: A -> E\n    r3 = k3 * (y[1] + CBin)  # R3: B -> C + D\n    r4 = k4 * (y[1] + CBin)  # R4: B -> A + D\n    \n    # Species mole balances: accumulation = inflow - outflow + net generation\n    dCA_dt = FA / V - y[0] * F / V + r2 - r4\n    dCB_dt = FB / V - y[1] * F / V - 2*r1 - r3 - r4\n    dCC_dt = FC / V - y[2] * F / V + r1 + r3\n    dCD_dt = FD / V - y[3] * F / V + r3 + r4\n    dCE_dt = FE / V - y[4] * F / V + r1 + r2\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    F = params['F']  # mol/s\n    V = params['V']  # m^3\n    k1 = params['k1']  # s^-1\n    k2 = params['k2']  # s^-1\n    k3 = params['k3']  # s^-1\n    k4 = params['k4']  # s^-1\n    CAin, CBin, CCin, CDin, CEin = params['CAin'], params['CBin'], params['CCin'], params['CDin'], params['CEin']  # mol/m^3\n    \n    # Calculate outflow rates (mol/s)\n    FA, FB, FC, FD, FE = F * (y[0] + CAin), F * (y[1] + CBin), F * (y[2] + CCin), F * (y[3] + CDin), F * (y[4] + CEin)\n    \n    # Net generation rates (mol/s) using mass-action kinetics\n    r1 = k1 * (y[1] + CBin)**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * (y[0] + CAin)  # R2: A -> E\n    r3 = k3 * (y[1] + CBin)  # R3: B -> C + D\n    r4 = k4 * (y[1] + CBin)  # R4: B -> A + D\n    \n    # Species mole balances: accumulation = inflow - outflow + net generation\n    dCA_dt = FA / V - y[0] * F / V + r2 - r4\n    dCB_dt = FB / V - y[1] * F / V - 2*r1 - r3 - r4\n    dCC_dt = FC / V - y[2] * F / V + r1 + r3\n    dCD_dt = FD / V - y[3] * F / V + r3 + r4\n    dCE_dt = FE / V - y[4] * F / V + r1 + r2\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n```"
+}

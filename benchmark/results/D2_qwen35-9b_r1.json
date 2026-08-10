@@ -1,0 +1,41 @@
+{
+  "problem": "D2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:30:05",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.22e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance CA+CB+CC+2CD @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 3.84e-12 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS function for Van de Vusse CSTR model\n    \n    State vector y = [CA, CB, CC, CD] (mol/m³)\n    \n    Assumptions:\n    - Isothermal operation (k values constant)\n    - Constant liquid density (F constant)\n    - Perfect mixing (CSTR)\n    - Irreversible reactions\n    - Single phase liquid system\n    \n    Parameters from dict with keys: F, V, k1, k2, k3, CAin, CBin, CCin, CDin\n    \"\"\"\n    # Unpack state variables\n    CA = y[0]\n    CB = y[1]\n    CC = y[2]\n    CD = y[3]\n    \n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    \n    # Reaction rates (mol/(m³·s))\n    r1 = k1 * CA\n    r2 = k2 * CB\n    r3 = k3 * CA**2\n    \n    # Stoichiometric coefficients:\n    # A -> B (r1): A consumed (-1), B produced (+1)\n    # B -> C (r2): B consumed (-1), C produced (+1)\n    # 2A -> D (r3): A consumed (-2), D produced (+1)\n    \n    # Mass balance equations: dC/dt = (F/V)*(Cin - C) + reaction_rate_contribution\n    dCA_dt = (F/V) * (CAin - CA) - r1 - 2*r3\n    dCB_dt = (F/V) * (CBin - CB) + r1 - r2\n    dCC_dt = (F/V) * (CCin - CC) + r2\n    dCD_dt = (F/V) * (CDin - CD) + r3\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    RHS function for Van de Vusse CSTR model\n    \n    State vector y = [CA, CB, CC, CD] (mol/m³)\n    \n    Assumptions:\n    - Isothermal operation (k values constant)\n    - Constant liquid density (F constant)\n    - Perfect mixing (CSTR)\n    - Irreversible reactions\n    - Single phase liquid system\n    \n    Parameters from dict with keys: F, V, k1, k2, k3, CAin, CBin, CCin, CDin\n    \"\"\"\n    # Unpack state variables\n    CA = y[0]\n    CB = y[1]\n    CC = y[2]\n    CD = y[3]\n    \n    # Unpack parameters\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    \n    # Reaction rates (mol/(m³·s))\n    r1 = k1 * CA\n    r2 = k2 * CB\n    r3 = k3 * CA**2\n    \n    # Stoichiometric coefficients:\n    # A -> B (r1): A consumed (-1), B produced (+1)\n    # B -> C (r2): B consumed (-1), C produced (+1)\n    # 2A -> D (r3): A consumed (-2), D produced (+1)\n    \n    # Mass balance equations: dC/dt = (F/V)*(Cin - C) + reaction_rate_contribution\n    dCA_dt = (F/V) * (CAin - CA) - r1 - 2*r3\n    dCB_dt = (F/V) * (CBin - CB) + r1 - r2\n    dCC_dt = (F/V) * (CCin - CC) + r2\n    dCD_dt = (F/V) * (CDin - CD) + r3\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt]\n```"
+}

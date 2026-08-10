@@ -1,0 +1,40 @@
+{
+  "problem": "E1",
+  "model": "Qwen2.5-Coder-14B",
+  "model_id": "qwen2.5-coder-14b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:35:26",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 6.72e-16)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.29e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    # Unpack parameters and state vector\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n    \n    # Unpack state vector\n    C_A, C_B, C_C, C_D, C_E = y\n    \n    # Calculate reaction rates\n    r1 = k1 * C_B**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * C_A      # R2: A -> E\n    r3 = k3 * C_B      # R3: B -> C + D\n    r4 = k4 * C_B      # R4: B -> A + D\n    \n    # Species mole balances (accumulation = inflow - outflow + net generation)\n    dC_A_dt = F/V * (CAin - C_A) - r2 + r4  # A is consumed by R2 and produced by R4\n    dC_B_dt = F/V * (CBin - C_B) - 2*r1 - r3 - r4  # B is consumed by R1, R3, and R4\n    dC_C_dt = F/V * (CCin - C_C) + r1 + r3  # C is produced by R1 and R3\n    dC_D_dt = F/V * (CDin - C_D) + r3 + r4  # D is produced by R3 and R4\n    dC_E_dt = F/V * (CEin - C_E) + 2*r1 + r2  # E is produced by R1 and R2\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # Unpack parameters and state vector\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n    \n    # Unpack state vector\n    C_A, C_B, C_C, C_D, C_E = y\n    \n    # Calculate reaction rates\n    r1 = k1 * C_B**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * C_A      # R2: A -> E\n    r3 = k3 * C_B      # R3: B -> C + D\n    r4 = k4 * C_B      # R4: B -> A + D\n    \n    # Species mole balances (accumulation = inflow - outflow + net generation)\n    dC_A_dt = F/V * (CAin - C_A) - r2 + r4  # A is consumed by R2 and produced by R4\n    dC_B_dt = F/V * (CBin - C_B) - 2*r1 - r3 - r4  # B is consumed by R1, R3, and R4\n    dC_C_dt = F/V * (CCin - C_C) + r1 + r3  # C is produced by R1 and R3\n    dC_D_dt = F/V * (CDin - C_D) + r3 + r4  # D is produced by R3 and R4\n    dC_E_dt = F/V * (CEin - C_E) + 2*r1 + r2  # E is produced by R1 and R2\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt]\n```"
+}

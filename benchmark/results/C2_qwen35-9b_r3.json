@@ -1,0 +1,41 @@
+{
+  "problem": "C2",
+  "model": "Qwen3.5-9B",
+  "model_id": "qwen/qwen3.5-9b",
+  "provider": "lmstudio",
+  "run": 3,
+  "temperature": 0.4,
+  "thinking": "default",
+  "timestamp": "2026-08-07T19:25:50",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.99e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 1.40e-10 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    ODE right-hand side for two CSTRs in series with recycle.\n    \n    State vector: y = [CA1, CB1, CA2, CB2] (mol/m^3)\n    \n    Assumptions:\n    - Constant liquid density (F_out = F_in at each reactor)\n    - Perfectly mixed isothermal CSTRs\n    - Irreversible first-order reaction A -> B with rate r_A = k * CA\n    - Fresh feed enters mixing point, recycle from reactor 2 outlet returns to mixing point\n    - Constant volume V1 and V2 for reactors 1 and 2 respectively\n    \n    Mass balances:\n    Reactor 1: V1*d(CA1)/dt = (F0 + R)*CA_mix - (F0 + R)*CA1 - k*CA1*V1\n    Reactor 2: V2*d(CA2)/dt = (F0 + R)*CA1 - (F0 + R)*CA2 - k*CA2*V2\n    \n    Where CA_mix = (F0*CA0 + R*CA2)/(F0 + R) at mixing point\n    \"\"\"\n    # Extract parameters\n    F0 = params['F0']      # Fresh feed volumetric flow rate (m^3/s)\n    R = params['R']        # Recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']      # Reactor 1 volume (m^3)\n    V2 = params['V2']      # Reactor 2 volume (m^3)\n    k = params['k']        # Reaction rate constant (1/s)\n    CA0 = params['CA0']    # Fresh feed concentration of A (mol/m^3)\n    CB0 = params['CB0']    # Fresh feed concentration of B (mol/m^3)\n    \n    # State variables\n    CA1, CB1, CA2, CB2 = y\n    \n    # Total flow rate through reactors (constant density assumption)\n    F_total = F0 + R\n    \n    # Mixing point concentrations (fresh feed + recycle stream)\n    CA_mix = (F0 * CA0 + R * CA2) / F_total\n    CB_mix = (F0 * CB0 + R * CB2) / F_total\n    \n    # Reactor 1 mass balances\n    dCA1_dt = (F_total / V1) * CA_mix - (F_total / V1) * CA1 - k * CA1\n    dCB1_dt = (F_total / V1) * CB_mix - (F_total / V1) * CB1 + k * CA1\n    \n    # Reactor 2 mass balances\n    dCA2_dt = (F_total / V2) * CA1 - (F_total / V2) * CA2 - k * CA2\n    dCB2_dt = (F_total / V2) * CB1 - (F_total / V2) * CB2 + k * CA2\n    \n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]",
+  "raw": "\n\n```python\ndef rhs(t, y, params):\n    \"\"\"\n    ODE right-hand side for two CSTRs in series with recycle.\n    \n    State vector: y = [CA1, CB1, CA2, CB2] (mol/m^3)\n    \n    Assumptions:\n    - Constant liquid density (F_out = F_in at each reactor)\n    - Perfectly mixed isothermal CSTRs\n    - Irreversible first-order reaction A -> B with rate r_A = k * CA\n    - Fresh feed enters mixing point, recycle from reactor 2 outlet returns to mixing point\n    - Constant volume V1 and V2 for reactors 1 and 2 respectively\n    \n    Mass balances:\n    Reactor 1: V1*d(CA1)/dt = (F0 + R)*CA_mix - (F0 + R)*CA1 - k*CA1*V1\n    Reactor 2: V2*d(CA2)/dt = (F0 + R)*CA1 - (F0 + R)*CA2 - k*CA2*V2\n    \n    Where CA_mix = (F0*CA0 + R*CA2)/(F0 + R) at mixing point\n    \"\"\"\n    # Extract parameters\n    F0 = params['F0']      # Fresh feed volumetric flow rate (m^3/s)\n    R = params['R']        # Recycle volumetric flow rate (m^3/s)\n    V1 = params['V1']      # Reactor 1 volume (m^3)\n    V2 = params['V2']      # Reactor 2 volume (m^3)\n    k = params['k']        # Reaction rate constant (1/s)\n    CA0 = params['CA0']    # Fresh feed concentration of A (mol/m^3)\n    CB0 = params['CB0']    # Fresh feed concentration of B (mol/m^3)\n    \n    # State variables\n    CA1, CB1, CA2, CB2 = y\n    \n    # Total flow rate through reactors (constant density assumption)\n    F_total = F0 + R\n    \n    # Mixing point concentrations (fresh feed + recycle stream)\n    CA_mix = (F0 * CA0 + R * CA2) / F_total\n    CB_mix = (F0 * CB0 + R * CB2) / F_total\n    \n    # Reactor 1 mass balances\n    dCA1_dt = (F_total / V1) * CA_mix - (F_total / V1) * CA1 - k * CA1\n    dCB1_dt = (F_total / V1) * CB_mix - (F_total / V1) * CB1 + k * CA1\n    \n    # Reactor 2 mass balances\n    dCA2_dt = (F_total / V2) * CA1 - (F_total / V2) * CA2 - k * CA2\n    dCB2_dt = (F_total / V2) * CB1 - (F_total / V2) * CB2 + k * CA2\n    \n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n```"
+}

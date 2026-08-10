@@ -1,0 +1,46 @@
+{
+  "problem": "E1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 4,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:39:56",
+  "score": 1,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "fail",
+      "detail": "dimensional error: Cannot convert from 'mole / second' ([substance] / [time]) to 'mole / meter ** 3 / second' ([substance] / [length] ** 3 / [time])"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.03e+02 (e.g. at (0.126, [51.9976003184448, 101.45473501928163, 31.85911563978138, 113.0327503047756, 13.422881568147016], {'F': 0.039613212073164004, 'V': 0.530279679514579, 'k1': 0.031268859718736, 'k2': 0.26763832607754834, 'k3': 0.1375262499528218, 'k4': 0.14054712902823005, 'CAin': 46.47085003114284, 'CBin': 130.01925768935052, 'CCin': 59.415817383722356, 'CDin': 25.74805510307932, 'CEin': 13.71313010786458}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 4.80e+01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "structure",
+    "units",
+    "wrong-parameter"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin, CBin, CCin, CDin, CEin = params['CAin'], params['CBin'], params['CCin'], params['CDin'], params['CEin']\n\n    # Calculate net generation rates\n    r1 = 2 * k1 * y[1]**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * y[0]  # R2: A   -> E\n    r3 = k3 * y[1]  # R3: B   -> C + D\n    r4 = k4 * y[1]  # R4: B   -> A + D\n\n    # Species mole balances\n    dCA_dt = (F * CAin - F * y[0]) / V - r2\n    dCB_dt = (F * CBin - F * y[1]) / V - r1 - r3 - r4\n    dCC_dt = (F * CCin + r1 + r3) / V\n    dCD_dt = (F * CDin + r3 + r4) / V\n    dCE_dt = (F * CEin + r2 + 2 * r1) / V\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # Assuming constant liquid density and isothermal conditions\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin, CBin, CCin, CDin, CEin = params['CAin'], params['CBin'], params['CCin'], params['CDin'], params['CEin']\n\n    # Calculate net generation rates\n    r1 = 2 * k1 * y[1]**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * y[0]  # R2: A   -> E\n    r3 = k3 * y[1]  # R3: B   -> C + D\n    r4 = k4 * y[1]  # R4: B   -> A + D\n\n    # Species mole balances\n    dCA_dt = (F * CAin - F * y[0]) / V - r2\n    dCB_dt = (F * CBin - F * y[1]) / V - r1 - r3 - r4\n    dCC_dt = (F * CCin + r1 + r3) / V\n    dCD_dt = (F * CDin + r3 + r4) / V\n    dCE_dt = (F * CEin + r2 + 2 * r1) / V\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n```"
+}

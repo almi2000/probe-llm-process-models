@@ -1,0 +1,44 @@
+{
+  "problem": "E1",
+  "model": "Qwen3-VL-8B",
+  "model_id": "qwen/qwen3-vl-8b",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:37:55",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.53e+01 (e.g. at (0.37, [81.08040714584101, 2.238747210611085, 52.14352796294641, 110.58800171417053, 10.912843570058497], {'F': 0.021332370979691085, 'V': 1.861571039039494, 'k1': 0.03531451732110133, 'k2': 0.24492375033702352, 'k3': 0.12273777318450708, 'k4': 0.06902211659584034, 'CAin': 8.967194906971615, 'CBin': 138.13953748872171, 'CCin': 140.03731949926524, 'CDin': 19.252898043614717, 'CEin': 26.64824633244987}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "nRMSE 4.12e-01 > 0.02"
+    }
+  ],
+  "error_classes": [
+    "conservation-violation",
+    "structure",
+    "wrong-parameter"
+  ],
+  "code": "def rhs(t, y, params):\n    # State vector: y = [C_A, C_B, C_C, C_D, C_E] in mol/m^3\n    C_A, C_B, C_C, C_D, C_E = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n    \n    # Reaction rates (mass-action kinetics)\n    r1 = k1 * C_B**2\n    r2 = k2 * C_A\n    r3 = k3 * C_B\n    r4 = k4 * C_B\n    \n    # Mole balances (accumulation = inflow - outflow + net generation)\n    # For each species, account for stoichiometric coefficients\n    \n    # Species A:\n    # Inflow: F * CAin\n    # Outflow: F * C_A\n    # Generation: -r2 (from R2) + r4 (from R4)\n    dC_A_dt = (F * CAin - F * C_A) / V + (-r2 + r4)\n    \n    # Species B:\n    # Inflow: F * CBin\n    # Outflow: F * C_B\n    # Generation: -2*r1 (consumed in R1) - r2 (consumed in R2) - r3 (consumed in R3) + r4 (produced in R4)\n    dC_B_dt = (F * CBin - F * C_B) / V + (-2*r1 - r2 - r3 + r4)\n    \n    # Species C:\n    # Inflow: F * CCin\n    # Outflow: F * C_C\n    # Generation: +r1 (produced in R1) + r3 (produced in R3)\n    dC_C_dt = (F * CCin - F * C_C) / V + (r1 + r3)\n    \n    # Species D:\n    # Inflow: F * CDin\n    # Outflow: F * C_D\n    # Generation: +r3 (produced in R3)\n    dC_D_dt = (F * CDin - F * C_D) / V + r3\n    \n    # Species E:\n    # Inflow: F * CEin\n    # Outflow: F * C_E\n    # Generation: +r1 (produced in R1) + r2 (produced in R2)\n    dC_E_dt = (F * CEin - F * C_E) / V + (r1 + r2)\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt]",
+  "raw": "```python\ndef rhs(t, y, params):\n    # State vector: y = [C_A, C_B, C_C, C_D, C_E] in mol/m^3\n    C_A, C_B, C_C, C_D, C_E = y\n    F = params['F']  # volumetric flow rate (m^3/s)\n    V = params['V']  # reactor volume (m^3)\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n    \n    # Reaction rates (mass-action kinetics)\n    r1 = k1 * C_B**2\n    r2 = k2 * C_A\n    r3 = k3 * C_B\n    r4 = k4 * C_B\n    \n    # Mole balances (accumulation = inflow - outflow + net generation)\n    # For each species, account for stoichiometric coefficients\n    \n    # Species A:\n    # Inflow: F * CAin\n    # Outflow: F * C_A\n    # Generation: -r2 (from R2) + r4 (from R4)\n    dC_A_dt = (F * CAin - F * C_A) / V + (-r2 + r4)\n    \n    # Species B:\n    # Inflow: F * CBin\n    # Outflow: F * C_B\n    # Generation: -2*r1 (consumed in R1) - r2 (consumed in R2) - r3 (consumed in R3) + r4 (produced in R4)\n    dC_B_dt = (F * CBin - F * C_B) / V + (-2*r1 - r2 - r3 + r4)\n    \n    # Species C:\n    # Inflow: F * CCin\n    # Outflow: F * C_C\n    # Generation: +r1 (produced in R1) + r3 (produced in R3)\n    dC_C_dt = (F * CCin - F * C_C) / V + (r1 + r3)\n    \n    # Species D:\n    # Inflow: F * CDin\n    # Outflow: F * C_D\n    # Generation: +r3 (produced in R3)\n    dC_D_dt = (F * CDin - F * C_D) / V + r3\n    \n    # Species E:\n    # Inflow: F * CEin\n    # Outflow: F * C_E\n    # Generation: +r1 (produced in R1) + r2 (produced in R2)\n    dC_E_dt = (F * CEin - F * C_E) / V + (r1 + r2)\n    \n    return [dC_A_dt, dC_B_dt, dC_C_dt, dC_D_dt, dC_E_dt]\n```"
+}

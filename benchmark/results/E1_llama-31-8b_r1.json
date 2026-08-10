@@ -1,0 +1,45 @@
+{
+  "problem": "E1",
+  "model": "Llama-3.1-8B",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "provider": "lmstudio",
+  "run": 1,
+  "temperature": 0.4,
+  "timestamp": "2026-08-07T00:39:38",
+  "score": 2,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "fail",
+      "detail": "max rel dev 2.49e+02 (e.g. at (0.126, [51.9976003184448, 101.45473501928163, 31.85911563978138, 113.0327503047756, 13.422881568147016], {'F': 0.039613212073164004, 'V': 0.530279679514579, 'k1': 0.031268859718736, 'k2': 0.26763832607754834, 'k3': 0.1375262499528218, 'k4': 0.14054712902823005, 'CAin': 46.47085003114284, 'CBin': 130.01925768935052, 'CCin': 59.415817383722356, 'CDin': 25.74805510307932, 'CEin': 13.71313010786458}))"
+    },
+    {
+      "name": "L4 physics",
+      "status": "fail",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=FAIL; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=FAIL"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "fail",
+      "detail": "traj shape (5, 1) vs (5, 300)"
+    }
+  ],
+  "error_classes": [
+    "boundary/limit",
+    "conservation-violation",
+    "missing-term",
+    "structure"
+  ],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    # assume constant liquid density and temperature (isothermal)\n    F = params['F']\n    V = params['V']\n    \n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    \n    CAin, CBin, CCin, CDin, CEin = params['CAin'], params['CBin'], params['CCin'], params['CDin'], params['CEin']\n    \n    # calculate outflow rates\n    FC_A = F * CAin\n    FC_B = F * CBin\n    FC_C = F * CCin\n    FC_D = F * CDin\n    FC_E = F * CEin\n    \n    # calculate net generation rates (mass-action kinetics)\n    r1 = k1 * y[1]**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * y[0]     # R2: A   -> E\n    r3 = k3 * y[1]     # R3: B   -> C + D\n    r4 = k4 * y[1]     # R4: B   -> A + D\n    \n    FC_A_net = -r2 * V  # net generation rate of species A\n    FC_B_net = -r1 * 2 * V - r3 * V - r4 * V  # net generation rate of species B\n    FC_C_net = r1 * 1 * V + r3 * V  # net generation rate of species C\n    FC_D_net = r3 * V  # net generation rate of species D\n    FC_E_net = r2 * V + r1 * 2 * V  # net generation rate of species E\n    \n    # calculate accumulation rates (dC/dt = d(CV)/dt / V)\n    dCA_dt = (FC_A - FC_A_net) / V\n    dCB_dt = (FC_B - FC_B_net) / V\n    dCC_dt = (FC_C - FC_C_net) / V\n    dCD_dt = (FC_D - FC_D_net) / V\n    dCE_dt = (FC_E - FC_E_net) / V\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]",
+  "raw": "```python\nimport numpy as np\n\ndef rhs(t, y, params):\n    # assume constant liquid density and temperature (isothermal)\n    F = params['F']\n    V = params['V']\n    \n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    \n    CAin, CBin, CCin, CDin, CEin = params['CAin'], params['CBin'], params['CCin'], params['CDin'], params['CEin']\n    \n    # calculate outflow rates\n    FC_A = F * CAin\n    FC_B = F * CBin\n    FC_C = F * CCin\n    FC_D = F * CDin\n    FC_E = F * CEin\n    \n    # calculate net generation rates (mass-action kinetics)\n    r1 = k1 * y[1]**2  # R1: 2 B -> C + 2 E\n    r2 = k2 * y[0]     # R2: A   -> E\n    r3 = k3 * y[1]     # R3: B   -> C + D\n    r4 = k4 * y[1]     # R4: B   -> A + D\n    \n    FC_A_net = -r2 * V  # net generation rate of species A\n    FC_B_net = -r1 * 2 * V - r3 * V - r4 * V  # net generation rate of species B\n    FC_C_net = r1 * 1 * V + r3 * V  # net generation rate of species C\n    FC_D_net = r3 * V  # net generation rate of species D\n    FC_E_net = r2 * V + r1 * 2 * V  # net generation rate of species E\n    \n    # calculate accumulation rates (dC/dt = d(CV)/dt / V)\n    dCA_dt = (FC_A - FC_A_net) / V\n    dCB_dt = (FC_B - FC_B_net) / V\n    dCC_dt = (FC_C - FC_C_net) / V\n    dCD_dt = (FC_D - FC_D_net) / V\n    dCE_dt = (FC_E - FC_E_net) / V\n    \n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n```"
+}
