@@ -41,12 +41,14 @@ method-of-lines plug-flow reactor, i.e.\ a distributed-parameter PDE; the Van de
 multiple-reaction network; and a non-ideal flash with NRTL activity coefficients), and one
 \emph{procedurally generated} reaction network that appears in no textbook. All models---frontier and
 local---are evaluated under one protocol: a single prompt, no tools, no iterative revision, five
-samples each. Two findings emerge. First, within the scope of PROBE the Claude models (Opus~4.8 and
-Sonnet~5) are strikingly reliable: across all ten problems we observed no failure in $100$ generations
-($50$ each), an upper $95\%$ bound of $\approx 3\%$ on the per-generation failure rate by the rule of
-three. This holds on the harder tier and on the procedurally generated network alike. Google Gemini~2.5~Flash is
+samples each. Two findings emerge. First, within the scope of PROBE the three Claude models (Opus~4.8,
+Sonnet~5, and the low-cost Haiku~4.5) are strikingly reliable: across all ten problems we observed no
+failure in $150$ generations ($50$ each), an upper $95\%$ bound of $\approx 2\%$ on the per-generation
+failure rate by the rule of three. This holds on the harder tier and on the procedurally generated
+network alike, and---notably---the inexpensive Haiku~4.5 is as reliable as the flagship models, so
+frontier-grade process modeling here is cheap to obtain. Google Gemini~2.5~Flash is
 near-ceiling as well, dipping only on the non-ideal NRTL flash and on a reproducible parameter-naming
-slip, so the reliability spans three vendors. This is not what judge-based benchmarks report, and
+slip, so the reliability spans two vendors. This is not what judge-based benchmarks report, and
 the novel-network result argues against mere memorization. We are careful \emph{not} to claim that
 LLMs have ``solved'' process modeling: the evidence is that, on first-principles unit operations with
 a fixed input/output contract, current frontier models rarely make physics errors---not a statement
@@ -285,8 +287,9 @@ stoichiometric factors, wrong flowsheet throughput---and verified that each is c
 correct error class, while the reference implementations score $5/5$ against themselves.
 
 \section{Experimental Setup}
-We evaluate three frontier models---Claude Sonnet~5 (\texttt{claude-sonnet-5}), Claude Opus~4.8
-(\texttt{claude-opus-4-8}), and Google Gemini~2.5~Flash (\texttt{gemini-2.5-flash})---and four
+We evaluate four frontier models---Claude Sonnet~5 (\texttt{claude-sonnet-5}), Claude Opus~4.8
+(\texttt{claude-opus-4-8}), the low-cost Claude Haiku~4.5 (\texttt{claude-haiku-4-5}), and Google
+Gemini~2.5~Flash (\texttt{gemini-2.5-flash})---and four
 locally deployable models runnable on a single consumer GPU: Qwen2.5-Coder-14B-Instruct, Qwen3-VL-8B,
 Llama-3.1-8B-Instruct, and Llama-3.2-3B-Instruct (served via LM Studio, 4-bit GGUF quantization).
 For the reasoning experiment (RQ4) we add one open reasoning model, Qwen3.5-9B, served the same way
@@ -345,7 +348,9 @@ D3 & $5.0{\pm}0.0$ & $5.0{\pm}0.0$ & $3.4{\pm}2.1$ & $2.0{\pm}0.0$ & $2.0{\pm}2.
 \end{tabular}}
 \caption{C0 scores (0--5), mean$\pm$sd over $n{=}5$ samples per cell under the unified protocol
 (single prompt, no tools, no revision; temperature~0.4 for local/Gemini, default decoding for Claude).
-The Claude models score $5.0{\pm}0.0$ on all nine tabulated problems (and on E1, below);
+The tabulated Claude models (Sonnet~5, Opus~4.8) score $5.0{\pm}0.0$ on all nine tabulated problems
+(and on E1, below); the low-cost \emph{Claude Haiku~4.5}, omitted as a column only for width, likewise
+scores $5.0{\pm}0.0$ on all ten problems ($n{=}5$ each), including the NRTL flash.
 Gemini~2.5~Flash matches them across the textbook tier and D1--D2 but drops to $3.4{\pm}2.1$ on the
 non-ideal NRTL flash (D3), where it makes both a repeat of its parameter-naming slip (writing
 \texttt{z\_A} for the contract key \texttt{zA}, a \texttt{NameError} scored $0$) and one genuine
@@ -354,14 +359,17 @@ error in the phase-equilibrium relation; the same naming slip also costs it a sa
 \label{tab:c0}
 \end{table}
 
-Four observations. (1)~The frontier--local difference is a step, not a gradient. The Claude models
-(Opus~4.8 and Sonnet~5) score $5.0{\pm}0.0$ on every problem with zero variance across all five
-samples; pooled over all ten problems this is no failing model in $100$ generations ($50$ per model),
-a rule-of-three $95\%$ upper bound of $\approx 3\%$ on the per-generation failure rate. We therefore
+Four observations. (1)~The frontier--local difference is a step, not a gradient. The three Claude
+models (Opus~4.8, Sonnet~5, and the low-cost Haiku~4.5) score $5.0{\pm}0.0$ on every problem with zero
+variance across all five samples; pooled over all ten problems this is no failing model in $150$
+generations ($50$ per model), a rule-of-three $95\%$ upper bound of $\approx 2\%$ on the per-generation
+failure rate. That Haiku~4.5---an order of magnitude cheaper than the flagship models---is equally
+reliable is itself a practically important result: within PROBE's scope, frontier-grade first-principles
+modeling does not require the most expensive model. We therefore
 avoid the word ``deterministic''---$n{=}5$ per cell cannot establish that---and report the pooled
 evidence instead. Gemini~2.5~Flash matches the Claude models across most problems, dipping only on the two flash
 variants---a parameter-naming slip on C1 ($4.0{\pm}2.0$) and a mix of that slip and one genuine
-equilibrium error on the harder NRTL flash D3 ($3.4{\pm}2.1$)---so near-ceiling behavior spans three
+equilibrium error on the harder NRTL flash D3 ($3.4{\pm}2.1$)---so near-ceiling behavior spans two
 vendors and is not model-family-specific, while the one non-ideal-thermodynamics wobble hints that D3
 is the hardest cell even at the frontier. Local models, by contrast, fall to $0$--$2$ on the hard
 problems. (2)~Model
@@ -416,9 +424,9 @@ it. Because the generator can emit unlimited fresh instances, this also gives a 
 contamination-proof test that a memorizing model cannot defeat.
 
 \subsection{Failure modes (RQ2)}
-Because each level attaches an error class, we can aggregate failure modes across all $416$ scored
+Because each level attaches an error class, we can aggregate failure modes across all $466$ scored
 runs (Table~\ref{tab:errors}). The distribution is stark. Frontier runs are essentially error-free:
-just four flags in $166$ runs---three are the same parameter-naming slip (twice on the flash C1,
+just four flags in $216$ runs---three are the same parameter-naming slip (twice on the flash C1,
 once on D3, all Gemini; the Claude models flag nothing at all), and one is a single genuine
 equilibrium error on the NRTL flash. All other failures come from local models, and they cluster at
 the \emph{structural} level---a wrong derivative field (133), a violated conservation law (105), and a
@@ -444,8 +452,8 @@ numeric                            &  10 & 0 &  10\\
 \bottomrule
 \end{tabular}}
 \caption{Error-class frequency (number of runs flagging each class; a run may flag several) over all
-$416$ scored generations---$166$ frontier (Claude Opus~4.8, Sonnet~5, Gemini~2.5/3~Flash) and $250$
-local. The four frontier flags are three instances of the Gemini parameter-naming slip (classed as
+$466$ scored generations---$216$ frontier (Claude Opus~4.8, Sonnet~5, Haiku~4.5, Gemini~2.5/3~Flash)
+and $250$ local. The four frontier flags are three instances of the Gemini parameter-naming slip (classed as
 syntax) plus one genuine NRTL equilibrium error on D3 (structure); local failures concentrate on
 structural physics.}
 \label{tab:errors}
@@ -546,11 +554,11 @@ returning executable feedback nor spending more test-time computation rescues a 
 bottleneck is capability and reliability, not the amount of information or thinking at inference time.
 
 \section{Discussion}
-Under objective, executable checks, and sampled five times each, frontier LLMs from three vendors
+Under objective, executable checks, and sampled five times each, frontier LLMs from two vendors
 handle these ten first-principles problems---six textbook unit operations, a harder tier (a
 distributed-parameter PDE, a multiple-reaction network, and a non-ideal NRTL flash), and a
-procedurally generated network---with essentially no physics errors: the Claude models produced no
-failing model in $100$ generations. This contrasts with judge-based benchmarks that rank process
+procedurally generated network---with essentially no physics errors: the three Claude models produced
+no failing model in $150$ generations, the low-cost Haiku~4.5 among them. This contrasts with judge-based benchmarks that rank process
 modeling as the hardest domain; a documented judge leniency, and the difference between grading prose
 and executing code, likely explain the gap. Reliability is high but not absolute, and the exception is
 instructive. On the flash (C1),
@@ -621,9 +629,10 @@ Test-time reasoning fares no better: a same-size reasoning model lifts the mean 
 $3.40$, still commits the flash naming slip, and sometimes reasons past a large budget without
 answering at all. That two orthogonal interventions---extra information (feedback) and extra
 computation (reasoning)---both fail points to capability, not inference-time effort, as the binding
-constraint. For practitioners the implication is sobering: on these tasks model choice dominates, and
-a validation wrapper buys little over the far simpler strategy of sampling a few times and keeping the
-candidate that passes the checks.
+constraint. For practitioners the implication is sobering but has a silver lining: on these tasks
+model choice dominates, and a validation wrapper buys little over the far simpler strategy of sampling
+a few times and keeping the candidate that passes the checks---yet the capable model need not be
+expensive, since the low-cost Haiku~4.5 is as reliable here as the flagship models.
 
 \section{Limitations}
 The problem set is modest (ten problems). It spans ODE, DAE, distributed-parameter (PDE), and

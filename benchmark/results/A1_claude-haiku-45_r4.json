@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:42",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side for CSTR with first-order reaction A -> B.\n\n    Assumptions:\n    - Constant reactor volume and constant density\n    - Perfect mixing\n    - First-order irreversible reaction: A -> B with 1:1 stoichiometry\n    - Isothermal operation\n    \"\"\"\n    C_A, C_B = y\n    F = params['F']          # volumetric flow rate (m^3/s)\n    V = params['V']          # reactor volume (m^3)\n    k = params['k']          # first-order rate constant (1/s)\n    CAin = params['CAin']    # inlet concentration A (mol/m^3)\n    CBin = params['CBin']    # inlet concentration B (mol/m^3)\n\n    # Mass balance A: (inlet - outlet)/V - reaction term\n    dCA_dt = (F / V) * (CAin - C_A) - k * C_A\n\n    # Mass balance B: (inlet - outlet)/V + reaction term (stoichiometry 1:1)\n    dCB_dt = (F / V) * (CBin - C_B) + k * C_A\n\n    return [dCA_dt, dCB_dt]\n"
+}

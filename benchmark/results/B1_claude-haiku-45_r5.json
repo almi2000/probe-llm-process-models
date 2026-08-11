@@ -1,0 +1,40 @@
+{
+  "problem": "B1",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:44",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 2.53e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance A+B=CAin@SS=ok; non-negativity (C, T>0)=ok; limit no reaction: C_A->CAin, T->Tin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 2.20e-13 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    CSTR with first-order reaction A -> B and jacket cooling.\n    State: y = [C_A, C_B, T] (mol/m^3, mol/m^3, K)\n    \"\"\"\n    C_A, C_B, T = y\n\n    F = params['F']\n    V = params['V']\n    k0 = params['k0']\n    Ea = params['Ea']\n    R = params['R']\n    dHr = params['dHr']\n    rho = params['rho']\n    Cp = params['Cp']\n    UA = params['UA']\n    Tin = params['Tin']\n    Tc = params['Tc']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    k = k0 * np.exp(-Ea / (R * T))\n    r_A = k * C_A\n\n    dC_A_dt = F/V * (CAin - C_A) - r_A\n    dC_B_dt = F/V * (CBin - C_B) + r_A\n    dT_dt = F/V * (Tin - T) + (-dHr) / (rho * Cp) * r_A - UA / (rho * Cp * V) * (T - Tc)\n\n    return np.array([dC_A_dt, dC_B_dt, dT_dt])\n"
+}

@@ -8,7 +8,8 @@ import collections, json, pathlib, statistics, itertools
 HERE = pathlib.Path(__file__).resolve().parent
 RES = HERE / "results"
 
-FRONTIER = {"Claude Opus 4.8", "Claude Sonnet 5", "Gemini 2.5 Flash", "Gemini 3 Flash"}
+FRONTIER = {"Claude Opus 4.8", "Claude Sonnet 5", "Claude Haiku 4.5",
+            "Gemini 2.5 Flash", "Gemini 3 Flash"}
 
 # ---------- load ----------
 c0 = collections.defaultdict(list)          # (model, problem) -> [scores]  (temp=0.4 C0 samples)

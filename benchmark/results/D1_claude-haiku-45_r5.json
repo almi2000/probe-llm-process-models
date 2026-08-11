@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 5,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:53",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    RHS for isothermal PFR with first-order reaction A -> B.\n    State: y = [C_A[0:N], C_B[0:N]]. First-order upwind on convective term.\n    \"\"\"\n    import numpy as np\n\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    N = 20\n    dz = L / N\n\n    CA = y[:N]\n    CB = y[N:2*N]\n\n    dCA_dt = np.zeros(N)\n    dCB_dt = np.zeros(N)\n\n    for i in range(N):\n        CA_upwind = CAin if i == 0 else CA[i-1]\n        CB_upwind = CBin if i == 0 else CB[i-1]\n\n        conv_CA = -u * (CA[i] - CA_upwind) / dz\n        conv_CB = -u * (CB[i] - CB_upwind) / dz\n        reaction = k * CA[i]\n\n        dCA_dt[i] = conv_CA - reaction\n        dCB_dt[i] = conv_CB + reaction\n\n    return np.concatenate([dCA_dt, dCB_dt])\n"
+}

@@ -1,0 +1,40 @@
+{
+  "problem": "C1",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:48",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "N/A (dimensionless algebraic system)"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "solution vs reference: max rel dev 2.30e-16"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "bounds 0<=psi,x,y<=1=ok; component balance zA=psi*yA+(1-psi)*xA=ok; equilibrium y=K*x (both)=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "max rel dev 2.30e-16 over 2 scenarios"
+    }
+  ],
+  "error_classes": [],
+  "code": "def residuals(u, params):\n    \"\"\"\n    Residuals for isothermal flash separation.\n    Assumptions: constant K-values, binary A/B, equilibrium, no side reactions.\n    \"\"\"\n    psi, x_A, y_A = u\n    z_A = params['zA']\n    K_A = params['K_A']\n    K_B = params['K_B']\n\n    x_B = 1 - x_A\n    y_B = 1 - y_A\n\n    r1 = y_A - K_A * x_A\n    r2 = y_B - K_B * x_B\n    r3 = z_A - (psi * y_A + (1 - psi) * x_A)\n\n    return [r1, r2, r3]\n"
+}

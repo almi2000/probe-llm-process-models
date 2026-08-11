@@ -1,0 +1,40 @@
+{
+  "problem": "E1",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 4,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:04:00",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 6.72e-16)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "atom balance 2CA+3CB+2CC+CD+2CE @SS=ok; non-negativity (all C>=0)=ok; limit no reaction: C_i -> C_i,in=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.29e-09 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    ODE right-hand side for isothermal CSTR with 5 species and 4 reactions.\n    Assumptions: constant volume/density, perfectly mixed, mass-action, irreversible.\n    \"\"\"\n    F = params['F']\n    V = params['V']\n    k1 = params['k1']\n    k2 = params['k2']\n    k3 = params['k3']\n    k4 = params['k4']\n    CAin = params['CAin']\n    CBin = params['CBin']\n    CCin = params['CCin']\n    CDin = params['CDin']\n    CEin = params['CEin']\n\n    C_A, C_B, C_C, C_D, C_E = y\n\n    r1 = k1 * C_B**2\n    r2 = k2 * C_A\n    r3 = k3 * C_B\n    r4 = k4 * C_B\n\n    dCA_dt = (F/V) * (CAin - C_A) - r2 + r4\n    dCB_dt = (F/V) * (CBin - C_B) - 2*r1 - r3 - r4\n    dCC_dt = (F/V) * (CCin - C_C) + r1 + r3\n    dCD_dt = (F/V) * (CDin - C_D) + r3 + r4\n    dCE_dt = (F/V) * (CEin - C_E) + 2*r1 + r2\n\n    return [dCA_dt, dCB_dt, dCC_dt, dCD_dt, dCE_dt]\n"
+}

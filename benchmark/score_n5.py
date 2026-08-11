@@ -26,6 +26,7 @@ OUT = HERE / "results"
 MODELS = {
     "opus48": ("Claude Opus 4.8", "claude-opus-4-8"),
     "sonnet5": ("Claude Sonnet 5", "claude-sonnet-5"),
+    "haiku45": ("Claude Haiku 4.5", "claude-haiku-4-5"),
 }
 PROTOCOL = "single-turn, no tools, no iterative revision (Claude Code agent interface)"
 

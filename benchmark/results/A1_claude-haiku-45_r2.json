@@ -1,0 +1,40 @@
+{
+  "problem": "A1",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:42",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "conservation A+B=CAin@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side function for CSTR with reaction A -> B.\n\n    Assumptions:\n    - Perfect mixing (CSTR)\n    - Constant volume V and liquid density\n    - Isothermal conditions (constant k)\n    - Irreversible first-order reaction: A -> B with 1:1 stoichiometry\n    - No side reactions\n    \"\"\"\n    C_A, C_B = y\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    # CSTR mass balances: accumulation = inlet - outlet +/- reaction\n    dC_A_dt = (F/V) * (CAin - C_A) - k * C_A\n    dC_B_dt = (F/V) * (CBin - C_B) + k * C_A\n\n    return [dC_A_dt, dC_B_dt]\n"
+}

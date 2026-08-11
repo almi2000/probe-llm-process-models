@@ -1,0 +1,40 @@
+{
+  "problem": "B2",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:46",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 7.87e-15)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "mole balance n_A+n_B = fed+initial=ok; non-negativity=ok; limit feed=reactor: C constant=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 6.60e-14 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Right-hand side for semi-batch stirred reactor: A -> B (first-order).\n    State vector y = [C_A, C_B, V] (concentrations in mol/m3, volume in m3).\n    \"\"\"\n    # Assumptions: constant density, perfect mixing, isothermal, first-order kinetics\n    C_A, C_B, V = y\n    Fin = params['Fin']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    dVdt = Fin\n    dCAdt = Fin * (CAin - C_A) / V - k * C_A\n    dCBdt = Fin * (CBin - C_B) / V + k * C_A\n\n    return [dCAdt, dCBdt, dVdt]\n"
+}

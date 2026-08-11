@@ -1,0 +1,40 @@
+{
+  "problem": "B3",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:47",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A-atom balance C_A+2C_B@SS=ok; non-negativity=ok; limit k->0: C_A->CAin=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    CSTR with reaction 2A -> B (second order in A).\n    y = [C_A, C_B] (mol/m^3). r = k*C_A^2; A consumed 2*r, B produced r.\n    \"\"\"\n    C_A, C_B = y\n    F = params['F']\n    V = params['V']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    r = k * C_A**2\n    dCAdt = (F/V) * (CAin - C_A) - 2*r\n    dCBdt = (F/V) * (CBin - C_B) + r\n\n    return [dCAdt, dCBdt]\n"
+}

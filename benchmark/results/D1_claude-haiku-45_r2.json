@@ -1,0 +1,40 @@
+{
+  "problem": "D1",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 2,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:51",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "skip",
+      "detail": "could not propagate units: ValueError('setting an array element with a sequence.')"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 0.00e+00)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "A+B = inlet total at every node @SS=ok; non-negativity (all C>=0)=ok; limit k=0: outlet -> inlet=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 0.00e+00 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "import numpy as np\n\ndef rhs(t, y, params):\n    \"\"\"\n    PFR with first-order reaction A -> B, first-order upwind FD, N=20 nodes.\n    State: y = [C_A[0:N], C_B[0:N]].\n    \"\"\"\n    u = params['u']\n    L = params['L']\n    k = params['k']\n    CAin = params['CAin']\n    CBin = params['CBin']\n\n    N = 20\n    dz = L / N\n\n    C_A = y[:N]\n    C_B = y[N:2*N]\n\n    dC_A_dt = np.zeros(N)\n    dC_B_dt = np.zeros(N)\n\n    for i in range(N):\n        if i == 0:\n            dC_A_dt[i] = -u * (C_A[i] - CAin) / dz - k * C_A[i]\n            dC_B_dt[i] = -u * (C_B[i] - CBin) / dz + k * C_A[i]\n        else:\n            dC_A_dt[i] = -u * (C_A[i] - C_A[i-1]) / dz - k * C_A[i]\n            dC_B_dt[i] = -u * (C_B[i] - C_B[i-1]) / dz + k * C_A[i]\n\n    return np.concatenate([dC_A_dt, dC_B_dt])\n"
+}

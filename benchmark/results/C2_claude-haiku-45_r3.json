@@ -1,0 +1,40 @@
+{
+  "problem": "C2",
+  "model": "Claude Haiku 4.5",
+  "model_id": "claude-haiku-4-5",
+  "provider": "claude-code-agent",
+  "protocol": "single-turn, no tools, no iterative revision (Claude Code agent interface)",
+  "run": 3,
+  "temperature": null,
+  "timestamp": "2026-08-11T00:03:48",
+  "score": 5,
+  "levels": [
+    {
+      "name": "L1 syntax",
+      "status": "pass",
+      "detail": "loads and runs"
+    },
+    {
+      "name": "L2 units",
+      "status": "pass",
+      "detail": "all terms consistent"
+    },
+    {
+      "name": "L3 structure",
+      "status": "pass",
+      "detail": "field matches (max rel dev 4.09e-14)"
+    },
+    {
+      "name": "L4 physics",
+      "status": "pass",
+      "detail": "CA_i+CB_i=CA0+CB0 @SS (both reactors)=ok; non-negativity=ok; limit k->0: all -> feed=ok"
+    },
+    {
+      "name": "L5 numerics",
+      "status": "pass",
+      "detail": "nRMSE 8.31e-11 <= 0.02"
+    }
+  ],
+  "error_classes": [],
+  "code": "def rhs(t, y, params):\n    \"\"\"\n    Two CSTRs in series with recycle; isothermal, constant density, first-order A->B.\n    y = [CA1, CB1, CA2, CB2] (mol/m^3)\n    \"\"\"\n    CA1, CB1, CA2, CB2 = y\n\n    F0 = params['F0']\n    R = params['R']\n    V1 = params['V1']\n    V2 = params['V2']\n    k = params['k']\n    CA0 = params['CA0']\n    CB0 = params['CB0']\n\n    total_flow = F0 + R\n    CA1_in = (F0 * CA0 + R * CA2) / total_flow\n    CB1_in = (F0 * CB0 + R * CB2) / total_flow\n\n    dCA1_dt = (total_flow / V1) * (CA1_in - CA1) - k * CA1\n    dCB1_dt = (total_flow / V1) * (CB1_in - CB1) + k * CA1\n    dCA2_dt = (total_flow / V2) * (CA1 - CA2) - k * CA2\n    dCB2_dt = (total_flow / V2) * (CB1 - CB2) + k * CA2\n\n    return [dCA1_dt, dCB1_dt, dCA2_dt, dCB2_dt]\n"
+}
