@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+title: "PROBE: an executable physics-validation benchmark for LLM-generated first-principles process models"
+message: "If you use this benchmark, code, or data, please cite it using these metadata."
+type: software
+authors:
+  - given-names: Alexander
+    family-names: Grunwald
+    orcid: "https://orcid.org/0009-0003-7550-1352"
+    affiliation: "Independent researcher"
+license: MIT
+repository-code: "https://github.com/almi2000/probe-benchmark"
+keywords:
+  - large language models
+  - chemical process modeling
+  - benchmark
+  - first-principles models
+  - physics validation
+  - process systems engineering
+abstract: >-
+  PROBE (Process-model Benchmark, Executable) is a benchmark and validation harness
+  that scores LLM-generated first-principles chemical process models objectively and
+  executably, without LLM judges. Each generated model is checked on five levels:
+  runnability, dimensional consistency (units), structural correctness against a
+  reference derivative field, physical invariants (mass/energy conservation, boundary
+  and limit behavior), and numerical agreement with a reference simulation.

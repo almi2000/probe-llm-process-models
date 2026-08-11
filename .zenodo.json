@@ -1,0 +1,21 @@
+{
+  "title": "PROBE: an executable physics-validation benchmark for LLM-generated first-principles process models",
+  "description": "PROBE (Process-model Benchmark, Executable) is a benchmark and validation harness that scores LLM-generated first-principles chemical process models objectively and executably, without LLM judges. It comprises ten problems (textbook unit operations, a harder tier with a method-of-lines PFR/PDE, the Van de Vusse multiple-reaction network, and a non-ideal NRTL flash, plus a procedurally generated reaction network), a five-level executable validation pipeline, and the full generation/scoring records for frontier and locally deployable models.",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Grunwald, Alexander",
+      "orcid": "0009-0003-7550-1352",
+      "affiliation": "Independent researcher"
+    }
+  ],
+  "keywords": [
+    "large language models",
+    "chemical process modeling",
+    "benchmark",
+    "first-principles models",
+    "physics validation",
+    "process systems engineering"
+  ]
+}
