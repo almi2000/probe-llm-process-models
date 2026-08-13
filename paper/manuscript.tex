@@ -15,9 +15,9 @@
 \usepackage{xcolor}
 \hypersetup{colorlinks=true, linkcolor=blue!50!black, urlcolor=blue!50!black, citecolor=blue!50!black}
 
-\title{\textbf{How Well Do Large Language Models Build Physically Valid
-Process Models?}\\[2pt]
-\large An Executable Physics-Validation Benchmark, and Where the Gap Lies}
+\title{\textbf{PROBE: An Executable Physics-Validation Benchmark\\
+for LLM-Generated Process Model Code}\\[2pt]
+\large A Pilot Study Across Ten First-Principles Reference Tasks}
 
 \author{Alexander Grunwald\\ \small Independent researcher \\
   \small ORCID: \href{https://orcid.org/0009-0003-7550-1352}{0009-0003-7550-1352}}
@@ -29,8 +29,11 @@ Process Models?}\\[2pt]
 \begin{abstract}
 Large language models (LLMs) are increasingly proposed as assistants for chemical process
 modeling, yet existing benchmarks grade them with LLM judges, which are lenient and not
-reproducible. We introduce \textbf{PROBE}, a benchmark and validation harness that scores
-LLM-generated \emph{first-principles} process models objectively and executably. Each generated
+reproducible. We introduce \textbf{PROBE}, an executable benchmark that scores
+LLM-generated \emph{first-principles} process models objectively, and report an initial pilot study
+across ten reference tasks. PROBE evaluates \emph{contract-bound implementation}---turning a specified
+model into correct, simulable code under a fixed input/output contract---rather than unconstrained
+model formulation from an underspecified engineering description. Each generated
 model is checked on five levels---runnability, dimensional consistency (units), structural
 correctness against a reference derivative field, physical invariants (mass/energy conservation,
 boundary and limit behavior), and numerical agreement with a reference simulation---with
@@ -44,9 +47,11 @@ local---are evaluated under one protocol: a single prompt, no tools, no iterativ
 samples each. Two findings emerge. First, within the scope of PROBE the three Claude models (Opus~4.8,
 Sonnet~5, and the low-cost Haiku~4.5) are strikingly reliable: across all ten problems we observed no
 failure in $150$ generations ($50$ each), an upper $95\%$ bound of $\approx 2\%$ on the per-generation
-failure rate by the rule of three. This holds on the harder tier and on the procedurally generated
+failure rate by the rule of three---under a pooled Bernoulli interpretation restricted to this
+evaluated mixture of models and tasks, not a rate to be generalized to unseen process-modeling
+problems. This holds on the harder tier and on the procedurally generated
 network alike, and---notably---the inexpensive Haiku~4.5 is as reliable as the flagship models, so
-frontier-grade process modeling here is cheap to obtain. Google Gemini~2.5~Flash is
+frontier-grade performance on these tasks is available at a low-cost tier. Google Gemini~2.5~Flash is
 near-ceiling as well, dipping only on the non-ideal NRTL flash and on a reproducible parameter-naming
 slip, so the reliability spans two vendors. This is not what judge-based benchmarks report, and
 the novel-network result argues against mere memorization. We are careful \emph{not} to claim that
@@ -55,13 +60,15 @@ a fixed input/output contract, current frontier models rarely make physics error
 about full industrial flowsheets or free-form modeling. Second, the correctness gap is concentrated in smaller, locally
 deployable models (3--14\,B), whose outputs are moreover highly stochastic. While a
 physics-validation feedback loop can produce striking within-conversation repairs, at a matched
-generation budget it does \emph{not} outperform simply resampling and keeping the best-scoring
-candidate (paired Wilcoxon signed-rank: no significant difference). That comparison is made essential
-by the same stochasticity, which also renders single-run evaluations of such loops misleading.
-Test-time reasoning does not close the gap either: a same-size open reasoning model lifts the mean
-only marginally, still fails the flash on the identical contract-naming slip, and on some hard
-problems reasons past a large token budget without ever emitting an answer---so the bottleneck is
-model capability, not the amount of feedback or inference-time computation.
+generation budget we found \emph{no evidence}, in this limited experiment, that it outperforms simply
+resampling and keeping the best-scoring candidate (paired Wilcoxon signed-rank: no significant
+difference). That comparison is made essential by the same stochasticity, which also renders
+single-run evaluations of such loops misleading. In one controlled comparison, adding a reasoning
+trace did not close the gap either: a single same-size open reasoning model lifted the mean only
+marginally over its non-reasoning counterpart, still failed the flash on the identical
+contract-naming slip, and on some hard problems reasoned past a large token budget without ever
+emitting an answer---consistent with capability, rather than the amount of feedback or inference-time
+computation, being the binding constraint on these models.
 \end{abstract}
 
 \section{Introduction}
@@ -73,8 +80,9 @@ open and actively studied question.
 
 Progress on this question is limited by how it is measured. Most benchmarks that touch process
 modeling score \emph{free-text answers with LLM judges}. Judges are convenient but lenient and
-noisy: a recent process-systems-engineering benchmark reports a systematic judge leniency of
-$+0.85$ on a $0$--$7$ scale relative to human experts~\citep{pse_bench}. A process model, however, is not an
+noisy: a recent process-systems-engineering benchmark reports a systematic LLM-judge leniency of
+$+0.85$ points on its $0$--$7$ scale, measured against three domain experts on a stratified
+$60$-response subset~\citep{pse_bench}. A process model, however, is not an
 essay: it is executable. Units either balance or they do not; a conservation law either holds or
 it does not; a simulated trajectory either matches a reference or it does not. This makes an
 \emph{objective, reproducible, judge-free} benchmark both possible and, we argue, necessary.
@@ -82,7 +90,13 @@ it does not; a simulated trajectory either matches a reference or it does not. T
 We introduce \textbf{PROBE} (\emph{Process-model Benchmark, Executable}): a set of
 first-principles modeling problems, each with a hand-verified reference model and a fixed
 input/output contract, together with a five-level validation pipeline that scores a generated
-model by executing it. We use PROBE to ask four questions:
+model by executing it. We are precise about what this measures: PROBE evaluates \emph{contract-bound
+implementation}---given a specified mechanism and a fixed variable/parameter interface, does the model
+produce correct, simulable code?---rather than \emph{unconstrained formulation}, in which a model must
+also decide which quantities and assumptions to introduce from an underspecified engineering
+description. The latter is important and harder; we treat it only partially (our free-ontology probe, below,
+relaxes the naming and ordering part of the contract) and do not claim to measure it in full. We use
+PROBE to ask four questions:
 \begin{itemize}
   \item[\textbf{RQ1}] How well do LLMs generate correct, simulable first-principles models across
   ODE, DAE, and flowsheet problems, under objective checks?
@@ -99,8 +113,8 @@ appears in no textbook; (ii)~an executable physics-validation pipeline, itself v
 deliberately mutated models; (iii)~an empirical study showing frontier LLMs are near-ceiling on
 first-principles unit-operation modeling under objective checks---including on the novel generated
 network, an explicit control against memorization---relocating the open problem to smaller/local
-models; and (iv)~a characterization of when validation feedback helps---and, at a matched budget, does
-not beat resampling.
+models; and (iv)~a characterization of when validation feedback helps---and where, in our limited
+experiment at a matched budget, it showed no measurable advantage over resampling.
 
 \section{Related Work}
 \textbf{Judge-based PSE benchmarks.} Benchmarks that evaluate LLMs across process-systems-engineering
@@ -198,16 +212,25 @@ MESH residuals become nonlinear in the liquid composition. All three are hand-ve
 pass the mutant-based validation of the pipeline.
 
 \paragraph{Procedurally generated (Stage E).}
-\emph{E1} is a control against training-data memorization. Its reaction network is drawn by a random
-generator: five species are assigned random integer pseudo-atom counts, and reactions are sampled
-subject to two constraints only---each is atom-balanced against those counts, and each is first or
-second order (so rate-constant units stay well-defined). The resulting network,
+\emph{E1} is a control against training-data memorization. Its reaction network is produced by a
+random generator: five species are assigned random integer pseudo-atom counts, and reactions are
+sampled subject to two constraints only---each is atom-balanced against those counts, and each is
+first or second order (so rate-constant units stay well-defined). To be explicit about what is and is
+not randomized: we evaluate \emph{one} such instance, generated with a fixed seed (seed~31) and then
+\emph{frozen}, so that every model faces the identical problem and the scores are directly comparable;
+the seed was chosen simply as the first that clears mild usability filters (all five species active at
+steady state, non-negative and non-diverging trajectories, no species shared between a reaction's two
+sides). The randomness is therefore the source of the anti-memorization argument---the network was
+drawn by a generator rather than lifted from a curriculum---not a per-model or per-run resampling. The
+generator is genuinely diverse: every seed yields a different network, and $13$ \emph{distinct}
+usable networks already appear among the first $200$ seeds, so the construction is not a single lucky
+draw. The frozen instance,
 $2B\!\to\!C\!+\!2E$, $A\!\to\!E$, $B\!\to\!C\!+\!D$, $B\!\to\!A\!+\!D$ with mass-action kinetics, does
 not correspond to any textbook example, yet the atom balance guarantees a genuine conservation
 invariant ($2C_A+3C_B+2C_C+C_D+2C_E$). The prompt states the network; the task is to assemble the
 correct five species balances---testing whether a model can model an \emph{arbitrary} given network,
-not recall a canonical one. The generator can emit arbitrarily many such instances, so PROBE is
-extensible to a blind, non-textbook test set.
+not recall a canonical one. Because the generator can emit arbitrarily many further instances, PROBE is
+extensible to a blind, non-textbook test set, which we recommend as the definitive large-scale control.
 
 \section{The Validation Pipeline}
 \begin{figure}[t]\centering
@@ -315,9 +338,32 @@ $A+B=C_{A,\mathrm{in}}$ violated'') and asked to revise---never the reference eq
 
 \paragraph{Free-tier quota.} The Gemini API free tier caps daily requests per model. Collecting
 Gemini~2.5~Flash therefore required several days, but every tabulated cell (all ten problems) now
-reaches $n{=}5$; the Claude and local results are unaffected throughout. We also ran the preview model
-Gemini~3~Flash (\texttt{gemini-3-flash-preview}); its data are partial for the same quota reason and
-are discussed rather than tabulated.
+reaches $n{=}5$; the Claude and local results are unaffected throughout.
+
+\paragraph{Generation budget.} For transparency, Table~\ref{tab:budget} accounts for every LLM
+generation in this study. The main benchmark and the reasoning probe are scored by the same executable
+pipeline (their $450$ generations are the runs summarized in the error-class analysis,
+Table~\ref{tab:errors}); the feedback experiment is reported separately (RQ3).
+
+\begin{table}[t]\centering
+{\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Component & Models & Tasks & Samples/cell & Generations\\
+\midrule
+Main benchmark (C0) & 8 (4 frontier, 4 local) & 10 & 5 & 400\\
+Reasoning probe (C0, RQ4) & 1 (Qwen3.5-9B) & 10 & 5 & 50\\
+Feedback experiment (C2, RQ3) & 4 local & 6 (A1--C2) & $\le 3$ rounds & 59\\
+\midrule
+\textbf{Total} & & & & \textbf{509}\\
+\bottomrule
+\end{tabular}}
+\caption{Full accounting of LLM generations. The main benchmark and reasoning probe ($400+50=450$)
+are scored by the executable pipeline and analyzed jointly in Table~\ref{tab:errors}; the feedback
+experiment ($59$ generations across $24$ model--task cells, up to three revision rounds each) is the
+matched-budget comparison analyzed under RQ3.}
+\label{tab:budget}
+\end{table}
 
 \section{Results}
 \subsection{Frontier vs.\ local (RQ1)}
@@ -362,10 +408,12 @@ error in the phase-equilibrium relation; the same naming slip also costs it a sa
 Four observations. (1)~The frontier--local difference is a step, not a gradient. The three Claude
 models (Opus~4.8, Sonnet~5, and the low-cost Haiku~4.5) score $5.0{\pm}0.0$ on every problem with zero
 variance across all five samples; pooled over all ten problems this is no failing model in $150$
-generations ($50$ per model), a rule-of-three $95\%$ upper bound of $\approx 2\%$ on the per-generation
-failure rate. That Haiku~4.5---an order of magnitude cheaper than the flagship models---is equally
-reliable is itself a practically important result: within PROBE's scope, frontier-grade first-principles
-modeling does not require the most expensive model. We therefore
+generations ($50$ per model). Read as a pooled Bernoulli process restricted to \emph{this} mixture of
+three models and ten tasks, the rule of three gives a $95\%$ upper bound of $\approx 2\%$ on the
+per-generation failure rate; we stress that this is a descriptive bound for the evaluated set, not an
+estimate that transfers to unseen process-modeling tasks. That Haiku~4.5---the lowest-cost tier of the
+three---is equally reliable is itself a practically important result: within PROBE's scope,
+frontier-grade performance on these tasks does not require the most expensive model. We therefore
 avoid the word ``deterministic''---$n{=}5$ per cell cannot establish that---and report the pooled
 evidence instead. Gemini~2.5~Flash matches the Claude models across most problems, dipping only on the two flash
 variants---a parameter-naming slip on C1 ($4.0{\pm}2.0$) and a mix of that slip and one genuine
@@ -420,14 +468,16 @@ runs ($4.4{\pm}1.2$), but Qwen3-VL-8B produces the \emph{wrong} balances every t
 flagging a conservation violation and a structural error on all five samples), and the two Llama
 models fall to $1.2{\pm}0.7$ and $1.2{\pm}0.4$. E1 thus discriminates sharply among local
 models---exactly the anti-memorization control the design intends---while the frontier models clear
-it. Because the generator can emit unlimited fresh instances, this also gives a renewable,
-contamination-proof test that a memorizing model cannot defeat.
+it. Because the generator can emit arbitrarily many further instances, E1 serves as a procedurally
+generated, instance-level control against direct answer memorization---not a claim of full
+contamination resistance, but a test that a model cannot pass by having seen \emph{this} network in a
+textbook.
 
 \subsection{Failure modes (RQ2)}
-Because each level attaches an error class, we can aggregate failure modes across all $466$ scored
+Because each level attaches an error class, we can aggregate failure modes across all $450$ scored
 runs (Table~\ref{tab:errors}). The distribution is stark. Frontier runs are essentially error-free:
-just four flags in $216$ runs---three are the same parameter-naming slip (twice on the flash C1,
-once on D3, all Gemini; the Claude models flag nothing at all), and one is a single genuine
+just three flags in $200$ runs---two are the same parameter-naming slip (once on the flash C1 and
+once on D3, both Gemini~2.5~Flash; the Claude models flag nothing at all), and one is a single genuine
 equilibrium error on the NRTL flash. All other failures come from local models, and they cluster at
 the \emph{structural} level---a wrong derivative field (133), a violated conservation law (105), and a
 wrong or misread parameter (95)---rather than at the level of syntax (35) or numerics (10). In other
@@ -446,16 +496,16 @@ conservation-violation             & 105 & 0 & 105\\
 wrong-parameter                    &  95 & 0 &  95\\
 boundary/limit                     &  75 & 0 &  75\\
 units                              &  51 & 0 &  51\\
-syntax                             &  38 & 3 &  35\\
+syntax                             &  37 & 2 &  35\\
 missing-term                       &  16 & 0 &  16\\
 numeric                            &  10 & 0 &  10\\
 \bottomrule
 \end{tabular}}
 \caption{Error-class frequency (number of runs flagging each class; a run may flag several) over all
-$466$ scored generations---$216$ frontier (Claude Opus~4.8, Sonnet~5, Haiku~4.5, Gemini~2.5/3~Flash)
-and $250$ local. The four frontier flags are three instances of the Gemini parameter-naming slip (classed as
-syntax) plus one genuine NRTL equilibrium error on D3 (structure); local failures concentrate on
-structural physics.}
+$450$ scored generations---$200$ frontier (Claude Opus~4.8, Sonnet~5, Haiku~4.5, Gemini~2.5~Flash)
+and $250$ local. The three frontier flags are two instances of the Gemini~2.5~Flash parameter-naming
+slip (classed as syntax) plus one genuine NRTL equilibrium error on D3 (structure); local failures
+concentrate on structural physics.}
 \label{tab:errors}
 \end{table}
 
@@ -511,8 +561,9 @@ distribution and $p{=}0.94$ under the normal approximation; $13$ non-tied pairs)
 single-run swings ($2{\to}5$) are therefore largely stochasticity, not a
 systematic feedback effect. The within-conversation repair remains genuine and causal---the model
 added the missing term in direct response to the conservation-violation message---but at the
-population level the loop does \emph{not} beat simply resampling. This makes single-run evaluations
-of feedback loops (common in the literature) unreliable for stochastic models.
+population level we found \emph{no evidence}, in this limited experiment, that the loop beats simply
+resampling. This makes single-run evaluations of feedback loops (common in the literature) unreliable
+for stochastic models.
 
 \subsection{Does test-time reasoning close the gap? (RQ4)}
 Feedback returns external information; test-time reasoning instead lets the model spend more of its
@@ -544,14 +595,17 @@ nowhere near the frontier ceiling of $5.0$; adding a thinking trace does not tur
 reliable process modeler. Second, it is still highly stochastic (per-cell sd up to $2.4$, the
 familiar $[5,5,5,0,0]$ pattern) and does \emph{not} fix the contract fragility: on the flash (C1) it
 scores $0.4$---\emph{below} the non-reasoning baseline's $4.0$---because it commits the same
-\texttt{KA}-for-\texttt{K\_A} naming slip three times out of five, the identical error the Gemini
-models make. Reasoning did not help the model read the interface correctly. Third, it introduces a
+\texttt{KA}-for-\texttt{K\_A} naming slip three times out of five, the identical error Gemini~2.5~Flash
+makes. Reasoning did not help this model read the interface correctly. Third, it introduces a
 \emph{new} failure mode: on $8$ of $50$ generations the model enters runaway reasoning and never emits
 an answer, exhausting a generous $32{,}000$-token budget on its thinking trace alone
 (\texttt{finish\_reason=length}, with the model's chosen context window at its $262$k maximum, so this
-is genuine non-termination and not truncation). Taken with RQ3, the picture is consistent: neither
-returning executable feedback nor spending more test-time computation rescues a small model. The
-bottleneck is capability and reliability, not the amount of information or thinking at inference time.
+is genuine non-termination and not truncation). We emphasize that this is a \emph{single} controlled
+comparison---one reasoning model against one same-size non-reasoning model---so it is not a general
+statement about test-time reasoning. Within that limited scope, and taken with RQ3, the picture is
+consistent: for these small models on these tasks, neither returning executable feedback nor giving
+this reasoning model more inference-time computation closed the gap, pointing to capability rather
+than inference-time effort as the binding constraint here.
 
 \section{Discussion}
 Under objective, executable checks, and sampled five times each, frontier LLMs from two vendors
@@ -563,11 +617,11 @@ modeling as the hardest domain; a documented judge leniency, and the difference 
 and executing code, likely explain the gap. Reliability is high but not absolute, and the exception is
 instructive. On the flash (C1),
 Gemini~2.5~Flash produced physically correct residuals in four of five samples but once read the
-parameter \texttt{KA} instead of the contract's \texttt{K\_A} (a \texttt{KeyError}, scored $0$); the
-preview Gemini~3~Flash made the identical slip, and on the harder NRTL flash (D3) Gemini~2.5 slipped
-a third time, writing \texttt{z\_A} for \texttt{zA} (a \texttt{NameError}). The Claude models never
+parameter \texttt{KA} instead of the contract's \texttt{K\_A} (a \texttt{KeyError}, scored $0$); and
+on the harder NRTL flash (D3) it slipped again, writing \texttt{z\_A} for \texttt{zA}
+(a \texttt{NameError}). The Claude models never
 do. This is a physics-correct, instruction-following failure---a specific, reproducible fragility of
-the Gemini family on this contract---and it is exactly the kind of error a judge grading prose would
+Gemini~2.5~Flash on this contract, recurring across two different problems---and it is exactly the kind of error a judge grading prose would
 overlook but an executable harness catches. D3 also drew Gemini's one \emph{genuine} physics error
 (a wrong phase-equilibrium relation, scored $2$), leaving it at $3.4{\pm}2.1$ there versus the Claude
 models' $5.0{\pm}0.0$; the non-ideal flash is the single hardest cell even at the frontier. Notably,
@@ -645,11 +699,10 @@ skill given the correct variable set; our free-ontology probe (discussed above) 
 ordering pinning on B1 and E1 and finds the frontier score unchanged ($5.0{\pm}0.0$), but a fully
 free-form variant across all problems remains future work. Scores are an ordinal $0$--$5$ composite; we
 summarize with means for compactness but report full per-run distributions, and the feedback
-comparison uses a rank-based (Wilcoxon) test that does not assume interval spacing. Coverage is
-limited by the Gemini free-tier daily quota: Gemini~2.5~Flash is now complete at $n{=}5$ on all ten
-problems, but the Gemini~3~Flash preview remains partial and is discussed rather than tabulated. The
-Claude models, which anchor the frontier claim, are complete at $n{=}5$ on all ten problems, as are
-the four local models (nine tabulated problems plus E1).
+comparison uses a rank-based (Wilcoxon) test that does not assume interval spacing. All reported
+models are complete at $n{=}5$ on all ten problems---the three Claude models and Gemini~2.5~Flash at
+the frontier, and the four local models (nine tabulated problems plus E1); we did not include preview
+models whose weights are unversioned and would undercut reproducibility.
 Some small models exhibit
 repetition collapse, and results depend on decoding settings and 4-bit quantization. An inadequate
 output-token budget can truncate a reasoning model's answer and masquerade as a failure---we use an
@@ -663,18 +716,25 @@ or differently trained reasoning model would close the gap is open.
 An objective, executable benchmark reframes the LLM-process-modeling question. On these
 first-principles unit operations---including a distributed-parameter PDE, a non-ideal NRTL flash, and
 a procedurally generated network that appears in no textbook---frontier models are already reliable
-(no failing model in $100$ Claude generations), while the open problem lives in smaller, locally
-deployable models, whose
+(no failing model in $150$ Claude generations on this evaluated set), while the open problem lives in
+smaller, locally deployable models, whose
 correctness is not only lower but highly stochastic. A
-validation-feedback loop yields real within-conversation repairs yet, at a matched budget, does not
-beat best-of-$N$ resampling---so for these tasks the simplest reliable recipe is a capable model,
-sampled a few times, and filtered by executable checks.
+validation-feedback loop yields real within-conversation repairs yet, at a matched budget, showed no
+advantage over best-of-$N$ resampling in our experiment---so for these tasks the simplest reliable
+recipe is a capable model, sampled a few times, and filtered by executable checks.
 
 \section*{Data and code availability}
-The benchmark problems, the L1--L5 validation pipeline, the mutant tests that validate it, and every
-generated candidate with its full per-level record are collected in a repository
-(\url{https://github.com/almi2000/probe-benchmark}), currently private for peer review and to be
-made public upon publication; it is available to reviewers and editors on request.
+We release the full research artifact publicly alongside this preprint: (i)~the validator
+(the L1--L5 pipeline) and the mutant tests that validate it; (ii)~all ten problems, their prompts, and
+the hand-verified reference implementations; (iii)~the procedural E1 generator (with the seed used);
+(iv)~every generated candidate and its full per-level scoring record ($509$ generations in total); and
+(v)~the aggregation and analysis scripts that reproduce every table and figure. All models were
+accessed in August~2026 under the exact identifiers \texttt{claude-opus-4-8}, \texttt{claude-sonnet-5},
+\texttt{claude-haiku-4-5}, \texttt{gemini-2.5-flash}, and the LM~Studio 4-bit GGUF builds named in
+Sec.~``Experimental Setup''. Because frontier model endpoints can change over time, we regard the
+released code and raw records---not live re-querying---as the reproducible object of this study. The
+repository is at \url{https://github.com/almi2000/probe-benchmark}; a versioned snapshot will be
+archived with a DOI.
 
 \section*{AI-use disclosure}
 The authors used large language models (Anthropic Claude, via the Claude Code environment) to
