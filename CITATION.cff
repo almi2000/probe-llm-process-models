@@ -7,6 +7,9 @@ authors:
     family-names: Grunwald
     orcid: "https://orcid.org/0009-0003-7550-1352"
     affiliation: "Independent researcher"
+  - given-names: Nikhil
+    family-names: Jayanth
+    affiliation: "Independent researcher"
 license: MIT
 repository-code: "https://github.com/almi2000/probe-benchmark"
 keywords:
