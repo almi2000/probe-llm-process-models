@@ -11,7 +11,7 @@ authors:
     family-names: Jayanth
     affiliation: "Independent researcher"
 license: MIT
-repository-code: "https://github.com/almi2000/probe-benchmark"
+repository-code: "https://github.com/almi2000/probe-llm-process-models"
 keywords:
   - large language models
   - chemical process modeling
