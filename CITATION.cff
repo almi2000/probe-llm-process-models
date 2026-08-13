@@ -12,6 +12,10 @@ authors:
     affiliation: "Independent researcher"
 license: MIT
 repository-code: "https://github.com/almi2000/probe-llm-process-models"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.21925826"
+    description: "Archived snapshot on Zenodo (all versions)"
 keywords:
   - large language models
   - chemical process modeling

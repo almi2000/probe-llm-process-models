@@ -1,5 +1,7 @@
 # PROBE — Process-model Benchmark, Executable
 
+[![DOI](https://zenodo.org/badge/1333486416.svg)](https://doi.org/10.5281/zenodo.21925826)
+
 An **objective, judge-free** benchmark for LLM-generated **first-principles** chemical process models.
 Instead of grading free text with an LLM judge, PROBE *executes* each generated model and checks it on
 five levels:
